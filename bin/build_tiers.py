@@ -129,6 +129,22 @@ def main() -> None:
     _, registry = read_tsv(REGISTRY)
     header, origins = read_tsv(DATA / 'origins.tsv')
 
+    # The accession map is read first because a RETIRED novel site has to leave the
+    # table before anything is measured: left in, it would claim calls and hold
+    # values against sites that do meet the creation rule. A site carried from v2 is
+    # never dropped here - only a minted one, which is all the map holds.
+    frozen: list[dict[str, str]] = []
+    if ACCESSION_MAP.exists():
+        _, frozen = read_tsv(ACCESSION_MAP)
+    withdrawn = {f['accession'] for f in frozen if f.get('retired_in')}
+    if withdrawn:
+        before = len(origins)
+        origins = [o for o in origins
+                   if not (o['accession'] in withdrawn and not o['legacy_id'])]
+        if before != len(origins):
+            print(f'  {before - len(origins)} retired site(s) dropped: '
+                  + ', '.join(sorted(withdrawn)))
+
     # Every call set is on the current assembly. Refuse to score origins that are
     # not: an unlifted origins.tsv silently scores nothing and still writes a
     # complete-looking set of files.
@@ -218,9 +234,6 @@ def main() -> None:
     # sites no longer met the creation rule, and without this map the two that
     # remained would have been renumbered onto other loci.
     prefix = {'Saccharomyces cerevisiae': 'ODB-SC', 'Schizosaccharomyces pombe': 'ODB-SP'}
-    frozen: list[dict[str, str]] = []
-    if ACCESSION_MAP.exists():
-        _, frozen = read_tsv(ACCESSION_MAP)
     # Numbers are issued above everything ever issued, not above what is in the
     # current table, so a retired accession is never handed to a second site.
     all_accessions = [o['accession'] for o in origins] + [f['accession'] for f in frozen]
@@ -230,8 +243,14 @@ def main() -> None:
 
     def claim(cl: dict) -> str | None:
         # The frozen accession whose locus this cluster overlaps, if there is one.
+        # A RETIRED accession is not available: it was withdrawn, so a cluster that
+        # forms at its locus again is a new determination and takes a new number.
+        # Its own number is never reissued, because next_num counts every row of the
+        # map, retired or not - which is why retirement marks a row rather than
+        # deleting it.
         for f in frozen:
-            if (f['species'] == cl['species'] and f['chromosome'] == cl['chromosome']
+            if (not f.get('retired_in') and f['species'] == cl['species']
+                    and f['chromosome'] == cl['chromosome']
                     and int(f['start']) <= cl['end'] and cl['start'] <= int(f['end'])):
                 return f['accession']
         return None
@@ -260,8 +279,15 @@ def main() -> None:
     # disappear: it is re-created at its frozen locus and re-tiered like anything
     # else, so the change shows up as a change of tier rather than as a site and
     # an accession silently vanishing.
+    # A RETIRED accession is the exception: it is not re-created at all. Eight of the
+    # first ten novel sites were minted under the rule in which Reuter 2024
+    # ORC-without-MCM calls counted towards the tier; six of them are created by no
+    # current rule and two by no rule this release has ever used. Carrying them as
+    # sites that exist only because they once existed would let them hold calls and
+    # values against origins that do meet the rule - ODB-SC-0834 was taking an Ok-seq
+    # call from ODB-SC-0505, the origin whose interval entirely contains it.
     for f in frozen:
-        if f['accession'] in used_frozen:
+        if f['accession'] in used_frozen or f.get('retired_in'):
             continue
         row = {c: '' for c in header}
         row.update(accession=f['accession'], species=f['species'],
@@ -349,7 +375,8 @@ def main() -> None:
                                end=o['end'], first_release=rel_release))
     frozen.sort(key=lambda f: f['accession'])
     write_tsv(ACCESSION_MAP,
-              ['accession', 'species', 'chromosome', 'start', 'end', 'first_release'],
+              ['accession', 'species', 'chromosome', 'start', 'end', 'first_release',
+               'retired_in', 'retired_because'],
               frozen)
 
     origins.sort(key=lambda o: (o['species'], o['chromosome'], int(o['start'])))

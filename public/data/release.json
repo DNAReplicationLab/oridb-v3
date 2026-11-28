@@ -82,8 +82,8 @@
     "coordinate_convention": "1-based, fully closed intervals",
     "files": {
         "origins.tsv": {
-            "md5": "ba1aaf78258c28c94952079bab778e71",
-            "rows": 1580
+            "md5": "c9c5a2c6c8ba9870f8d7aaede10234b3",
+            "rows": 1572
         },
         "evidence.tsv": {
             "md5": "65bc78101ab40e32ad09a3018adf4f01",
@@ -102,8 +102,8 @@
             "rows": 1667
         },
         "evidence_matrix.tsv": {
-            "md5": "fca65420b1319f5faed905327ddf3b88",
-            "rows": 4195
+            "md5": "01bd3cbc304fed6fc1589562f945e06a",
+            "rows": 4155
         }
     },
     "provenance": {
@@ -682,25 +682,17 @@
             }
         ],
         "novel_sites": {
-            "n": 10,
+            "n": 2,
             "rule": "a cluster of calls within 1160 bp from at least two datasets, one of them licensing, matching no site carried from v2",
             "accessions": [
-                "ODB-SC-0830",
                 "ODB-SC-0831",
-                "ODB-SC-0832",
-                "ODB-SC-0833",
-                "ODB-SC-0834",
-                "ODB-SC-0835",
-                "ODB-SC-0836",
-                "ODB-SC-0837",
-                "ODB-SC-0838",
-                "ODB-SC-0839"
+                "ODB-SC-0837"
             ]
         },
         "counts": {
             "Saccharomyces cerevisiae | Confirmed": 424,
-            "Saccharomyces cerevisiae | Likely": 35,
-            "Saccharomyces cerevisiae | Unsupported": 380,
+            "Saccharomyces cerevisiae | Likely": 32,
+            "Saccharomyces cerevisiae | Unsupported": 375,
             "Schizosaccharomyces pombe | Confirmed": 48,
             "Schizosaccharomyces pombe | Not assessed": 693
         },

@@ -234,16 +234,31 @@ reported as a known issue rather than silently corrected.
 
 A cluster of calls within 1,160 bp of each other, drawn from at least two datasets with at
 least one measuring licensing, and matching no site carried from v2, becomes a new site.
-There are **10**, ODB-SC-0830 to ODB-SC-0839; 5 are Likely and 5 Unsupported.
+There are **2**, ODB-SC-0831 and ODB-SC-0837. Ten were minted originally; the other eight
+have been **retired**, see below.
 
 Those accessions are frozen in `reference/origin_accessions.tsv` the moment they are first
 published, and that is not a formality. When the Reuter ORC-without-MCM calls stopped
 counting, 8 of the 10 no longer met the creation rule. Without the map, the 2 that still
 qualified would have been renumbered onto those loci — ODB-SC-0830, published at
 chrII:5,382, would have come back pointing at chrIV:85,283. Instead each accession keeps
-its locus, a published site whose evidence has weakened is re-created and re-tiered rather
-than deleted, and new numbers are issued above everything ever issued rather than above
+its locus, and new numbers are issued above everything ever issued rather than above
 whatever is in the current table.
+
+### Retiring a site the rule no longer creates
+
+A published site whose evidence weakens is re-created and re-tiered rather than deleted,
+so the change shows as a change of tier rather than as a site quietly vanishing. That is
+right for a site the rule still creates. It is not right for one it does not: such a site
+exists only because it once existed, and it still competes — ODB-SC-0834 was holding an
+Ok-seq call against ODB-SC-0505, the origin whose interval entirely contains it.
+
+The eight carry `retired_in` in the accession map and are not re-created. Six are relics
+of the rule in which Reuter ORC-without-MCM calls counted; ODB-SC-0833 and ODB-SC-0836 are
+created by no rule this release has used. Retirement **marks** the row rather than
+deleting it, because the next number is computed from every row the map holds: delete them
+and ODB-SC-0830 would be handed to a different locus. A cluster that forms at a retired
+locus again takes a new number — it is a new determination, not the old site returning.
 
 They continue the existing accession series. The numbers were minted in the first build
 over the complete 2012 origin set in genome order, so publishing the Likely and Dubious

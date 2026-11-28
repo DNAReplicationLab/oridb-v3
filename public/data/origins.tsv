@@ -21,7 +21,6 @@ ODB-SC-0019	Saccharomyces cerevisiae	sacCer3	chrI	222880	224046	ARS112	I-223		Co
 ODB-SC-0020	Saccharomyces cerevisiae	sacCer3	chrI	226109	227009	ARS113	I-227		Confirmed	Confirmed	yes	Liachko2013_S3:006	plasmid (ARS assay)	sc_ori:654	sacCer1	chr1	226100	227000	identical							0							
 ODB-SC-0021	Saccharomyces cerevisiae	sacCer3	chrI	229645	230218		I-230		Confirmed	Likely	no		plasmid (ARS assay)	sc_ori:788	sacCer1	chr1	229635	230208	identical							0							
 ODB-SC-0022	Saccharomyces cerevisiae	sacCer3	chrII	39	686	ARS200	II-0		Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:655	sacCer1	chr2	39	686	identical							0							
-ODB-SC-0830	Saccharomyces cerevisiae	sacCer3	chrII	5382	5882				Unsupported		no								not-required							1	licensing						
 ODB-SC-0023	Saccharomyces cerevisiae	sacCer3	chrII	6123	7127	ARS201	II-7	proARS201	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:19	sacCer1	chr2	6123	7127	identical							2	licensing						
 ODB-SC-0024	Saccharomyces cerevisiae	sacCer3	chrII	28941	29160	ARS201.5	II-29	ARS230	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:20	sacCer1	chr2	28933	29152	identical							2	licensing						
 ODB-SC-0025	Saccharomyces cerevisiae	sacCer3	chrII	38631	39076	ARS201.7	II-39		Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:21	sacCer1	chr2	38623	39068	same-length-mismatch							1	licensing						
@@ -309,7 +308,6 @@ ODB-SC-0267	Saccharomyces cerevisiae	sacCer3	chrVI	268268	268978		VI-269	proARS6
 ODB-SC-0268	Saccharomyces cerevisiae	sacCer3	chrVI	269417	270035	ARS610	VI-270	proARS610	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:212	sacCer1	chr6	269404	270022	identical							0							
 ODB-SC-0269	Saccharomyces cerevisiae	sacCer3	chrVII	23	778		VII-0		Confirmed	Dubious	no		plasmid (ARS assay)	sc_ori:684	sacCer1	chr7	23	778	identical							0							
 ODB-SC-0270	Saccharomyces cerevisiae	sacCer3	chrVII	6261	8789		VII-8		Unsupported	Likely	no			sc_ori:213	sacCer1	chr7	6261	8789	identical							1	licensing						
-ODB-SC-0832	Saccharomyces cerevisiae	sacCer3	chrVII	10075	10575				Unsupported		no								not-required							1	licensing						
 ODB-SC-0271	Saccharomyces cerevisiae	sacCer3	chrVII	17629	18112	ARS700.5	VII-18		Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:214	sacCer1	chr7	17629	18112	identical	0.4324	McGuffee2013_init_134	5	44.8	trep_peak_066	870	3	firing;licensing	148	283	53	183	210	88
 ODB-SC-0272	Saccharomyces cerevisiae	sacCer3	chrVII	22647	29647		VII-26		Unsupported	Likely	yes	sc_cloned_no_ori:87		sc_ori:215	sacCer1	chr7	22647	29647	identical							0							
 ODB-SC-0273	Saccharomyces cerevisiae	sacCer3	chrVII	31980	34434		VII-33		Unsupported	Likely	no			sc_ori:685	sacCer1	chr7	31980	34434	identical							1	licensing						
@@ -318,7 +316,6 @@ ODB-SC-0275	Saccharomyces cerevisiae	sacCer3	chrVII	68831	70171		VII-70	proARS70
 ODB-SC-0276	Saccharomyces cerevisiae	sacCer3	chrVII	112078	112317	ARS704	VII-112	proARS704	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:219	sacCer1	chr7	112080	112319	identical	0.4386	McGuffee2013_init_136	322				3	firing;licensing	147	283	52			
 ODB-SC-0277	Saccharomyces cerevisiae	sacCer3	chrVII	114383	115093		VII-115	proARS705	Unsupported	Likely	no			sc_ori:220	sacCer1	chr7	114385	115095	identical				47.2	trep_peak_068	738	0					201	210	96
 ODB-SC-0278	Saccharomyces cerevisiae	sacCer3	chrVII	117469	117953	ARS706	VII-118	ARO8, proARS706	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:221	sacCer1	chr7	117471	117955	identical							1	licensing						
-ODB-SC-0833	Saccharomyces cerevisiae	sacCer3	chrVII	154660	155160				Unsupported		no								not-required							1	firing						
 ODB-SC-0279	Saccharomyces cerevisiae	sacCer3	chrVII	163176	163443	ARS707	VII-163	proARS707	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:222	sacCer1	chr7	163180	163447	identical	0.5343	McGuffee2013_init_138	684	35.1	trep_peak_069	309	3	firing;licensing	116	283	41	93	210	45
 ODB-SC-0280	Saccharomyces cerevisiae	sacCer3	chrVII	165721	167852		VII-167	proARS708	Unsupported	Dubious	yes	sc_cloned_no_ori:89		sc_ori:223	sacCer1	chr7	165725	167856	identical							0							
 ODB-SC-0281	Saccharomyces cerevisiae	sacCer3	chrVII	170769	172013		VII-171		Unsupported	Likely	no			sc_ori:686	sacCer1	chr7	170773	172017	identical							1	licensing						
@@ -508,7 +505,6 @@ ODB-SC-0502	Saccharomyces cerevisiae	sacCer3	chrXI	658649	666788		XI-662	proARS1
 ODB-SC-0503	Saccharomyces cerevisiae	sacCer3	chrXII	23	2077		XII-1		Unsupported	Likely	no			sc_ori:393	sacCer1	chr12	23	2077	identical							0							
 ODB-SC-0504	Saccharomyces cerevisiae	sacCer3	chrXII	5107	7993		XII-7		Unsupported	Dubious	no			sc_ori:721	sacCer1	chr12	5107	7993	identical							1	licensing						
 ODB-SC-0505	Saccharomyces cerevisiae	sacCer3	chrXII	10642	13971		XII-12	proARS1201	Likely	Dubious	no			sc_ori:394	sacCer1	chr12	10642	13971	identical	0.2781	McGuffee2013_init_223	319				2	firing;licensing	206	283	73			
-ODB-SC-0834	Saccharomyces cerevisiae	sacCer3	chrXII	12031	13809				Likely		no								not-required							2	firing;licensing						
 ODB-SC-0506	Saccharomyces cerevisiae	sacCer3	chrXII	28749	32505		XII-31	proARS1202	Confirmed	Dubious	no		plasmid (ARS assay)	sc_ori:395	sacCer1	chr12	28749	32505	identical	0.0829	McGuffee2013_init_224	998				2	firing;licensing	268	283	95			
 ODB-SC-0507	Saccharomyces cerevisiae	sacCer3	chrXII	51861	52211	ARS1203	XII-52	proARS1203	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:396	sacCer1	chr12	51860	52210	identical	0.0850	McGuffee2013_init_226	411				2	firing;licensing	266	283	94			
 ODB-SC-0508	Saccharomyces cerevisiae	sacCer3	chrXII	70575	72393		XII-71	proARS1204	Unsupported	Dubious	yes	sc_cloned_no_ori:162		sc_ori:397	sacCer1	chr12	70574	72392	identical							0							
@@ -558,7 +554,6 @@ ODB-SC-0551	Saccharomyces cerevisiae	sacCer3	chrXII	785588	786917		XII-786		Unsu
 ODB-SC-0552	Saccharomyces cerevisiae	sacCer3	chrXII	794020	794269	ARS1226	XII-794	proARS1226	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:432	sacCer1	chr12	794020	794269	identical	0.6839	McGuffee2013_init_250	19	35.8	trep_peak_135	356	3	firing;licensing	32	283	12	99	210	48
 ODB-SC-0553	Saccharomyces cerevisiae	sacCer3	chrXII	806063	806787		XII-806		Unsupported	Dubious	yes	sc_cloned_no_ori:173		sc_ori:728	sacCer1	chr12	806063	806787	identical							0							
 ODB-SC-0554	Saccharomyces cerevisiae	sacCer3	chrXII	821907	822336	ARS1227	XII-822	proARS1227	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:433	sacCer1	chr12	821907	822336	identical	0.0752	McGuffee2013_init_252	754				3	firing;licensing	271	283	96			
-ODB-SC-0835	Saccharomyces cerevisiae	sacCer3	chrXII	822679	823179				Likely		no								not-required							2	firing;licensing						
 ODB-SC-0555	Saccharomyces cerevisiae	sacCer3	chrXII	838104	839238		XII-839		Unsupported	Dubious	yes	sc_cloned_no_ori:174		sc_ori:729	sacCer1	chr12	838103	839237	identical							0							
 ODB-SC-0556	Saccharomyces cerevisiae	sacCer3	chrXII	848631	863631		XII-856		Unsupported	Dubious	no			sc_ori:434	sacCer1	chr12	848630	863630	identical				64.2	trep_peak_136	631	0					210	210	100
 ODB-SC-0557	Saccharomyces cerevisiae	sacCer3	chrXII	865638	880637		XII-873		Unsupported	Dubious	no			sc_ori:435	sacCer1	chr12	865637	880637	length-changed							0							
@@ -716,7 +711,6 @@ ODB-SC-0708	Saccharomyces cerevisiae	sacCer3	chrXV	347634	348863		XV-348		Confir
 ODB-SC-0709	Saccharomyces cerevisiae	sacCer3	chrXV	353744	354888		XV-354		Unsupported	Likely	no			sc_ori:557	sacCer1	chr15	353743	354887	identical							0							
 ODB-SC-0710	Saccharomyces cerevisiae	sacCer3	chrXV	371694	372628		XV-372		Unsupported	Likely	no			sc_ori:749	sacCer1	chr15	371693	372627	identical							1	licensing						
 ODB-SC-0711	Saccharomyces cerevisiae	sacCer3	chrXV	397774	399038		XV-398		Unsupported	Likely	no			sc_ori:750	sacCer1	chr15	397773	399037	identical							0							
-ODB-SC-0836	Saccharomyces cerevisiae	sacCer3	chrXV	426134	426634				Unsupported		no								not-required							1	firing						
 ODB-SC-0712	Saccharomyces cerevisiae	sacCer3	chrXV	436731	436965	ARS1513.5	XV-437	ARS1501	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:558	sacCer1	chr15	436732	436966	identical	0.5483	McGuffee2013_init_333	473	30.8	trep_peak_179	348	3	firing;licensing	111	283	40	10	210	5
 ODB-SC-0713	Saccharomyces cerevisiae	sacCer3	chrXV	444822	446116		XV-445		Unsupported	Dubious	yes	sc_cloned_no_ori:16		sc_ori:751	sacCer1	chr15	444823	446117	identical							0							
 ODB-SC-0714	Saccharomyces cerevisiae	sacCer3	chrXV	458022	459326		XV-459		Unsupported	Likely	no			sc_ori:559	sacCer1	chr15	458023	459327	identical							0							
@@ -763,7 +757,6 @@ ODB-SC-0753	Saccharomyces cerevisiae	sacCer3	chrXV	1071104	1072808		XV-1072		Uns
 ODB-SC-0754	Saccharomyces cerevisiae	sacCer3	chrXV	1077504	1085258		XV-1081	proARS1530	Unsupported	Likely	no			sc_ori:586	sacCer1	chr15	1077498	1085252	identical							1	licensing						
 ODB-SC-0755	Saccharomyces cerevisiae	sacCer3	chrXV	1090004	1091258		XV-1091		Unsupported	Likely	no			sc_ori:587	sacCer1	chr15	1089998	1091252	identical							0							
 ODB-SC-0756	Saccharomyces cerevisiae	sacCer3	chrXVI	23	2150		XVI-1		Unsupported	Dubious	no			sc_ori:761	sacCer1	chr16	23	2150	identical							0							
-ODB-SC-0838	Saccharomyces cerevisiae	sacCer3	chrXVI	6098	6598				Unsupported		no								not-required							1	licensing						
 ODB-SC-0757	Saccharomyces cerevisiae	sacCer3	chrXVI	6778	8439	ARS1601	XVI-8	proARS1601	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:588	sacCer1	chr16	6778	8439	identical							2	licensing						
 ODB-SC-0758	Saccharomyces cerevisiae	sacCer3	chrXVI	12290	13227	ARS1602	XVI-13	proARS1602	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:589	sacCer1	chr16	12290	13227	identical							1	licensing						
 ODB-SC-0759	Saccharomyces cerevisiae	sacCer3	chrXVI	18202	19681		XVI-19	proARS1603	Unsupported	Likely	no			sc_ori:590	sacCer1	chr16	18202	19681	identical							0							
@@ -833,7 +826,6 @@ ODB-SC-0822	Saccharomyces cerevisiae	sacCer3	chrXVI	863309	864673		XVI-864		Unsu
 ODB-SC-0823	Saccharomyces cerevisiae	sacCer3	chrXVI	865193	880193		XVI-873		Unsupported	Dubious	no			sc_ori:634	sacCer1	chr16	865187	880187	identical							0							
 ODB-SC-0824	Saccharomyces cerevisiae	sacCer3	chrXVI	880860	881108	ARS1630	XVI-881	proARS1630	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:635	sacCer1	chr16	880854	881102	identical	0.4162	McGuffee2013_init_381	391	43.0	trep_peak_212	1016	3	firing;licensing	156	283	56	164	210	79
 ODB-SC-0825	Saccharomyces cerevisiae	sacCer3	chrXVI	902212	917212		XVI-910		Unsupported	Dubious	yes	sc_cloned_no_ori:224		sc_ori:636	sacCer1	chr16	902206	917206	identical							0							
-ODB-SC-0839	Saccharomyces cerevisiae	sacCer3	chrXVI	927867	928419				Likely		no								not-required							2	firing;licensing						
 ODB-SC-0826	Saccharomyces cerevisiae	sacCer3	chrXVI	929731	930441		XVI-930		Likely	Likely	no			sc_ori:821	sacCer1	chr16	929725	930435	identical							2	firing;licensing						
 ODB-SC-0827	Saccharomyces cerevisiae	sacCer3	chrXVI	932982	933229	ARS1631	XVI-933	proARS1631	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:637	sacCer1	chr16	932976	933223	identical							1	licensing						
 ODB-SC-0828	Saccharomyces cerevisiae	sacCer3	chrXVI	940929	943163		XVI-942	proARS1632	Likely	Likely	no			sc_ori:639	sacCer1	chr16	940923	943157	identical							2	licensing						
