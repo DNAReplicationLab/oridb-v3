@@ -403,6 +403,49 @@ foreach ([['okseq_activity_oem', 'okseq_activity', 'high'],
     }
 }
 
+// An accession names one site, so it appears once. build_tiers.py used to append
+// its minted novel sites on every run without checking whether a row already held
+// that accession, taking origins.tsv from 1,580 to 1,590 rows and the matrix from
+// 4,195 to 4,245 on a second run, and growing without bound after that. Every copy
+// was byte-identical, because reference/origin_accessions.tsv keeps the number
+// stable, so nothing else in this file could see it. Counting is the only check
+// that can.
+$seen = [];
+$repeated = [];
+foreach ($origins as $o) {
+    $acc = $o['accession'];
+    if (isset($seen[$acc])) {
+        $repeated[$acc] = true;
+    }
+    $seen[$acc] = true;
+}
+if ($repeated) {
+    $names = array_slice(array_keys($repeated), 0, 5);
+    echo 'FAIL  ' . count($repeated) . ' repeated accession(s) in origins.tsv: '
+        . implode(', ', $names) . (count($repeated) > 5 ? ', ...' : '') . "\n";
+    $failures++;
+} else {
+    echo 'ok    ' . count($origins) . " origin(s), no accession repeated\n";
+}
+
+// The same defect doubled the matrix: one row per site per dataset, no more.
+$pairs = [];
+$repeatedPairs = 0;
+$matrixRows = $readTsv('evidence_matrix.tsv');
+foreach ($matrixRows as $m) {
+    $key = $m['accession'] . "\t" . $m['dataset_id'];
+    if (isset($pairs[$key])) {
+        $repeatedPairs++;
+    }
+    $pairs[$key] = true;
+}
+if ($repeatedPairs > 0) {
+    echo "FAIL  {$repeatedPairs} repeated (accession, dataset) row(s) in evidence_matrix.tsv\n";
+    $failures++;
+} else {
+    echo 'ok    ' . count($matrixRows) . " matrix row(s), one per site per dataset\n";
+}
+
 // The tier is derived from the matrix, so every site of a species some dataset
 // covers must appear in it. A species with no dataset has no rows by definition.
 $inMatrix = [];

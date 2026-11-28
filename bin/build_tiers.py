@@ -275,9 +275,38 @@ def main() -> None:
                    source_end='')
         novel_rows.append(row)
 
+    # A site minted on an earlier run is ALREADY in origins.tsv, and the clustering
+    # re-derives it every time: a stored novel site claims only its single nearest
+    # call per dataset, so its other cluster members are still free to re-form the
+    # cluster. Appending the result added ten origins and fifty matrix rows on every
+    # run, each copy byte-identical to the last because the accession map keeps the
+    # number stable - which is exactly why nothing downstream ever complained. The
+    # freshly derived row therefore RESTATES the stored one over the columns this
+    # step owns, leaving the annotation columns that other steps write alone.
+    MINTED_HERE = ('accession', 'species', 'assembly', 'chromosome', 'start', 'end',
+                   'name', 'systematic', 'other_names', 'status', 'v2_status',
+                   'ars_negative', 'ars_negative_fragments', 'evidence', 'legacy_id',
+                   'lift_status', 'source_assembly', 'source_chromosome',
+                   'source_start', 'source_end')
+    by_accession = {o['accession']: o for o in origins}
+    restated, to_assess = set(), []
+    for row in novel_rows:
+        stored = by_accession.get(row['accession'])
+        if stored is None:
+            origins.append(row)
+            by_accession[row['accession']] = row
+            to_assess.append(row)
+        else:
+            stored.update({c: row[c] for c in MINTED_HERE})
+            restated.add(row['accession'])
+            to_assess.append(stored)
+    # Their matrix rows are written below, from the coordinates just derived, so the
+    # ones the pass over the stored table wrote are dropped rather than doubled.
+    matrix[:] = [m for m in matrix if m['accession'] not in restated]
+
     # Assessed the same way as every other site rather than from their own cluster
     # members, so that one run of this script and two runs of it agree exactly.
-    for row in novel_rows:
+    for row in to_assess:
         for ds_id, (ok, n) in assess(row).items():
             spec = next(d for d in registry if d['dataset_id'] == ds_id)
             matrix.append(dict(
@@ -286,7 +315,6 @@ def main() -> None:
                 supported='yes' if ok else 'no',
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
                 study_pmid=spec['study_pmid']))
-    origins.extend(novel_rows)
 
     # ---- the tier ------------------------------------------------------------
     support = collections.defaultdict(list)
@@ -384,7 +412,8 @@ def main() -> None:
     (DATA / 'release.json').write_text(json.dumps(rel, indent=2) + '\n')
 
     print(f'  {len(origins)} sites, {len(novel_sites)} of them with no v2 record '
-          f'({len(novel_rows)} minted on this run), {len(matrix)} matrix rows')
+          f'({len(novel_rows) - len(restated)} minted on this run, '
+          f'{len(restated)} restated), {len(matrix)} matrix rows')
     for (sp, st), n in sorted(counts.items()):
         print(f'    {sp:28s} {st:14s} {n:5d}')
 
