@@ -185,6 +185,34 @@ $kinds = array_unique(array_column($yes, 'measures'));
 <?php endif; ?>
 
 <h3>Assay records</h3>
+<?php if ($evidence === []): ?>
+  <?php
+  // A site carried from OriDB v2 with no assay record of its own. v2 built these
+  // from genome-wide studies - ORC and MCM ChIP, replication timing - and recorded
+  // the origin it called but not, per origin, which study called it. Saying only
+  // "0 experimental records" invites the reader to conclude the site is unfounded,
+  // when what is missing is the citation rather than the evidence. Naming the
+  // studies per site is the right fix and needs v2's sc_ori_studies tables, which
+  // are not yet in reference/v2/; until then this says plainly what the blank means.
+  ?>
+  <p class="note">
+    <strong>No assay record in this release justifies this site.</strong>
+    It is carried forward from OriDB v2, which listed it on the basis of genome-wide
+    studies &mdash; ORC and MCM binding, or replication timing &mdash; without recording
+    per origin which of them called it. That citation is missing here, not the evidence.
+    <?php if ($support !== [] && $yes === []): ?>
+      No modern dataset in the registry supports it either, which is why it is listed as
+      <strong><?= h($origin['status']) ?></strong> rather than as a confirmed origin.
+    <?php elseif ($support !== []): ?>
+      Its tier comes from the genome-wide datasets above rather than from any assay.
+    <?php else: ?>
+      No modern dataset covers <em><?= h($origin['species']) ?></em> yet either, so nothing has
+      looked here since &mdash; which is why it is <strong>not assessed</strong> rather than
+      unsupported.
+    <?php endif; ?>
+    <a href="about.php#v2-carry-forward">What a site carried from v2 rests on</a>.
+  </p>
+<?php else: ?>
 <p class="small">
   <?= h((string) count($evidence)) ?> experimental record<?= count($evidence) === 1 ? '' : 's' ?>
 recorded for this site. Each record is an individual assay reported by the cited study.
@@ -209,6 +237,7 @@ recorded for this site. Each record is an individual assay reported by the cited
   weak colony growth). <em>N/A</em> means the study reported no grade, which is not the same
   as a weak assay: most ARS assays were published as a positive result without a grade.
 </p>
+<?php endif; ?>
 
 <?php
 // Per-origin values from the two modern genome-wide call sets. Both measure

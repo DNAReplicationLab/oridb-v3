@@ -116,6 +116,37 @@ require ORIDB_APP_DIR . '/header.php';
 <?php endforeach; ?>
 </ul>
 
+<h2 id="v2-carry-forward">What a site carried from v2 rests on</h2>
+<p>
+  Every origin OriDB v2 held is carried forward. Where v2 recorded an individual assay &mdash;
+  a plasmid (ARS) assay or a 2D gel &mdash; that record appears on the origin page with its
+  citation, and it is what puts the site in the <strong>Confirmed</strong> tier.
+  <strong><?= h((string) $release['carried_from_v2']['n_sites_without_an_assay_record']) ?></strong>
+  of the <?= h((string) $release['carried_from_v2']['n_sites']) ?> carried sites have no such
+  record.
+</p>
+<p>
+  Those sites are not inventions. v2 listed them from genome-wide studies &mdash; ORC and MCM
+  binding measured by chromatin immunoprecipitation, and replication timing &mdash; and
+  registered those studies, but it did not record <em>per origin</em> which of them called it.
+  The citation is therefore missing in this release, not the evidence, and an origin page says
+  so instead of showing an empty table. Restoring the per-origin citation is planned; see
+  <code>docs/site-definition-and-support.md</code>.
+</p>
+<p>
+  A site in this position is tiered like any other, on the modern datasets alone:
+  <?php $by = $release['carried_from_v2']['by_status'];
+        $parts = [];
+        foreach ($by as $st => $n) { $parts[] = '<strong>' . h((string) $n) . '</strong> ' . h($st); }
+        echo implode(', ', $parts); ?>.
+  <em>Not assessed</em> is the largest group and is almost entirely <em>S. pombe</em>, where no
+  registered dataset covers the species at all &mdash; that records missing coverage, not a
+  negative result. <em>Unsupported</em> means what it says: the registered datasets looked and
+  did not support the site. Neither is a judgement that the original study was wrong, and
+  neither is the same as <strong>refuted</strong>, which requires an assay that tested the
+  interval and found no origin.
+</p>
+
 <h2 id="tiering">How a site is tiered</h2>
 <p>
   A tier is a statement about evidence, not about importance, and it is recomputed from the

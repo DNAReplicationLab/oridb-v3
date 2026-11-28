@@ -520,6 +520,16 @@
             "unlinked": 92
         }
     },
+    "carried_from_v2": {
+        "n_sites_without_an_assay_record": 979,
+        "n_sites": 1570,
+        "what_they_rest_on": "genome-wide studies registered in OriDB v2 (sc_ori_studies / sp_ori_studies): ORC and MCM binding, and replication timing. v2 did not record per origin which of those studies called it.",
+        "by_status": {
+            "Likely": 26,
+            "Not assessed": 693,
+            "Unsupported": 260
+        }
+    },
     "tiers": {
         "rule": {
             "Confirmed": "a positive plasmid (ARS) assay or a 2D gel record at this site",

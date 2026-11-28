@@ -534,6 +534,28 @@ def main() -> None:
                              if e['method'] == 'plasmid (ARS assay, negative)'}
 
     rel = json.loads((DATA / 'release.json').read_text())
+    # Sites carried from OriDB v2 that have no assay record of their own. v2 built
+    # them from genome-wide studies - ORC and MCM ChIP, replication timing - and
+    # recorded the origin it called but not, per origin, which study called it. The
+    # count is published so that no page has to hard-code it, and so that the front
+    # page can say how much of the database rests on a citation this release cannot
+    # yet give. Naming the studies per site needs v2's sc_ori_studies tables, which
+    # are not in reference/v2/ yet. For cerevisiae the gap is a citation gap rather
+    # than an evidence gap: all 286 such sites were checked against the ten
+    # genome-wide study tables in the dump and every one is covered by at least one.
+    # The pombe sites have NOT been checked - sp_ori_studies was not read - so no
+    # claim is made about them.
+    with_a_record = {e['accession'] for e in evidence_rows}
+    no_record = [o for o in origins if o['accession'] not in with_a_record and o['legacy_id']]
+    rel['carried_from_v2'] = {
+        'n_sites_without_an_assay_record': len(no_record),
+        'n_sites': sum(1 for o in origins if o['legacy_id']),
+        'what_they_rest_on': 'genome-wide studies registered in OriDB v2 (sc_ori_studies / '
+                             'sp_ori_studies): ORC and MCM binding, and replication timing. '
+                             'v2 did not record per origin which of those studies called it.',
+        'by_status': {st: sum(1 for o in no_record if o['status'] == st)
+                      for st in sorted({o['status'] for o in no_record})},
+    }
     rel['tiers'] = {
         'rule': {
             'Confirmed': 'a positive plasmid (ARS) assay or a 2D gel record at this site',

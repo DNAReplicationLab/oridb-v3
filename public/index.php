@@ -15,10 +15,18 @@ require ORIDB_APP_DIR . '/header.php';
 <h1>DNA replication origin database</h1>
 <p class="lede">
   OriDB collects the mapped and curated replication origins of budding and fission yeast.
-  Version 3.0 carries every origin the 2012 database held, each with the experimental records
-  that justify it, and recomputes how well supported it is from modern genome-wide data. It also
-  adds <?= h((string) $release['tiers']['novel_sites']['n']) ?> sites those datasets support that
+  Version 3.0 carries every origin the 2012 database held, with the experimental records that
+  justify it where v2 recorded them, and recomputes how well supported it is from modern
+  genome-wide data. It also adds
+  <?= h((string) $release['tiers']['novel_sites']['n']) ?> sites those datasets support that
   the 2012 database never listed.
+</p>
+<p class="lede small">
+  <?= h((string) $release['carried_from_v2']['n_sites_without_an_assay_record']) ?> of the
+  <?= h((string) $release['carried_from_v2']['n_sites']) ?> sites carried from v2 have no assay
+  record of their own: v2 listed them from genome-wide studies without recording which study
+  called which origin. Their pages say so rather than showing an empty table.
+  <a href="about.php#v2-carry-forward">What those sites rest on</a>.
 </p>
 
 <ul class="stats">

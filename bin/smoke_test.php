@@ -403,6 +403,45 @@ foreach ([['okseq_activity_oem', 'okseq_activity', 'high'],
     }
 }
 
+// A site carried from v2 with no assay record of its own must SAY so. Showing
+// "0 experimental records" above an empty table reads as "this site is unfounded",
+// when what is missing is v2's per-origin citation and not the evidence. Checked by
+// rendering the first such site rather than by reading the template, so that losing
+// the branch is caught however it is lost.
+$evidenced = [];
+foreach ($readTsv('evidence.tsv') as $e) {
+    $evidenced[$e['accession']] = true;
+}
+$relic = null;
+foreach ($origins as $o) {
+    if (!isset($evidenced[$o['accession']]) && ($o['legacy_id'] ?? '') !== '') {
+        $relic = $o['accession'];
+        break;
+    }
+}
+if ($relic === null) {
+    echo "ok    every site has an assay record; the carry-forward note is not needed\n";
+} else {
+    $cmd = sprintf(
+        'php -r %s 2>&1',
+        escapeshellarg(
+            '$_GET = ' . var_export(['id' => $relic], true) . ';'
+            . '$_SERVER["REQUEST_METHOD"]="GET";'
+            . 'require ' . var_export($root . '/public/origin.php', true) . ';'
+        )
+    );
+    $out = (string) shell_exec($cmd);
+    if (!str_contains($out, 'No assay record in this release justifies this site')) {
+        $failures++;
+        echo "FAIL  {$relic} has no assay record and its page does not say why\n";
+    } elseif (preg_match('/experimental record.{0,40}recorded for this site/s', $out)) {
+        $failures++;
+        echo "FAIL  {$relic} shows an empty assay-record table\n";
+    } else {
+        echo "ok    {$relic} explains that it is carried from v2 without a citation\n";
+    }
+}
+
 // An accession names one site, so it appears once. build_tiers.py used to append
 // its minted novel sites on every run without checking whether a row already held
 // that accession, taking origins.tsv from 1,580 to 1,590 rows and the matrix from
