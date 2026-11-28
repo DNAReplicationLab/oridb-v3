@@ -1,7 +1,7 @@
 # Per-origin activity and replication time
 
 Two values are attached to each *S. cerevisiae* origin in `public/data/origins.tsv` by
-`bin/build_elements.py`, from call sets committed under `docs/`:
+`bin/build_tiers.py`, from call sets committed under `docs/`:
 
 | column | what it is | units |
 |---|---|---|
@@ -185,7 +185,7 @@ origin without a value has empty rank columns; it is not ranked last.
 The values are produced by step 3 of the pipeline, not by hand:
 
 ```bash
-python3 bin/build_elements.py /path/to/nieduszy_oridb.sql --sacCer3 DIR
+python3 bin/build_tiers.py
 ```
 
 That step calls `bin/build_origin_ranks.py` for the ranks; to recompute them alone, from a

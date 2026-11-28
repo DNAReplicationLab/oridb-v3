@@ -311,7 +311,7 @@ accessions are minted.
 ```bash
 python3 bin/build_from_v2.py /path/to/nieduszy_oridb.sql
 python3 bin/lift_to_saccer3.py --sacCer1 DIR --sacCer3 DIR
-python3 bin/build_elements.py /path/to/nieduszy_oridb.sql --sacCer3 DIR
+python3 bin/build_elements.py --sacCer3 reference/genomes/sacCer3
 python3 bin/build_tiers.py
 ```
 

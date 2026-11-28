@@ -153,14 +153,17 @@ rather than today's date.
    UCSC chain and checks every lifted interval base for base against both assemblies,
    recording the outcome per record in `lift_status`. *S. pombe* is
    ASM294v2 already and is passed through untouched.
-3. `build_elements.py` locates every element by its stored sequence, derives the motifs,
-   scores each record, and assigns the per-origin activity and replication time. It then
-   calls `build_origin_ranks.py`, which ranks each origin against the others carrying the
-   same measurement; that script also runs on its own (`--check` reports stale ranks
-   without writing), which is how the ranks are refreshed without rebuilding the element
-   layer.
-4. `build_tiers.py` evaluates every registered dataset against every site and derives the
-   tier.
+3. `build_elements.py` locates every element by its stored sequence, derives the motifs
+   and scores each record. It reads `origins.tsv` to link elements by position and does
+   not write it.
+4. `build_tiers.py` evaluates every registered dataset against every site, derives the
+   tier, and mints the novel sites — those no v2 record covers. It then assigns the
+   per-origin activity and replication time and calls `build_origin_ranks.py`, which
+   ranks each origin against the others carrying the same measurement; that script also
+   runs on its own (`--check` reports stale ranks without writing). The values are
+   assigned **here rather than in step 3** because step 3 runs first and would therefore
+   annotate only the sites that v2 already held, leaving every minted site with no
+   activity and no replication time.
 5. `compare_sgd.py` compares the Confirmed cerevisiae intervals with SGD's ARS features
    (`reference/sgd_saccer3_ars_features.bed`, a committed snapshot of UCSC's `sgdOther`) and
    rewrites that known issue with the numbers it measures. It runs last because the

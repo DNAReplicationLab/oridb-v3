@@ -46,6 +46,29 @@ DATA = ROOT / 'public' / 'data'
 REGISTRY = ROOT / 'reference' / 'datasets.tsv'
 ACCESSION_MAP = ROOT / 'reference' / 'origin_accessions.tsv'
 
+# The two per-origin value datasets, both committed so the build is reproducible
+# offline. They are registered in reference/datasets.tsv as well, where they decide
+# the tier, but the value layer reads the BED files directly: it needs column 9,
+# which the tier does not use - raw OEM efficiency, and Trep at the summit in
+# minutes - and it measures distance from the origin MIDPOINT to the call anchor
+# rather than from the interval edge.
+# Each call carries the anchor point against which that dataset's positional error
+# was measured in docs/study_resolution.csv, because the cap is taken from that
+# measurement and the two must mean the same thing:
+#   Ok-seq  - the derivative peak (BED thickStart) of the initiation zone
+#   timing  - the midpoint of the band within 1 min of the Trep trough
+# The cap is the 75th percentile of that error. Not a round number and not a guess:
+# the median is the typical displacement of a true pairing and the p90 is dominated
+# by origins the assay does not detect at all, so the p75 is the distance within
+# which a call still plausibly belongs to this origin.
+OKSEQ_CALLS = 'mcguffee2013_okseq_initiation_sites.bed'
+TREP_CALLS = 'muller2014_trep_peaks.bed'
+OKSEQ_CAP_BP = 1160    # GSE40696_Okseq_initiation, err_p75_bp
+TREP_CAP_BP = 5520     # Muller2014_Trep_peaks, err_p75_bp
+VALUE_COLUMNS = ['okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
+                 'median_replication_time_composite_min',
+                 'replication_time_call', 'replication_time_distance_bp']
+
 # Two calls belong to the same novel site if their anchors are within this far.
 # It is the largest support window in the registry: a cluster must be tight enough
 # that every member could be supporting one origin.
@@ -53,6 +76,77 @@ CLUSTER_BP = 1160
 # A novel site is published with an interval of at least this width, centred on its
 # licensing calls, so that a single-base MCM call becomes a searchable interval.
 MIN_NOVEL_WIDTH = 501
+
+
+def read_bed(path: Path) -> list[dict[str, str]]:
+    """A BED8+ call set. Track lines and a `#chrom` header row are ignored."""
+    calls = []
+    for line in path.read_text(encoding='utf-8').split('\n'):
+        if not line.strip() or line.startswith(('#', 'track', 'browser')):
+            continue
+        f = line.split('\t')
+        calls.append({'chrom': f[0], 'start': int(f[1]), 'end': int(f[2]),
+                      'name': f[3], 'thick': int(f[6]), 'value': f[8]})
+    return calls
+
+
+def assign_calls(origin_rows: list[dict[str, str]], calls: list[dict[str, str]],
+                 anchor: str, cap_bp: int) -> tuple[dict[str, tuple[dict[str, str], int]],
+                                                    dict[str, int]]:
+    """Give each origin the value of its nearest call, or nothing.
+
+    Distance is measured from the origin midpoint to the call's anchor point,
+    the same way the positional error of these datasets was measured. A pairing
+    is kept only if it is MUTUALLY nearest - the call is this origin's nearest
+    call and this origin is that call's nearest origin - and the distance is
+    within cap_bp. The mutual test is what stops a value being attributed from
+    a call that in fact belongs to a neighbouring origin; the cap stops a value
+    being carried across a gap where the assay simply detected nothing.
+    """
+    def point(call: dict[str, str]) -> int:
+        return call['thick'] if anchor == 'thick' else (call['start'] + call['end']) // 2
+
+    calls_by_chr: dict[str, list[dict[str, str]]] = {}
+    for call in calls:
+        calls_by_chr.setdefault(call['chrom'], []).append(call)
+    origins_by_chr: dict[str, list[dict[str, str]]] = {}
+    for orow in origin_rows:
+        origins_by_chr.setdefault(orow['chromosome'], []).append(orow)
+
+    # each call's nearest origin
+    nearest_origin = {}
+    for call in calls:
+        cands = origins_by_chr.get(call['chrom'], [])
+        if cands:
+            nearest_origin[call['name']] = min(
+                cands, key=lambda orow: abs(midpoint(orow) - point(call)))['accession']
+
+    hits: dict[str, tuple[dict[str, str], int]] = {}
+    tally = {'assigned': 0, 'rejected_by_cap': 0, 'rejected_by_mutual_test': 0,
+             'rejected_by_both': 0, 'no_call_on_sequence': 0}
+    for orow in origin_rows:
+        cands = calls_by_chr.get(orow['chromosome'], [])
+        if not cands:
+            tally['no_call_on_sequence'] += 1
+            continue
+        call = min(cands, key=lambda c: abs(midpoint(orow) - point(c)))
+        dist = abs(midpoint(orow) - point(call))
+        mutual = nearest_origin.get(call['name']) == orow['accession']
+        within = dist <= cap_bp
+        if mutual and within:
+            hits[orow['accession']] = (call, dist)
+            tally['assigned'] += 1
+        elif not mutual and not within:
+            tally['rejected_by_both'] += 1
+        elif not mutual:
+            tally['rejected_by_mutual_test'] += 1
+        else:
+            tally['rejected_by_cap'] += 1
+    return hits, tally
+
+
+def midpoint(origin_row: dict[str, str]) -> int:
+    return (int(origin_row['start']) + int(origin_row['end'])) // 2
 
 
 def load_sibling(name: str):
@@ -157,9 +251,6 @@ def main() -> None:
                  + ' - run bin/lift_to_saccer3.py before this step')
     if 'lift_status' not in header:
         sys.exit('origins.tsv has no lift_status column: run bin/lift_to_saccer3.py first')
-    for col in ('okseq_activity_oem', 'median_replication_time_composite_min'):
-        if col not in header:
-            sys.exit(f'origins.tsv has no {col} column: run bin/build_elements.py first')
 
     calls = {d['dataset_id']: load_calls(d) for d in registry}
     for d in registry:
@@ -342,6 +433,45 @@ def main() -> None:
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
                 study_pmid=spec['study_pmid']))
 
+    # ---- per-origin values ---------------------------------------------------
+    # Read off the modern call sets AFTER the novel sites have been minted, which is
+    # the whole reason this lives here rather than in build_elements.py: that step
+    # runs before this one, so it could only ever see the table as v2 left it, and
+    # every site minted below it went out with no activity and no replication time.
+    # A value is not a tier. The matrix above asks whether any call falls within the
+    # dataset's support window; a value asks whether one call is unambiguously THIS
+    # origin's, which is a stricter question - mutually nearest, within the assay's
+    # measured positional error - so a site can be supported by a dataset and still
+    # carry no value from it.
+    cerevisiae = [o for o in origins if o['assembly'] == 'sacCer3']
+    okseq_calls = read_bed(ROOT / 'docs' / OKSEQ_CALLS)
+    trep_calls = read_bed(ROOT / 'docs' / TREP_CALLS)
+    okseq_hits, okseq_tally = assign_calls(cerevisiae, okseq_calls, 'thick', OKSEQ_CAP_BP)
+    trep_hits, trep_tally = assign_calls(cerevisiae, trep_calls, 'mid', TREP_CAP_BP)
+    for col in VALUE_COLUMNS:
+        if col not in header:
+            header.append(col)
+    for orow in origins:
+        okseq_hit = okseq_hits.get(orow['accession'])
+        trep_hit = trep_hits.get(orow['accession'])
+        orow['okseq_activity_oem'] = okseq_hit[0]['value'] if okseq_hit else ''
+        orow['okseq_call'] = okseq_hit[0]['name'] if okseq_hit else ''
+        orow['okseq_distance_bp'] = str(okseq_hit[1]) if okseq_hit else ''
+        orow['median_replication_time_composite_min'] = trep_hit[0]['value'] if trep_hit else ''
+        orow['replication_time_call'] = trep_hit[0]['name'] if trep_hit else ''
+        orow['replication_time_distance_bp'] = str(trep_hit[1]) if trep_hit else ''
+    # Where each value sits among the origins carrying the same measurement. In the
+    # same pass that writes the values, so a rebuild can never leave behind a rank
+    # belonging to a previous release's values; bin/build_origin_ranks.py is the
+    # same code run on its own.
+    ranks = load_sibling('build_origin_ranks')
+    rank_counts = ranks.apply_ranks(header, origins)
+    for prefix, per_species in sorted(rank_counts.items()):
+        for species, n in per_species.items():
+            print(f'  ranked {n:5d} {species} origin(s) by {prefix}')
+    print(f'  Ok-seq activity (cap {OKSEQ_CAP_BP} bp):      {okseq_tally}')
+    print(f'  replication time (cap {TREP_CAP_BP} bp):     {trep_tally}')
+
     # ---- the tier ------------------------------------------------------------
     support = collections.defaultdict(list)
     for m in matrix:
@@ -433,6 +563,104 @@ def main() -> None:
             'n_sites_flagged': sum(1 for o in origins if o.get('ars_negative') == 'yes'),
         },
     }
+    rel['per_origin_values'] = {
+        'description': 'Two per-origin values read off modern genome-wide call sets: how '
+                       'often an origin fires, and when the DNA at it is replicated. They '
+                       'apply to Saccharomyces cerevisiae origins on sacCer3 only; S. pombe '
+                       'rows carry no value.',
+        'columns': {
+            'okseq_activity_oem': {
+                'meaning': 'Origin efficiency (OEM) of the Okazaki-fragment initiation zone '
+                           'assigned to this origin: the fraction of cells in which the '
+                           'origin fires.',
+                'units': 'fraction of cells, 0 to 1',
+                'caveat': 'Raw OEM; the deconvolution correction of the original paper is '
+                          'not applied, so values near termination zones are under-estimates.',
+            },
+            'okseq_call': {'meaning': 'Identifier of the initiation zone the value came from.'},
+            'okseq_distance_bp': {
+                'meaning': 'Distance from the origin midpoint to that zone\'s derivative '
+                           'peak, so a user can see how well supported the value is.'},
+            'median_replication_time_composite_min': {
+                'meaning': 'MEDIAN REPLICATION TIME at the timing peak assigned to this '
+                           'origin - the time by which half the cells have replicated the '
+                           'DNA there.',
+                'units': 'minutes after release from alpha-factor arrest',
+                'caveat': 'THIS IS NOT THE FIRING TIME of the origin. It is a composite of '
+                          'the firing-time distribution of this origin and the '
+                          'passive-replication-time distribution produced by forks from '
+                          'neighbouring origins, and must be labelled as such wherever it '
+                          'is shown.',
+            },
+            'replication_time_call': {'meaning': 'Identifier of the timing peak the value came from.'},
+            'replication_time_distance_bp': {
+                'meaning': 'Distance from the origin midpoint to the midpoint of that '
+                           'timing peak.'},
+        },
+        'empty_is_not_zero': 'An origin with no qualifying call has an EMPTY value, never a '
+                             'zero. Both are firing assays: no call means the origin was not '
+                             'detected firing in that experiment, which is a real and '
+                             'interesting state - it may be licensed but rarely activated - '
+                             'and is not a measurement of zero activity or of a replication '
+                             'time of zero.',
+        'assignment_rule': {
+            'summary': 'An origin takes the value of its nearest call only when the pairing '
+                       'is mutually nearest and within a distance cap set by that assay\'s '
+                       'measured positional error.',
+            'distance': 'From the origin midpoint to the call\'s anchor point, which is the '
+                        'same point against which that dataset\'s positional error was '
+                        'measured in docs/study_resolution.csv: the derivative peak for an '
+                        'Ok-seq initiation zone, and the midpoint of the 1-minute band for a '
+                        'timing peak.',
+            'mutual_nearest': 'The call must be the origin\'s nearest call AND the origin '
+                              'must be that call\'s nearest origin. This is what stops a '
+                              'value being attributed from a call that in fact belongs to a '
+                              'neighbouring origin; it also means no call ever supplies two '
+                              'origins.',
+            'cap_basis': 'The 75th percentile of the assay\'s measured positional error '
+                         '(docs/study_resolution.csv). The median is the typical displacement '
+                         'of a true pairing and the p90 is dominated by origins the assay '
+                         'does not detect at all, so the p75 is the distance within which a '
+                         'call still plausibly belongs to this origin. Both caps are well '
+                         'inside half the median spacing between neighbouring origins '
+                         '(16,671 bp), so a capped call cannot reach past a neighbour.',
+            'caps_bp': {'okseq': OKSEQ_CAP_BP, 'replication_time': TREP_CAP_BP},
+            'documentation': 'docs/origin_activity_timing.md',
+        },
+        'datasets': {
+            'okseq': {
+                'calls': 'docs/' + OKSEQ_CALLS,
+                'n_calls': len(okseq_calls),
+                'dataset_id': 'mcguffee2013-saccer3',
+                'title': 'Okazaki-fragment sequencing (McGuffee, Smith & Whitehouse 2013), '
+                         're-analysed on sacCer3',
+                'pmid': '23562327',
+                'doi': '10.1016/j.molcel.2013.03.004',
+                'archive_series': ['GSE40696'],
+                'hub_track': 'sacCer3/mcguffee2013/okseq.initiation_sites.bb',
+                'call_definition': 'maxima of the derivative of fork directionality, OEM > 0.05',
+            },
+            'replication_time': {
+                'calls': 'docs/' + TREP_CALLS,
+                'n_calls': len(trep_calls),
+                'dataset_id': 'muller2014-saccer3',
+                'title': 'The dynamics of genome replication using deep sequencing '
+                         '(Muller et al. 2014), reprocessed on sacCer3',
+                'pmid': '24089142',
+                'doi': '10.1093/nar/gkt878',
+                'archive_series': ['GSE42243', 'GSE48212'],
+                'hub_track': 'sacCer3/muller2014/syncseq.trep.bw',
+                'call_definition': 'local minima of the smoothed sync-seq Trep profile; the '
+                                   'called interval is the band within 1 minute of the trough',
+            },
+        },
+        'counts': {
+            'cerevisiae_origins': len(cerevisiae),
+            'okseq': okseq_tally,
+            'replication_time': trep_tally,
+        },
+    }
+    ranks.document(rel, rank_counts)
     for name in ('origins.tsv', 'evidence_matrix.tsv'):
         rel['files'][name] = {'md5': hashlib.md5((DATA / name).read_bytes()).hexdigest(),
                               'rows': sum(1 for _ in (DATA / name).open()) - 1}
