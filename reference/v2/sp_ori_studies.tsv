@@ -1,0 +1,7 @@
+study_id	type	ori_table	resolution	pubmed_id	study_description
+0	hu	Feng2006_sp_ori	4000	16429127	Origin sites mapped by microarray detection of single stranded DNA in HU challenged cells.
+1	2D	sp_2D_gel	1	NULL	Chromosomal origin activty confirmed by 2D gel analysis.
+2	hu	Heichinger2006_ori	3500	17053780	Origin sites mapped by microarray detection of increase in DNA copy number in HU challenged cells.
+3	chip	Hayashi2007_ori	500	17304213	Origin sites identified by chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.
+4	predicted	Segurado2003_ori	1000	14566325	Origin sites identified as AT-rich islands
+5	cloned	sp_cloned_ori	0	NULL	Origin sites identified by ARS assay

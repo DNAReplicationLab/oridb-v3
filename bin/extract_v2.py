@@ -63,6 +63,21 @@ TABLES: dict[str, tuple[str, ...] | str] = {
     'Nieduszynski2006_ACS': '*',
     'Eaton2010_ACS': '*',
     'Xu2006_ACS': '*',
+    # build_from_v2.py: what a site carried from v2 rests on. v2 listed most of its
+    # origins from genome-wide studies, registered here with a PubMed ID, but it did
+    # not record per origin which study called it. These are the registries and the
+    # call tables they point at, from which that link is recomputed. Only the
+    # position is kept: the per-study measurement columns (timing, ratios, p-values)
+    # are not read, and several of these tables are wide.
+    'sc_ori_studies': ('study_id', 'type', 'ori_table', 'resolution', 'pubmed_id',
+                       'study_description'),
+    'sp_ori_studies': ('study_id', 'type', 'ori_table', 'resolution', 'pubmed_id',
+                       'study_description'),
+    **{t: ('id', 'chr', 'start', 'end') for t in (
+        'Wyrick2001_ori', 'Xu2006_ori', 'Alvino2007_ori', 'Raghu2001_ori',
+        'Yabuki2002_ori', 'Crabbe2010_ori', 'Feng2006_ori', 'Szilard2010_ori',
+        'Shor2009_ori', 'Muller2010_ori',
+        'Feng2006_sp_ori', 'Heichinger2006_ori', 'Hayashi2007_ori', 'Segurado2003_ori')},
 }
 
 

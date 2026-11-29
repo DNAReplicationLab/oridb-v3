@@ -4,9 +4,11 @@ pmid	doi	year	journal	first_author	n_authors	title
 10523311	10.1093/emboj/18.20.5683	1999	EMBO J.	Gómez, M	2	Organization of DNA replication origins in the fission yeast genome.
 11283258	10.1128/MCB.21.8.2790-2801.2001	2001	Mol. Cell. Biol.	Theis, J F	2	Two compound replication origins in Saccharomyces cerevisiae contain redundant origin recognition complex binding sites.
 11560885	10.1093/genetics/159.1.35	2001	Genetics	Sharma, K	3	Roles for internal and flanking sequences in regulating the activity of mating-type-silencer-associated replication origins in Saccharomyces cerevisiae.
+11588253	10.1126/science.294.5540.115	2001	Science	Raghuraman, M K	10	Replication dynamics of the yeast genome.
 11689451	10.1093/emboj/20.21.6115	2001	EMBO J.	Kim, S M	2	Regulation of replication timing in fission yeast.
 11694569	10.1091/mbc.12.11.3317	2001	Mol. Biol. Cell	Poloumienko, A	4	Completion of replication map of Saccharomyces cerevisiae chromosome III.
 11743203	10.1126/science.1066101	2001	Science	Wyrick, J J	8	Genome-wide distribution of ORC and MCM proteins in S. cerevisiae: high-resolution mapping of replication origins.
+12167157		2002	Genes Cells	Yabuki, Nami	3	Mapping of early firing origins on a replication profile of budding yeast.
 12419233	10.1016/s1097-2765(02)00684-6	2002	Mol. Cell	Segurado, Mónica	3	Increased recombination intermediates and homologous integration hot spots at DNA replication origins.
 14566325	10.1038/sj.embor.embor7400008	2003	EMBO Rep.	Segurado, Mónica	3	Genome-wide distribution of DNA replication origins at A+T-rich islands in Schizosaccharomyces pombe.
 15059255	10.1186/gb-2004-5-4-r22	2004	Genome Biol.	Breier, Adam M	3	Prediction of Saccharomyces cerevisiae replication origins.
@@ -20,14 +22,19 @@ pmid	doi	year	journal	first_author	n_authors	title
 1683846	10.1093/genetics/129.2.343	1991	Genetics	Newlon, C S	10	Analysis of a circular derivative of Saccharomyces cerevisiae chromosome III: a physical map and identification and location of ARS elements.
 16847347	10.1101/gad.385306	2006	Genes Dev.	Nieduszynski, Conrad A	3	Genome-wide identification of replication origins in yeast by comparative genomics.
 16965179	10.1371/journal.pgen.0020141	2006	PLoS Genet.	Donato, Justin J	3	Genome-wide hierarchy of replication origin usage in Saccharomyces cerevisiae.
+17053780	10.1038/sj.emboj.7601390	2006	EMBO J.	Heichinger, Christian	4	Genome-wide characterization of fission yeast DNA replication origins.
 17067396	10.1186/1471-2164-7-276	2006	BMC Genomics	Xu, Weihong	4	Genome-wide mapping of ORC and Mcm2p binding sites on tiling arrays and identification of essential ARS consensus sequences in S. cerevisiae.
+17304213	10.1038/sj.emboj.7601585	2007	EMBO J.	Hayashi, Makoto	10	Genome-wide localization of pre-RC sites and identification of replication origins in fission yeast.
+17636020	10.1128/MCB.00719-07	2007	Mol. Cell. Biol.	Alvino, Gina M	6	Replication in hydroxyurea: it's a matter of time.
 18439895	10.1016/j.molcel.2008.02.019	2008	Mol. Cell	Crampton, Amber	5	An ARS element inhibits DNA replication through a SIR2-dependent mechanism.
 18573888	10.1128/MCB.00206-08	2008	Mol. Cell. Biol.	Chang, Fujung	6	Analysis of chromosome III replicators reveals an unusual structure for the ARS318 silencer origin and a conserved WTW sequence within the origin recognition complex binding site.
 19997491	10.1371/journal.pgen.1000755	2009	PLoS Genet.	Shor, Erika	14	The origin recognition complex interacts with a subset of metabolic genes tightly linked to origins of replication.
 20002499	10.1111/j.1365-2443.2009.01363.x	2009	Genes Cells	Dubey, Dharani D	4	High density of weak replication origins in a 75-kb region of chromosome 2 of fission yeast.
+20139982	10.1038/nsmb.1754	2010	Nat. Struct. Mol. Biol.	Szilard, Rachel K	11	Systematic identification of fragile sites via genome-wide location analysis of gamma-H2AX.
 2018976	10.1016/0092-8674(91)90468-e	1991	Cell	Ferguson, B M	4	A yeast origin of replication is activated late in S phase.
 20351051	10.1101/gad.1913210	2010	Genes Dev.	Eaton, Matthew L	5	Conserved nucleosome positioning defines replication origins.
 20485513	10.1371/journal.pgen.1000946	2010	PLoS Genet.	Liachko, Ivan	6	A comprehensive genome-wide map of autonomously replicating sequences in a naive genome.
+20595233	10.1101/gad.1906410	2010	Genes Dev.	Müller, Philipp	10	The conserved bromo-adjacent homology domain of yeast Orc1 functions in the selection of DNA replication origins within chromatin.
 20972444	10.1038/nsmb.1932	2010	Nat. Struct. Mol. Biol.	Crabbé, Laure	6	Analysis of replication profiles reveals key role of RFC-Ctf18 in yeast replication stress response.
 21351687	10.1139/g88-123	1988	Genome	Button, L L	2	DNA fragments isolated from the left end of chromosome III in yeast are repaired to generate functional telomeres.
 21558171	10.1093/nar/gkr301	2011	Nucleic Acids Res	Chang, F	6	High-resolution analysis of four efficient yeast replication origins reveals new insights into the ORC and putative MCM binding elements.

@@ -1,0 +1,13 @@
+study_id	type	ori_table	resolution	pubmed_id	study_description
+1	cloned	sc_cloned_ori	0	NULL	Plasmid-based assay for autonomously replicating sequence (ARS) activity.
+2	chip	Wyrick2001_ori	500	11743203	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.
+3	chip	Xu2006_ori	2	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.
+4	timing	Alvino2007_ori	7500	17636020	Origin site identified as early replicating sequence (dense isotope transfer combined with microarrays).
+5	timing	Raghu2001_ori	7500	11588253	Origin site identified as early replicating sequence (dense isotope transfer combined with microarrays).
+6	2D	sc_2D_gel	0	NULL	Chromosomal origin activity confirmed by 2D gel analysis.
+7	timing	Yabuki2002_ori	5000	12167157	Origin site identified as early replicating sequence (change in copy number measured on microarrays).
+8	hu	Crabbe2010_ori	500	20972444	DNA synthesis in HU measured by incorporation of BrdU followed by ChIP and microarray detection.
+9	hu	Feng2006_ori	4000	16429127	Origin sites mapped by microarray detection of single stranded DNA in HU challenged cells.
+10	chip	Szilard2010_ori	500	20139982	Chromatin immunoprecipitation of MCM associated DNA analysed by microarray.
+11	chip	Shor2009_ori	500	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).
+12	chip	Muller2010_ori	500	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).

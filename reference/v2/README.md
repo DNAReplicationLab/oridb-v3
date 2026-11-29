@@ -52,3 +52,21 @@ visible rather than lost in a diff.
 
 Editing a file here makes every build fail with an md5 mismatch until `manifest.json` is
 regenerated — which is the point.
+
+## The v2 mapping studies
+
+`sc_ori_studies` (12 rows) and `sp_ori_studies` (6 rows) are v2's registry of the studies
+its origins came from, each with a PubMed ID, a declared resolution and the name of its
+call table. The 14 call tables they point at are extracted too, trimmed to `id`, `chr`,
+`start`, `end` — the per-study measurement columns (timing, ratios, p-values) are not read,
+and several of those tables are wide.
+
+They are here because v2 recorded *which origin* it called but not, per origin, *which
+study called it*. `bin/build_from_v2.py` recomputes that link by overlap and publishes it
+as `public/data/v2_sources.tsv`, so an origin page can cite the work a site rests on. 1,557
+of the 1,570 carried sites are covered by at least one of these studies; the 13 that are
+not are all Confirmed, with assay records of their own.
+
+v2's own `resolution` column is unreliable — 2 bp for Xu 2006, 7,500 bp for Alvino 2007 —
+and is kept only as provenance. The figure the site shows is the p75 displacement
+re-measured against curated confirmed origins in `docs/study_resolution.csv`.

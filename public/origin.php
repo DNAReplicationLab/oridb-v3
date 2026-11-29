@@ -162,9 +162,19 @@ $kinds = array_unique(array_column($yes, 'measures'));
       <td class="mono"><?= h($r['dataset_id']) ?></td>
       <td><?= h($r['measures']) ?><?= $r['counts_towards_tier'] === 'no'
             ? ' <span class="small">(not used for the tier)</span>' : '' ?></td>
-      <td><?= $r['supported'] === 'yes'
-            ? '<strong>yes</strong>'
-            : '<span class="small">no</span>' ?></td>
+      <td><?php
+        if ($r['supported'] === 'yes') {
+            echo '<strong>yes</strong>';
+        } elseif (($r['held_by'] ?? '') !== '') {
+            // The call is within range but belongs to a nearer site. Saying only "no"
+            // here would hide a call the reader can see in the next column.
+            echo '<span class="small">no &mdash; call held by '
+               . '<a href="origin.php?id=' . h(rawurlencode($r['held_by'])) . '">'
+               . h($r['held_by']) . '</a></span>';
+        } else {
+            echo '<span class="small">no</span>';
+        }
+      ?></td>
       <td class="mono"><?= $r['call'] !== '' ? h($r['call']) : '<span class="small">none</span>' ?></td>
       <td class="num"><?= $r['distance_bp'] !== '' ? h(bp((int) $r['distance_bp'])) . ' bp'
             : '<span class="small">none</span>' ?></td>
@@ -186,27 +196,17 @@ $kinds = array_unique(array_column($yes, 'measures'));
 
 <h3>Assay records</h3>
 <?php if ($evidence === []): ?>
-  <?php
-  // A site carried from OriDB v2 with no assay record of its own. v2 built these
-  // from genome-wide studies - ORC and MCM ChIP, replication timing - and recorded
-  // the origin it called but not, per origin, which study called it. Saying only
-  // "0 experimental records" invites the reader to conclude the site is unfounded,
-  // when what is missing is the citation rather than the evidence. Naming the
-  // studies per site is the right fix and needs v2's sc_ori_studies tables, which
-  // are not yet in reference/v2/; until then this says plainly what the blank means.
-  ?>
   <p class="note">
-    <strong>No assay record in this release justifies this site.</strong>
-    It is carried forward from OriDB v2, which listed it on the basis of genome-wide
-    studies &mdash; ORC and MCM binding, or replication timing &mdash; without recording
-    per origin which of them called it. That citation is missing here, not the evidence.
+    <strong>No individual assay record justifies this site.</strong>
+    It is carried forward from OriDB v2, which listed it from the genome-wide studies
+    below rather than from a plasmid assay or a 2D gel.
     <?php if ($support !== [] && $yes === []): ?>
       No modern dataset in the registry supports it either, which is why it is listed as
-      <strong><?= h($origin['status']) ?></strong> rather than as a confirmed origin.
+      <strong><?= h($origin['status']) ?></strong>.
     <?php elseif ($support !== []): ?>
-      Its tier comes from the genome-wide datasets above rather than from any assay.
+      Its tier comes from the modern datasets above rather than from any assay.
     <?php else: ?>
-      No modern dataset covers <em><?= h($origin['species']) ?></em> yet either, so nothing has
+      No modern dataset covers <em><?= h($origin['species']) ?></em> yet, so nothing has
       looked here since &mdash; which is why it is <strong>not assessed</strong> rather than
       unsupported.
     <?php endif; ?>
@@ -237,6 +237,45 @@ recorded for this site. Each record is an individual assay reported by the cited
   weak colony growth). <em>N/A</em> means the study reported no grade, which is not the same
   as a weak assay: most ARS assays were published as a positive result without a grade.
 </p>
+<?php endif; ?>
+
+<?php
+// The OriDB v2 genome-wide studies that called this site. Shown for every site v2
+// carried, not only for those without an assay record: a Confirmed origin that four
+// mapping studies also found is better evidenced than one that none did, and the
+// page could not say so before. Resolution is the re-measured p75 displacement
+// against curated confirmed origins, not v2's own declared figure, which is
+// unreliable - it claims 2 bp for Xu 2006 and 7,500 bp for Alvino 2007.
+$v2sources = Data::v2SourcesFor($accession);
+?>
+<?php if ($v2sources !== []): ?>
+<h3 id="earlier-evidence">Earlier evidence: the v2 mapping studies</h3>
+<p class="small">
+  OriDB v2 listed this site from
+  <?= h((string) count($v2sources)) ?> genome-wide stud<?= count($v2sources) === 1 ? 'y' : 'ies' ?>.
+  v2 recorded the origin but not which study called it; the link is recomputed by overlap
+  in the coordinates v2 published, so it is an attribution rather than a record v2 kept.
+  These studies do not set the tier &mdash; their resolution is kiloBase-scale for several of
+  them, and they do not accumulate into support.
+  <a href="about.php#v2-carry-forward">Why</a>.
+</p>
+<table>
+  <thead><tr><th>Study</th><th>What it measured</th><th class="num">Resolution</th>
+             <th class="num">Calls here</th><th>Reference</th></tr></thead>
+  <tbody>
+  <?php foreach ($v2sources as $v): ?>
+    <tr>
+      <td class="mono"><?= h($v['study']) ?></td>
+      <td><?= h($v['description']) ?></td>
+      <td class="num"><?= $v['measured_resolution_bp'] !== ''
+            ? h(bp((int) $v['measured_resolution_bp'])) . ' bp'
+            : '<span class="small">N/A</span>' ?></td>
+      <td class="num"><?= h($v['n_calls']) ?></td>
+      <td><?= $v['pmid'] !== '' ? cite_pmid($v['pmid']) : '<span class="small">N/A</span>' ?></td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
 <?php endif; ?>
 
 <?php

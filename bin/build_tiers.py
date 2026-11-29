@@ -73,6 +73,15 @@ VALUE_COLUMNS = ['okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
 # It is the largest support window in the registry: a cluster must be tight enough
 # that every member could be supporting one origin.
 CLUSTER_BP = 1160
+# How much positional doubt a site carried from v2 is granted on top of the assay's
+# own error, in bp, when deciding whether a call supports it. v2 published intervals
+# from 57 bp to 15 kb; the width is the only evidence of how precisely it located the
+# origin, so half the width is the natural allowance - but only up to here. Measured
+# against a chance expectation, support for a site decays to the rate a random
+# interval of the same width would achieve at about 1-2 kb, so granting the full
+# half-width of a wide record makes "supported" mean nothing. See
+# docs/site-definition-and-support.md.
+SITE_IMPRECISION_CAP_BP = 500
 # A novel site is published with an interval of at least this width, centred on its
 # licensing calls, so that a single-base MCM call becomes a searchable interval.
 MIN_NOVEL_WIDTH = 501
@@ -200,21 +209,44 @@ def load_calls(spec: dict[str, str]) -> dict[str, list[tuple[int, str]]]:
     return out
 
 
-def nearest(calls: dict[str, list[tuple[int, str]]], chrom: str, start: int, end: int):
-    """Nearest call to the interval, as (distance_to_interval, anchor, name)."""
+def nearest(calls: dict[str, list[tuple[int, str]]], chrom: str, point: int):
+    """Nearest call to a point, as (distance, anchor, name).
+
+    Distance is measured from the site MIDPOINT, not from the interval edge. The
+    edge was the obvious choice and it is wrong: "within W bp of the edge" is the
+    same test as "within W + half the site's width of the midpoint", so it silently
+    granted every site its full half-width on top of the assay window. For a 300 bp
+    ARS fragment that is 150 bp; for a 10 kb v2 record it is 5,000 bp, and support
+    for such a site ran at the rate a randomly placed interval of the same width
+    would achieve. The allowance a site gets for its own imprecision is now explicit
+    and capped: see tolerance().
+    """
     xs = calls.get(chrom)
     if not xs:
         return None
     pos = [x[0] for x in xs]
-    i = bisect.bisect_left(pos, start)
+    i = bisect.bisect_left(pos, point)
     best = None
     for j in (i - 1, i, i + 1):
         if 0 <= j < len(xs):
             a, name = xs[j]
-            d = 0 if start <= a <= end else min(abs(a - start), abs(a - end))
+            d = abs(a - point)
             if best is None or d < best[0]:
                 best = (d, a, name)
     return best
+
+
+def tolerance(window_bp: int, start: int, end: int) -> int:
+    """How far from a site's midpoint a call may be and still support it.
+
+    Two separate allowances, kept separate because they are measured from different
+    things. `window_bp` is the assay's own positional error, from
+    docs/study_resolution.csv. The second is how imprecisely v2 located the site,
+    for which its own width is the only evidence available - capped, because beyond
+    SITE_IMPRECISION_CAP_BP a record is not a located site and widening the test
+    further only buys support by chance.
+    """
+    return window_bp + min((end - start) // 2, SITE_IMPRECISION_CAP_BP)
 
 
 def main() -> None:
@@ -267,9 +299,9 @@ def main() -> None:
         for d in registry:
             if d['species'] != site['species']:
                 continue
-            n = nearest(calls[d['dataset_id']], site['chromosome'],
-                        int(site['start']), int(site['end']))
-            ok = n is not None and n[0] <= int(d['support_window_bp'])
+            start, end = int(site['start']), int(site['end'])
+            n = nearest(calls[d['dataset_id']], site['chromosome'], (start + end) // 2)
+            ok = n is not None and n[0] <= tolerance(int(d['support_window_bp']), start, end)
             out[d['dataset_id']] = (ok, n)
         return out
 
@@ -281,9 +313,34 @@ def main() -> None:
                 counts_towards_tier=spec['counts_towards_tier'],
                 supported='yes' if ok else 'no',
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
-                study_pmid=spec['study_pmid']))
-            if ok:
-                claimed[ds_id].add(n[2])
+                held_by='', study_pmid=spec['study_pmid']))
+
+    # One call supports ONE site. A call within tolerance of two neighbouring sites
+    # used to support both, which counts one observation twice: 25 Ok-seq calls and
+    # 88 timing calls did exactly that. The nearest site keeps it; the others record
+    # that the call exists and who holds it, which is a different statement from
+    # "this dataset resolved nothing here" and is shown as such on an origin page.
+    held = collections.Counter()
+    for ds_id in {m['dataset_id'] for m in matrix}:
+        owner: dict[str, tuple[int, str]] = {}
+        for m in matrix:
+            if m['dataset_id'] != ds_id or m['supported'] != 'yes':
+                continue
+            bid = (int(m['distance_bp']), m['accession'])
+            if m['call'] not in owner or bid < owner[m['call']]:
+                owner[m['call']] = bid
+        for m in matrix:
+            if m['dataset_id'] != ds_id or m['supported'] != 'yes':
+                continue
+            if owner[m['call']][1] != m['accession']:
+                m['supported'], m['held_by'] = 'no', owner[m['call']][1]
+                held[ds_id] += 1
+    for ds_id, n in sorted(held.items()):
+        print(f'  {n:4d} {ds_id} call(s) reassigned to the nearer site')
+
+    for m in matrix:
+        if m['supported'] == 'yes':
+            claimed[m['dataset_id']].add(m['call'])
 
     # ---- novel sites: modern calls that support no site in the list ---------
     novel_clusters: list[dict] = []
@@ -518,7 +575,7 @@ def main() -> None:
               load_sibling('build_from_v2').order_origin_columns(header), origins)
     write_tsv(DATA / 'evidence_matrix.tsv',
               ['accession', 'dataset_id', 'measures', 'counts_towards_tier', 'supported',
-               'call', 'distance_bp', 'study_pmid'], matrix)
+               'call', 'distance_bp', 'held_by', 'study_pmid'], matrix)
 
     novel_sites = [o for o in origins if not o['legacy_id']]
     rel_release = json.loads((DATA / 'release.json').read_text()).get('release', '')

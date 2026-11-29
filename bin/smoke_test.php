@@ -431,14 +431,17 @@ if ($relic === null) {
         )
     );
     $out = (string) shell_exec($cmd);
-    if (!str_contains($out, 'No assay record in this release justifies this site')) {
+    if (!str_contains($out, 'No individual assay record justifies this site')) {
         $failures++;
         echo "FAIL  {$relic} has no assay record and its page does not say why\n";
     } elseif (preg_match('/experimental record.{0,40}recorded for this site/s', $out)) {
         $failures++;
         echo "FAIL  {$relic} shows an empty assay-record table\n";
+    } elseif (!str_contains($out, 'Earlier evidence')) {
+        $failures++;
+        echo "FAIL  {$relic} rests on v2 mapping studies and does not cite them\n";
     } else {
-        echo "ok    {$relic} explains that it is carried from v2 without a citation\n";
+        echo "ok    {$relic} cites the v2 mapping studies it rests on\n";
     }
 }
 

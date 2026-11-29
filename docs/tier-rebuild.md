@@ -100,8 +100,23 @@ plus its call file, then a rerun.
 | `reuter2024_orc_nonorigin` | Reuter *et al.* 2024, PMID 39181881 | ORC without MCM2-7 | **no** | 500 bp | — |
 | `muller2014_trep` | Müller *et al.* 2014, PMID 24089142 | timing | **no** | 5,520 bp | — |
 
-Each dataset supports a site when one of its calls lies within the window of the site
-interval. The windows do not all come from the same place, and it matters which:
+A dataset supports a site when one of its calls lies within
+
+    window + min(site half-width, 500 bp)
+
+of the site's **midpoint**, and when that site is the nearest one to the call.
+
+Both halves of that are deliberate and both changed in Nov 2026; the reasoning and the
+measurements are in `site-definition-and-support.md`. In short: the test used to measure
+from the interval *edge*, which is the same as granting every site its full half-width on
+top of the window, so support for a wide v2 record ran at the rate a randomly placed
+interval of the same width would achieve. The allowance for a site's own imprecision is
+now explicit and capped at 500 bp (`SITE_IMPRECISION_CAP_BP`). Fifteen sites moved from
+*Likely* to *Unsupported* as a result, every one of them between 1.5 kb and 15 kb wide and
+none of them carrying an ARS name. Separately, a call now supports only the nearest site
+rather than every site it falls near, which stops one observation counting twice.
+
+The windows themselves do not all come from the same place, and it matters which:
 
 - `mcguffee2013_okseq` (1,160 bp) and `muller2014_trep` (5,520 bp) are the **measured p75
   positional error** of that assay against the confirmed origins, from

@@ -82,7 +82,7 @@
     "coordinate_convention": "1-based, fully closed intervals",
     "files": {
         "origins.tsv": {
-            "md5": "2a870258fc36a4f3ba5a00d894a50fb2",
+            "md5": "052b1a43c6bd3fa229dc72a6cb275b0e",
             "rows": 1572
         },
         "evidence.tsv": {
@@ -90,21 +90,32 @@
             "rows": 822
         },
         "studies.tsv": {
-            "md5": "8f920c3e7f8112708a6dea328df91679",
-            "rows": 56
+            "md5": "22a3122c86ba7f35f3e54d9133e206c9",
+            "rows": 63
         },
         "refuted_fragments.tsv": {
             "md5": "6995fa025435ca71e944fb669bc0ce11",
             "rows": 296
+        },
+        "v2_sources.tsv": {
+            "md5": "45208cb79174ea070d3b4028a08fe7ae",
+            "rows": 3934
         },
         "elements.tsv": {
             "md5": "4a48dae1168f82ce54e2cd811d2a2507",
             "rows": 1667
         },
         "evidence_matrix.tsv": {
-            "md5": "01bd3cbc304fed6fc1589562f945e06a",
+            "md5": "cf5a2ba3011de7224c1d8c26db1c8980",
             "rows": 4155
         }
+    },
+    "v2_sources": {
+        "description": "The genome-wide studies OriDB v2 registered, matched to the sites they called. v2 recorded the origin but not, per origin, which study called it; the link is recomputed by overlap in the coordinates v2 published. Assay records are not here - they are in evidence.tsv, per record.",
+        "n_pairs": 3934,
+        "n_sites": 1557,
+        "n_studies": 14,
+        "resolution": "v2_declared_resolution_bp is what v2 stated and is unreliable (2 bp for Xu 2006, 7,500 bp for Alvino 2007). measured_resolution_bp is the p75 displacement re-measured against curated confirmed origins in docs/study_resolution.csv."
     },
     "provenance": {
         "source": "reference/v2/, a frozen extract of the OriDB v2 tables this pipeline reads (OriDB v2.1.0 cerevisiae / v1.0.0 pombe)",
@@ -123,7 +134,7 @@
             "bytes": 48043352,
             "sha256": "17aa427ea00d057fc932f64d0bd9caf1737e2f34cfc9614ddb052095d20c85f1",
             "note": "OriDB v2.1.0 cerevisiae / v1.0.0 pombe. Held offline: it contains live credentials and is not in this repository.",
-            "extracted": "2026-11-28"
+            "extracted": "2026-11-29"
         },
         "curated_files": [
             "reference/curated_ars_assays.tsv",
@@ -525,9 +536,9 @@
         "n_sites": 1570,
         "what_they_rest_on": "genome-wide studies registered in OriDB v2 (sc_ori_studies / sp_ori_studies): ORC and MCM binding, and replication timing. v2 did not record per origin which of those studies called it.",
         "by_status": {
-            "Likely": 26,
+            "Likely": 15,
             "Not assessed": 693,
-            "Unsupported": 260
+            "Unsupported": 271
         }
     },
     "tiers": {
@@ -595,8 +606,8 @@
         },
         "counts": {
             "Saccharomyces cerevisiae | Confirmed": 424,
-            "Saccharomyces cerevisiae | Likely": 32,
-            "Saccharomyces cerevisiae | Unsupported": 375,
+            "Saccharomyces cerevisiae | Likely": 17,
+            "Saccharomyces cerevisiae | Unsupported": 390,
             "Schizosaccharomyces pombe | Confirmed": 48,
             "Schizosaccharomyces pombe | Not assessed": 693
         },

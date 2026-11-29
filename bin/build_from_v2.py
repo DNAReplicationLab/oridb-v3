@@ -116,6 +116,14 @@ def release_date() -> str:
     return stamp
 
 
+def read_csv(path: Path) -> list[dict[str, str]]:
+    """docs/study_resolution.csv: a plain comma-separated table, no quoted commas
+    in the columns read here."""
+    import csv as _csv
+    with path.open(newline='', encoding='utf-8') as fh:
+        return list(_csv.DictReader(fh))
+
+
 def v2_manifest() -> dict:
     """The frozen extract's manifest, or a pointer at how to recreate it."""
     if not V2_MANIFEST.exists():
@@ -364,6 +372,52 @@ def main() -> None:
     held = [c for c in curated if c['held']]
 
     cited = sorted({e['pmid'] for e in evidence if e['pmid']})
+
+    # ---- what a site carried from v2 rests on --------------------------------
+    # v2 listed most of its origins from genome-wide studies - ORC and MCM binding,
+    # replication timing - registered in sc_ori_studies / sp_ori_studies with a
+    # PubMed ID, but it recorded the origin it called and not, per origin, which
+    # study called it. The link is recomputed here by overlap, in the coordinates
+    # v2 published, so a page can cite the work a site actually rests on instead of
+    # showing an empty evidence table. The two assay tables in those registries are
+    # skipped: they are already published, per record, in evidence.tsv.
+    ASSAY_TABLES = ('sc_cloned_ori', 'sc_2D_gel', 'sp_cloned_ori', 'sp_2D_gel')
+    measured = {r['study']: r['err_p75_bp']
+                for r in read_csv(ROOT / 'docs' / 'study_resolution.csv')}
+    v2_studies = []
+    for registry, species in (('sc_ori_studies', ASSEMBLY['sc'][0]),
+                              ('sp_ori_studies', ASSEMBLY['sp'][0])):
+        for st in load_table(registry, manifest):
+            if st['ori_table'] in ASSAY_TABLES:
+                continue
+            by_chr: dict[int, list[tuple[int, int]]] = {}
+            for r in load_table(st['ori_table'], manifest):
+                by_chr.setdefault(int(r['chr']), []).append((int(r['start']), int(r['end'])))
+            for c in by_chr:
+                by_chr[c].sort()
+            v2_studies.append((species, st, by_chr))
+
+    v2_sources = []
+    for o in origins:
+        chrom = roman_to_num[o['chromosome']] if o['chromosome'].startswith('chr') \
+            else ROMAN.index(o['chromosome'])
+        start, end = int(o['start']), int(o['end'])
+        for species, st, by_chr in v2_studies:
+            if species != o['species']:
+                continue
+            hits = [(a, b) for a, b in by_chr.get(chrom, ()) if a <= end and start <= b]
+            if not hits:
+                continue
+            v2_sources.append(dict(
+                accession=o['accession'], study=st['ori_table'],
+                pmid='' if str(st['pubmed_id']).strip() in ('NULL', '') else st['pubmed_id'],
+                description=unescape(st['study_description']),
+                n_calls=str(len(hits)),
+                v2_declared_resolution_bp=st['resolution'],
+                measured_resolution_bp=measured.get(st['ori_table'], '')))
+    # Every study a site rests on is a study this release cites.
+    cited = sorted(set(cited) | {v['pmid'] for v in v2_sources if v['pmid']})
+
     by_pmid = {str(r['pubmed_id']): r for r in tables['local_pubmed']}
     # v2's cached PubMed table stops in 2012, so a later study comes from the committed
     # cache outright. The cache also SUPPLEMENTS a v2 record: v2 carries no DOI for the
@@ -428,6 +482,7 @@ def main() -> None:
     write_tsv('refuted_fragments.tsv', refuted)
     write_tsv('evidence.tsv', evidence)
     write_tsv('studies.tsv', studies)
+    write_tsv('v2_sources.tsv', v2_sources)
 
     def md5(name: str) -> str:
         return hashlib.md5((data_dir / name).read_bytes()).hexdigest()
@@ -474,7 +529,22 @@ def main() -> None:
                   'evidence.tsv': {'md5': md5('evidence.tsv'), 'rows': len(evidence)},
                   'studies.tsv': {'md5': md5('studies.tsv'), 'rows': len(studies)},
                   'refuted_fragments.tsv': {'md5': md5('refuted_fragments.tsv'),
-                                            'rows': len(refuted)}},
+                                            'rows': len(refuted)},
+                  'v2_sources.tsv': {'md5': md5('v2_sources.tsv'),
+                                     'rows': len(v2_sources)}},
+        'v2_sources': {
+            'description': 'The genome-wide studies OriDB v2 registered, matched to the '
+                           'sites they called. v2 recorded the origin but not, per origin, '
+                           'which study called it; the link is recomputed by overlap in the '
+                           'coordinates v2 published. Assay records are not here - they are '
+                           'in evidence.tsv, per record.',
+            'n_pairs': len(v2_sources),
+            'n_sites': len({v['accession'] for v in v2_sources}),
+            'n_studies': len({v['study'] for v in v2_sources}),
+            'resolution': 'v2_declared_resolution_bp is what v2 stated and is unreliable '
+                          '(2 bp for Xu 2006, 7,500 bp for Alvino 2007). '
+                          'measured_resolution_bp is the p75 displacement re-measured '
+                          'against curated confirmed origins in docs/study_resolution.csv.'},
         'provenance': {'source': 'reference/v2/, a frozen extract of the OriDB v2 tables '
                                  'this pipeline reads (OriDB v2.1.0 cerevisiae / '
                                  'v1.0.0 pombe)',

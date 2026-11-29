@@ -136,6 +136,29 @@ final class Data
     }
 
     /**
+     * The OriDB v2 genome-wide studies that called this site.
+     *
+     * v2 listed most of its origins from these studies but recorded only the origin,
+     * not which study produced it. bin/build_from_v2.py recomputes the link by
+     * overlap, so a site with no assay record of its own can still cite the work it
+     * rests on instead of showing an empty table.
+     *
+     * @return list<array<string,string>>
+     */
+    public static function v2SourcesFor(string $accession): array
+    {
+        static $byAccession = null;
+        if ($byAccession === null) {
+            $byAccession = [];
+            foreach (self::table('v2_sources') as $row) {
+                $byAccession[$row['accession']][] = $row;
+            }
+        }
+
+        return $byAccession[$accession] ?? [];
+    }
+
+    /**
      * Which origin a per-origin value call was assigned to, if any.
      *
      * The tier asks whether a call lies within the window of a site; the value

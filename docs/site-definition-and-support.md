@@ -144,3 +144,54 @@ loosening the assay.
 3. Whether a Confirmed site should be re-tiered at all by these rules. It is not today,
    and nothing above changes that, but (b) would mean some Confirmed sites are also
    formally unlocalised.
+
+## 7. Decided, and what was implemented
+
+Settled 29 Nov 2026. The recommendations above are kept as written, so the reasoning that
+led here stays readable; this section records what was actually done.
+
+| § | recommendation | outcome |
+|---|---|---|
+| (a) | measure from the midpoint | **adopted, with a cap** — see below |
+| (b) | an *unlocalised* state | **rejected.** No fifth tier: a site too wide to localise simply fails the support test, and its width is visible on the page |
+| (c) | one call, one site | **adopted** |
+| (d) | leave overlap alone | **adopted** |
+| (e) | do not widen a window for imprecise coordinates | **adopted** — the two allowances are now separate terms |
+
+The rule is
+
+    supported if  |call anchor − site midpoint|  ≤  window + min(site half-width, 500 bp)
+
+and the call must be nearest to this site. The cap, `SITE_IMPRECISION_CAP_BP`, is the one
+new number. Setting it to 0 is the pure midpoint rule; removing it reproduces the old
+edge-distance behaviour exactly, so the change is a dial rather than a one-way door.
+
+**Why 500 bp and not the measured assay errors.** §3 showed the Foss and Reuter windows
+are not assay error at all: against Confirmed origins their calls fall *inside* the
+interval at every width (edge p75 = 0 bp), while the midpoint distance grows with the
+interval — 74 bp at sites under 300 bp, 525 bp at sites over 1 kb. Those assays are more
+precise than the sites used to measure them, so what the 500 bp window was absorbing was
+the *site's* imprecision wearing the assay's name. Substituting the measured errors
+(74/51/427 bp) and capping at 500 bp gives 9 Likely; keeping the registry windows gives
+14 in reproduction. The registry windows were kept because the measured figures assert
+more precision in the v2 coordinates than those coordinates have. Ok-seq is the exception
+and genuinely is coarse — edge p75 of 308 bp even at narrow sites — which is why its
+1,160 bp window is a real measurement.
+
+**Effect.** Likely 32 → 17. All 15 departures are 1.5 kb–15 kb wide and unnamed; the
+widest is 15,002 bp. Confirmed is unchanged at 472 across both species
+(424 cerevisiae), as it comes from assay records and never from these datasets. 90 calls were reassigned to a nearer site (76 of them timing
+calls, which do not count towards the tier).
+
+The reproduction in §5 predicted 11–14 for this cell against an actual 17, because it
+modelled neither the minted sites nor the `Unassigned` path through the tier block. The
+measured direction and the identity of the departing sites were right; treat the
+reproduction's absolute counts as indicative only.
+
+## 8. Still open
+
+- `claimed` marks only each site's nearest call per dataset when deciding which calls are
+  free to form a novel site. Call exclusivity above fixes the double-counting in the tier
+  but not this: the minting pool is computed before it.
+- The `reuter2024_mcm` window of 500 bp is still provisional — that table is pre-thresholded
+  and carries no score, so no positional error can be measured from it.

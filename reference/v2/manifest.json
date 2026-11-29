@@ -6,7 +6,7 @@
     "sha256": "17aa427ea00d057fc932f64d0bd9caf1737e2f34cfc9614ddb052095d20c85f1",
     "note": "OriDB v2.1.0 cerevisiae / v1.0.0 pombe. Held offline: it contains live credentials and is not in this repository."
   },
-  "extracted": "2026-11-28",
+  "extracted": "2026-11-29",
   "extracted_by": "bin/extract_v2.py",
   "tables": {
     "sc_ori": {
@@ -182,6 +182,261 @@
       ],
       "columns_dropped": [],
       "md5": "f11019e40a698fd106273383eedfe3ec"
+    },
+    "sc_ori_studies": {
+      "file": "sc_ori_studies.tsv",
+      "rows": 12,
+      "columns": [
+        "study_id",
+        "type",
+        "ori_table",
+        "resolution",
+        "pubmed_id",
+        "study_description"
+      ],
+      "columns_dropped": [
+        "data_table",
+        "addition_data",
+        "format"
+      ],
+      "md5": "1f72b2c8d7fc9d25e3721101f25ff097"
+    },
+    "sp_ori_studies": {
+      "file": "sp_ori_studies.tsv",
+      "rows": 6,
+      "columns": [
+        "study_id",
+        "type",
+        "ori_table",
+        "resolution",
+        "pubmed_id",
+        "study_description"
+      ],
+      "columns_dropped": [
+        "data_table",
+        "addition_data",
+        "format"
+      ],
+      "md5": "866f270f704b36417ad65dcf72c69523"
+    },
+    "Wyrick2001_ori": {
+      "file": "Wyrick2001_ori.tsv",
+      "rows": 416,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "name"
+      ],
+      "md5": "07aa3a8e5824a58c6fffcb58cb8675aa"
+    },
+    "Xu2006_ori": {
+      "file": "Xu2006_ori.tsv",
+      "rows": 529,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [],
+      "md5": "635bf8e524a98de96068ed5c9c259eb7"
+    },
+    "Alvino2007_ori": {
+      "file": "Alvino2007_ori.tsv",
+      "rows": 275,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "gina_act_time"
+      ],
+      "md5": "a6e67e5f8063ee2e7ae2e16677611260"
+    },
+    "Raghu2001_ori": {
+      "file": "Raghu2001_ori.tsv",
+      "rows": 332,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "confidence",
+        "time"
+      ],
+      "md5": "d1333b5c2a6798d600b68f2ab682615d"
+    },
+    "Yabuki2002_ori": {
+      "file": "Yabuki2002_ori.tsv",
+      "rows": 276,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "time",
+        "cn_hu"
+      ],
+      "md5": "2d1c5d78fecdff1a3bd36d9cabcda747"
+    },
+    "Crabbe2010_ori": {
+      "file": "Crabbe2010_ori.tsv",
+      "rows": 494,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "hu_ctf18",
+        "hu_ctf4",
+        "hu_ctf8",
+        "hu_dcc1",
+        "hu_ddc1",
+        "hu_eco1",
+        "hu_elg1",
+        "hu_mec1-100",
+        "hu_mec1",
+        "hu_mrc1",
+        "hu_mrc1AQ",
+        "hu_pol2-12",
+        "hu_rad24",
+        "hu_rad53",
+        "hu_rad9",
+        "hu_ctf18_rad9",
+        "hu_mrc1AQ_rad9",
+        "hu_rev3_rad30",
+        "hu_tof1",
+        "hu_wt"
+      ],
+      "md5": "c78c6d75d5dda0026180cc62b83d254e"
+    },
+    "Feng2006_ori": {
+      "file": "Feng2006_ori.tsv",
+      "rows": 353,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "hu_wt",
+        "hu_rad53"
+      ],
+      "md5": "4b0a59bb347be4990100f46e1556f92a"
+    },
+    "Szilard2010_ori": {
+      "file": "Szilard2010_ori.tsv",
+      "rows": 434,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "score"
+      ],
+      "md5": "a85903a3d95d4da9de993d15cd88dd7e"
+    },
+    "Shor2009_ori": {
+      "file": "Shor2009_ori.tsv",
+      "rows": 541,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "p-value",
+        "wt_peak_area",
+        "orc2-1/wt_ratio"
+      ],
+      "md5": "71ffdc1dcce7609bb02930e5f54981e9"
+    },
+    "Muller2010_ori": {
+      "file": "Muller2010_ori.tsv",
+      "rows": 398,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "p-value",
+        "orc1-bah-delta/wt_ratio"
+      ],
+      "md5": "950e2e516a306f325f1eb9322b5034c0"
+    },
+    "Feng2006_sp_ori": {
+      "file": "Feng2006_sp_ori.tsv",
+      "rows": 366,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [],
+      "md5": "23eb298cc4a535585960c869ba5b0fdc"
+    },
+    "Heichinger2006_ori": {
+      "file": "Heichinger2006_ori.tsv",
+      "rows": 401,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "name"
+      ],
+      "md5": "1e8b8de0be8be57cbef74483f3ded7f3"
+    },
+    "Hayashi2007_ori": {
+      "file": "Hayashi2007_ori.tsv",
+      "rows": 459,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "hayashi_name",
+        "time",
+        "cds1"
+      ],
+      "md5": "d63024f0cd8b38b8620c95067181ccb3"
+    },
+    "Segurado2003_ori": {
+      "file": "Segurado2003_ori.tsv",
+      "rows": 387,
+      "columns": [
+        "id",
+        "chr",
+        "start",
+        "end"
+      ],
+      "columns_dropped": [
+        "name"
+      ],
+      "md5": "eafe5a986ea9c29df9fde00ae7eccbc3"
     }
   }
 }
