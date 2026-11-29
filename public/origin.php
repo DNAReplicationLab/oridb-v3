@@ -347,11 +347,23 @@ $dyn = [
       $claimedBy = null;
       if ($d['value'] === '') {
           foreach ($support as $r) {
-              if ($r['dataset_id'] === $d['dataset'] && $r['supported'] === 'yes') {
-                  $near = $r;
-                  $claimedBy = Data::callOwner($d['column'], $r['call']);
-                  break;
+              if ($r['dataset_id'] !== $d['dataset']) {
+                  continue;
               }
+              // A call lies within tolerance of this site either when the site is
+              // supported, or when it was supported and the tier gave the call to a
+              // nearer site (held_by). Both are "not assigned"; only the absence of
+              // either is "not resolved". Testing supported === 'yes' alone, as this
+              // did before held_by existed, made ODB-SC-0074 read "not resolved" for
+              // a timing call 2,755 bp away that the table above says ODB-SC-0073
+              // holds - the two halves of one page contradicting each other.
+              if ($r['supported'] === 'yes' || ($r['held_by'] ?? '') !== '') {
+                  $near = $r;
+                  $claimedBy = ($r['held_by'] ?? '') !== ''
+                      ? $r['held_by']
+                      : Data::callOwner($d['column'], $r['call']);
+              }
+              break;
           }
       }
       ?>

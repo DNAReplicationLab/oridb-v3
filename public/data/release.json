@@ -82,7 +82,7 @@
     "coordinate_convention": "1-based, fully closed intervals",
     "files": {
         "origins.tsv": {
-            "md5": "052b1a43c6bd3fa229dc72a6cb275b0e",
+            "md5": "e7442c54a5d2b18b88b4836e77b0391c",
             "rows": 1572
         },
         "evidence.tsv": {
@@ -106,7 +106,7 @@
             "rows": 1667
         },
         "evidence_matrix.tsv": {
-            "md5": "cf5a2ba3011de7224c1d8c26db1c8980",
+            "md5": "e7d4cf79350fc008face63635030e833",
             "rows": 4155
         }
     },

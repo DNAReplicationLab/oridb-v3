@@ -488,6 +488,33 @@ if ($repeatedPairs > 0) {
     echo 'ok    ' . count($matrixRows) . " matrix row(s), one per site per dataset\n";
 }
 
+// One call supports one site. This is not implied by the row-uniqueness check above:
+// the rows are distinct, it is the CALL that is shared. It went wrong once already --
+// the pass that assigns a call to its nearest site ran before the novel sites were
+// minted, so every minted site was exempt and ODB-SC-0831 was published as supported
+// by a timing call that ODB-SC-0123 held, with the two halves of its own page
+// disagreeing. Counting is the only check that sees it.
+$owners = [];
+$shared = [];
+foreach ($matrixRows as $m) {
+    if ($m['supported'] !== 'yes' || $m['call'] === '') {
+        continue;
+    }
+    $key = $m['dataset_id'] . "\t" . $m['call'];
+    if (isset($owners[$key])) {
+        $shared[$key] = true;
+    }
+    $owners[$key] = $m['accession'];
+}
+if ($shared !== []) {
+    $names = array_slice(array_keys($shared), 0, 3);
+    echo 'FAIL  ' . count($shared) . ' call(s) support more than one site: '
+        . implode('; ', array_map(static fn ($k) => str_replace("\t", ' ', $k), $names)) . "\n";
+    $failures++;
+} else {
+    echo 'ok    ' . count($owners) . " supported call(s), each held by one site\n";
+}
+
 // The tier is derived from the matrix, so every site of a species some dataset
 // covers must appear in it. A species with no dataset has no rows by definition.
 $inMatrix = [];

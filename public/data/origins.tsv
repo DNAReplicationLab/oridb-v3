@@ -121,7 +121,7 @@ ODB-SC-0119	Saccharomyces cerevisiae	sacCer3	chrIV	15492	15739	ARS403	IV-16	proA
 ODB-SC-0120	Saccharomyces cerevisiae	sacCer3	chrIV	21265	22262	ARS402.5	IV-22		Confirmed	Confirmed	yes	Liachko2013_S3:035	plasmid (ARS assay)	sc_ori:667	sacCer1	chr4	21265	22262	identical							1	licensing						
 ODB-SC-0121	Saccharomyces cerevisiae	sacCer3	chrIV	46180	46236	ARS404	IV-46	HO, proARS404	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:94	sacCer1	chr4	46181	46237	identical	0.6856	McGuffee2013_init_048	83	42.3	trep_peak_026	208	3	firing;licensing	31	285	11	159	210	76
 ODB-SC-0122	Saccharomyces cerevisiae	sacCer3	chrIV	50244	50954		IV-51		Unsupported	Likely	no			sc_ori:793	sacCer1	chr4	50245	50955	identical							1	licensing						
-ODB-SC-0831	Saccharomyces cerevisiae	sacCer3	chrIV	85283	85783				Likely		no								not-required	0.1209	McGuffee2013_init_049	1158				3	firing;licensing	254	285	90			
+ODB-SC-0831	Saccharomyces cerevisiae	sacCer3	chrIV	85283	85783				Likely		no								not-required	0.1209	McGuffee2013_init_049	1158				2	firing;licensing	254	285	90			
 ODB-SC-0123	Saccharomyces cerevisiae	sacCer3	chrIV	85944	86176	ARS405	IV-86	proARS405	Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:95	sacCer1	chr4	85945	86177	identical				45.2	trep_peak_027	1440	2	licensing				188	210	90
 ODB-SC-0124	Saccharomyces cerevisiae	sacCer3	chrIV	95434	96144		IV-96		Unsupported	Likely	no			sc_ori:794	sacCer1	chr4	95435	96145	identical							0							
 ODB-SC-0125	Saccharomyces cerevisiae	sacCer3	chrIV	100379	101354	ARS405.5	IV-101		Confirmed	Confirmed	no		plasmid (ARS assay)	sc_ori:668	sacCer1	chr4	100380	101355	identical							1	licensing						

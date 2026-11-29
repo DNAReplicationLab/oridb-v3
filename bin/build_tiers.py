@@ -236,6 +236,39 @@ def nearest(calls: dict[str, list[tuple[int, str]]], chrom: str, point: int):
     return best
 
 
+def resolve_shared_calls(matrix: list[dict[str, str]]) -> dict[str, int]:
+    """One call supports ONE site: the nearest.
+
+    A call within tolerance of two neighbouring sites used to support both, which
+    counts one observation twice - 25 Ok-seq calls and 88 timing calls did exactly
+    that. The others now record that the call exists and which site holds it, a
+    different statement from "this dataset resolved nothing here" and shown as such
+    on an origin page.
+
+    This runs over the COMPLETE matrix, after the novel sites have been minted and
+    assessed. Running it before them left every minted site exempt: ODB-SC-0831 was
+    published as supported by trep_peak_027 at 1,967 bp while the same call was
+    assigned to ODB-SC-0123 at 1,440 bp, so the tier table and the value table on one
+    page disagreed about who owned it.
+    """
+    held: dict[str, int] = collections.Counter()
+    for ds_id in {m['dataset_id'] for m in matrix}:
+        owner: dict[str, tuple[int, str]] = {}
+        for m in matrix:
+            if m['dataset_id'] != ds_id or m['supported'] != 'yes':
+                continue
+            bid = (int(m['distance_bp']), m['accession'])
+            if m['call'] not in owner or bid < owner[m['call']]:
+                owner[m['call']] = bid
+        for m in matrix:
+            if m['dataset_id'] != ds_id or m['supported'] != 'yes':
+                continue
+            if owner[m['call']][1] != m['accession']:
+                m['supported'], m['held_by'] = 'no', owner[m['call']][1]
+                held[ds_id] += 1
+    return held
+
+
 def tolerance(window_bp: int, start: int, end: int) -> int:
     """How far from a site's midpoint a call may be and still support it.
 
@@ -314,29 +347,6 @@ def main() -> None:
                 supported='yes' if ok else 'no',
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
                 held_by='', study_pmid=spec['study_pmid']))
-
-    # One call supports ONE site. A call within tolerance of two neighbouring sites
-    # used to support both, which counts one observation twice: 25 Ok-seq calls and
-    # 88 timing calls did exactly that. The nearest site keeps it; the others record
-    # that the call exists and who holds it, which is a different statement from
-    # "this dataset resolved nothing here" and is shown as such on an origin page.
-    held = collections.Counter()
-    for ds_id in {m['dataset_id'] for m in matrix}:
-        owner: dict[str, tuple[int, str]] = {}
-        for m in matrix:
-            if m['dataset_id'] != ds_id or m['supported'] != 'yes':
-                continue
-            bid = (int(m['distance_bp']), m['accession'])
-            if m['call'] not in owner or bid < owner[m['call']]:
-                owner[m['call']] = bid
-        for m in matrix:
-            if m['dataset_id'] != ds_id or m['supported'] != 'yes':
-                continue
-            if owner[m['call']][1] != m['accession']:
-                m['supported'], m['held_by'] = 'no', owner[m['call']][1]
-                held[ds_id] += 1
-    for ds_id, n in sorted(held.items()):
-        print(f'  {n:4d} {ds_id} call(s) reassigned to the nearer site')
 
     for m in matrix:
         if m['supported'] == 'yes':
@@ -489,6 +499,9 @@ def main() -> None:
                 supported='yes' if ok else 'no',
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
                 study_pmid=spec['study_pmid']))
+
+    for ds_id, n in sorted(resolve_shared_calls(matrix).items()):
+        print(f'  {n:4d} {ds_id} call(s) reassigned to the nearer site')
 
     # ---- per-origin values ---------------------------------------------------
     # Read off the modern call sets AFTER the novel sites have been minted, which is
