@@ -56,6 +56,20 @@ require ORIDB_APP_DIR . '/header.php';
 $fmt = static fn (string $v, int $dp): string => $v !== '' ? number_format((float) $v, $dp) : '';
 $oem  = $fmt((string) ($origin['okseq_activity_oem'] ?? ''), 2);
 $trep = $fmt((string) ($origin['median_replication_time_composite_min'] ?? ''), 1);
+
+// Why a value is blank, for the summary at the top of the page. The table lower
+// down works this out too, and the two said different things until now: the
+// summary reported "not resolved by sync-seq" for ODB-SC-0074 while the table
+// said the call belonged to ODB-SC-0073. One pairing decides both, so one helper
+// answers for both.
+$blankReason = static function (string $datasetId) use ($support): string {
+    foreach ($support as $r) {
+        if ($r['dataset_id'] === $datasetId) {
+            return ($r['held_by'] ?? '') !== '' ? 'not assigned' : 'not resolved';
+        }
+    }
+    return 'not resolved';
+};
 ?>
 <dl class="facts summary">
   <dt>Accession</dt><dd class="mono"><?= h($origin['accession']) ?></dd>
@@ -73,10 +87,12 @@ $trep = $fmt((string) ($origin['median_replication_time_composite_min'] ?? ''), 
   <?php if ($showDynamics): ?>
   <dt>Firing efficiency</dt>
   <dd><?= $oem !== '' ? '<strong>' . h($oem) . '</strong> <span class="small">OEM, 0 to 1</span>'
-        : '<span class="small">not resolved by Ok-seq</span>' ?></dd>
+        : '<span class="small">' . h($blankReason('mcguffee2013_okseq'))
+          . ' &mdash; Ok-seq</span>' ?></dd>
   <dt>Replication time</dt>
   <dd><?= $trep !== '' ? '<strong>' . h($trep) . '</strong> <span class="small">min, composite</span>'
-        : '<span class="small">not resolved by sync-seq</span>' ?></dd>
+        : '<span class="small">' . h($blankReason('muller2014_trep'))
+          . ' &mdash; sync-seq</span>' ?></dd>
   <?php endif; ?>
   <dt>Elements</dt>
   <dd><?= $elements === [] ? '<span class="small">none recorded</span>'
@@ -350,18 +366,13 @@ $dyn = [
               if ($r['dataset_id'] !== $d['dataset']) {
                   continue;
               }
-              // A call lies within tolerance of this site either when the site is
-              // supported, or when it was supported and the tier gave the call to a
-              // nearer site (held_by). Both are "not assigned"; only the absence of
-              // either is "not resolved". Testing supported === 'yes' alone, as this
-              // did before held_by existed, made ODB-SC-0074 read "not resolved" for
-              // a timing call 2,755 bp away that the table above says ODB-SC-0073
-              // holds - the two halves of one page contradicting each other.
-              if ($r['supported'] === 'yes' || ($r['held_by'] ?? '') !== '') {
+              // One pairing decides the tier and the value, so a site with no value
+              // is a site the tier did not assign a call. held_by distinguishes the
+              // two reasons: the call went to a nearer site ("not assigned", named
+              // and linked here), or no call lay within tolerance ("not resolved").
+              if (($r['held_by'] ?? '') !== '') {
                   $near = $r;
-                  $claimedBy = ($r['held_by'] ?? '') !== ''
-                      ? $r['held_by']
-                      : Data::callOwner($d['column'], $r['call']);
+                  $claimedBy = $r['held_by'];
               }
               break;
           }

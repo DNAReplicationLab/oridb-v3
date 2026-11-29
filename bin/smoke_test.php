@@ -515,6 +515,44 @@ if ($shared !== []) {
     echo 'ok    ' . count($owners) . " supported call(s), each held by one site\n";
 }
 
+// One pairing decides the tier and the value, so an origin carries a value for a
+// dataset exactly when the matrix says that dataset supports it. These were two
+// separate rules until Nov 2026 and they disagreed in public: a page showed a
+// dataset supporting a site while the value said the call belonged to a neighbour,
+// and the two loaders differed by 1 bp on every distance. This fails if they ever
+// drift apart again.
+$valueColumn = [
+    'mcguffee2013_okseq' => ['okseq_activity_oem', 'okseq_call', 'okseq_distance_bp'],
+    'muller2014_trep' => ['median_replication_time_composite_min',
+                          'replication_time_call', 'replication_time_distance_bp'],
+];
+$byAccession = [];
+foreach ($origins as $o) {
+    $byAccession[$o['accession']] = $o;
+}
+$mismatch = [];
+foreach ($matrixRows as $m) {
+    if (!isset($valueColumn[$m['dataset_id']], $byAccession[$m['accession']])) {
+        continue;
+    }
+    [$vcol, $ccol, $dcol] = $valueColumn[$m['dataset_id']];
+    $site = $byAccession[$m['accession']];
+    $hasValue = ($site[$vcol] ?? '') !== '';
+    if ($hasValue !== ($m['supported'] === 'yes')) {
+        $mismatch[] = $m['accession'] . '/' . $m['dataset_id'] . ' supported='
+            . $m['supported'] . ' value=' . ($hasValue ? 'yes' : 'no');
+    } elseif ($hasValue && ($site[$ccol] !== $m['call'] || $site[$dcol] !== $m['distance_bp'])) {
+        $mismatch[] = $m['accession'] . '/' . $m['dataset_id'] . ' call or distance differs';
+    }
+}
+if ($mismatch !== []) {
+    echo 'FAIL  ' . count($mismatch) . ' tier/value disagreement(s): '
+        . implode('; ', array_slice($mismatch, 0, 3)) . "\n";
+    $failures++;
+} else {
+    echo "ok    every value matches the call and distance the tier assigned\n";
+}
+
 // The tier is derived from the matrix, so every site of a species some dataset
 // covers must appear in it. A species with no dataset has no rows by definition.
 $inMatrix = [];

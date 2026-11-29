@@ -61,10 +61,9 @@ ACCESSION_MAP = ROOT / 'reference' / 'origin_accessions.tsv'
 # the median is the typical displacement of a true pairing and the p90 is dominated
 # by origins the assay does not detect at all, so the p75 is the distance within
 # which a call still plausibly belongs to this origin.
-OKSEQ_CALLS = 'mcguffee2013_okseq_initiation_sites.bed'
-TREP_CALLS = 'muller2014_trep_peaks.bed'
-OKSEQ_CAP_BP = 1160    # GSE40696_Okseq_initiation, err_p75_bp
-TREP_CAP_BP = 5520     # Muller2014_Trep_peaks, err_p75_bp
+OKSEQ_DATASET, OKSEQ_CALLS = ('mcguffee2013_okseq',
+                              'mcguffee2013_okseq_initiation_sites.bed')
+TREP_DATASET, TREP_CALLS = 'muller2014_trep', 'muller2014_trep_peaks.bed'
 VALUE_COLUMNS = ['okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
                  'median_replication_time_composite_min',
                  'replication_time_call', 'replication_time_distance_bp']
@@ -97,65 +96,6 @@ def read_bed(path: Path) -> list[dict[str, str]]:
         calls.append({'chrom': f[0], 'start': int(f[1]), 'end': int(f[2]),
                       'name': f[3], 'thick': int(f[6]), 'value': f[8]})
     return calls
-
-
-def assign_calls(origin_rows: list[dict[str, str]], calls: list[dict[str, str]],
-                 anchor: str, cap_bp: int) -> tuple[dict[str, tuple[dict[str, str], int]],
-                                                    dict[str, int]]:
-    """Give each origin the value of its nearest call, or nothing.
-
-    Distance is measured from the origin midpoint to the call's anchor point,
-    the same way the positional error of these datasets was measured. A pairing
-    is kept only if it is MUTUALLY nearest - the call is this origin's nearest
-    call and this origin is that call's nearest origin - and the distance is
-    within cap_bp. The mutual test is what stops a value being attributed from
-    a call that in fact belongs to a neighbouring origin; the cap stops a value
-    being carried across a gap where the assay simply detected nothing.
-    """
-    def point(call: dict[str, str]) -> int:
-        return call['thick'] if anchor == 'thick' else (call['start'] + call['end']) // 2
-
-    calls_by_chr: dict[str, list[dict[str, str]]] = {}
-    for call in calls:
-        calls_by_chr.setdefault(call['chrom'], []).append(call)
-    origins_by_chr: dict[str, list[dict[str, str]]] = {}
-    for orow in origin_rows:
-        origins_by_chr.setdefault(orow['chromosome'], []).append(orow)
-
-    # each call's nearest origin
-    nearest_origin = {}
-    for call in calls:
-        cands = origins_by_chr.get(call['chrom'], [])
-        if cands:
-            nearest_origin[call['name']] = min(
-                cands, key=lambda orow: abs(midpoint(orow) - point(call)))['accession']
-
-    hits: dict[str, tuple[dict[str, str], int]] = {}
-    tally = {'assigned': 0, 'rejected_by_cap': 0, 'rejected_by_mutual_test': 0,
-             'rejected_by_both': 0, 'no_call_on_sequence': 0}
-    for orow in origin_rows:
-        cands = calls_by_chr.get(orow['chromosome'], [])
-        if not cands:
-            tally['no_call_on_sequence'] += 1
-            continue
-        call = min(cands, key=lambda c: abs(midpoint(orow) - point(c)))
-        dist = abs(midpoint(orow) - point(call))
-        mutual = nearest_origin.get(call['name']) == orow['accession']
-        within = dist <= cap_bp
-        if mutual and within:
-            hits[orow['accession']] = (call, dist)
-            tally['assigned'] += 1
-        elif not mutual and not within:
-            tally['rejected_by_both'] += 1
-        elif not mutual:
-            tally['rejected_by_mutual_test'] += 1
-        else:
-            tally['rejected_by_cap'] += 1
-    return hits, tally
-
-
-def midpoint(origin_row: dict[str, str]) -> int:
-    return (int(origin_row['start']) + int(origin_row['end'])) // 2
 
 
 def load_sibling(name: str):
@@ -498,38 +438,46 @@ def main() -> None:
                 counts_towards_tier=spec['counts_towards_tier'],
                 supported='yes' if ok else 'no',
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
-                study_pmid=spec['study_pmid']))
+                held_by='', study_pmid=spec['study_pmid']))
 
     for ds_id, n in sorted(resolve_shared_calls(matrix).items()):
         print(f'  {n:4d} {ds_id} call(s) reassigned to the nearer site')
 
     # ---- per-origin values ---------------------------------------------------
-    # Read off the modern call sets AFTER the novel sites have been minted, which is
-    # the whole reason this lives here rather than in build_elements.py: that step
-    # runs before this one, so it could only ever see the table as v2 left it, and
-    # every site minted below it went out with no activity and no replication time.
-    # A value is not a tier. The matrix above asks whether any call falls within the
-    # dataset's support window; a value asks whether one call is unambiguously THIS
-    # origin's, which is a stricter question - mutually nearest, within the assay's
-    # measured positional error - so a site can be supported by a dataset and still
-    # carry no value from it.
+    # The value a site carries comes from the SAME pairing that decided the tier:
+    # the call the matrix assigned it, if any. There used to be a second rule here -
+    # mutually nearest, within a flat per-assay cap - on the argument that a value
+    # attributes a number to a specific piece of DNA and so deserves a stricter test
+    # than "a dataset supports this site". Two rules meant two answers: one page
+    # showed a dataset supporting a site while the value said the call belonged to a
+    # neighbour, and the two loaders disagreed by 1 bp on every distance because one
+    # converted the BED anchor to the 1-based convention the release uses and the
+    # other did not. Neither rule was improved by the other existing. Where both
+    # assigned a call they always assigned the SAME call, in all 495 pairings, so
+    # unifying moved nothing except to let six sites keep a value the flat cap had
+    # excluded, four of them by less than 300 bp.
+    #
+    # What a reader needs in order to judge a soft attribution is on the page
+    # already: the call, the distance to it, and the site's own interval.
     cerevisiae = [o for o in origins if o['assembly'] == 'sacCer3']
-    okseq_calls = read_bed(ROOT / 'docs' / OKSEQ_CALLS)
-    trep_calls = read_bed(ROOT / 'docs' / TREP_CALLS)
-    okseq_hits, okseq_tally = assign_calls(cerevisiae, okseq_calls, 'thick', OKSEQ_CAP_BP)
-    trep_hits, trep_tally = assign_calls(cerevisiae, trep_calls, 'mid', TREP_CAP_BP)
+    score = {}
+    for ds_id, filename in ((OKSEQ_DATASET, OKSEQ_CALLS), (TREP_DATASET, TREP_CALLS)):
+        for call in read_bed(ROOT / 'docs' / filename):
+            score[(ds_id, call['name'])] = call['value']
+    assigned = {(m['accession'], m['dataset_id']): m
+                for m in matrix if m['supported'] == 'yes'}
     for col in VALUE_COLUMNS:
         if col not in header:
             header.append(col)
+    tally = collections.Counter()
     for orow in origins:
-        okseq_hit = okseq_hits.get(orow['accession'])
-        trep_hit = trep_hits.get(orow['accession'])
-        orow['okseq_activity_oem'] = okseq_hit[0]['value'] if okseq_hit else ''
-        orow['okseq_call'] = okseq_hit[0]['name'] if okseq_hit else ''
-        orow['okseq_distance_bp'] = str(okseq_hit[1]) if okseq_hit else ''
-        orow['median_replication_time_composite_min'] = trep_hit[0]['value'] if trep_hit else ''
-        orow['replication_time_call'] = trep_hit[0]['name'] if trep_hit else ''
-        orow['replication_time_distance_bp'] = str(trep_hit[1]) if trep_hit else ''
+        for ds_id, (vcol, ccol, dcol) in ((OKSEQ_DATASET, VALUE_COLUMNS[0:3]),
+                                          (TREP_DATASET, VALUE_COLUMNS[3:6])):
+            m = assigned.get((orow['accession'], ds_id))
+            orow[vcol] = score.get((ds_id, m['call']), '') if m else ''
+            orow[ccol] = m['call'] if m else ''
+            orow[dcol] = m['distance_bp'] if m else ''
+            tally[ds_id] += bool(orow[vcol])
     # Where each value sits among the origins carrying the same measurement. In the
     # same pass that writes the values, so a rebuild can never leave behind a rank
     # belonging to a previous release's values; bin/build_origin_ranks.py is the
@@ -539,8 +487,8 @@ def main() -> None:
     for prefix, per_species in sorted(rank_counts.items()):
         for species, n in per_species.items():
             print(f'  ranked {n:5d} {species} origin(s) by {prefix}')
-    print(f'  Ok-seq activity (cap {OKSEQ_CAP_BP} bp):      {okseq_tally}')
-    print(f'  replication time (cap {TREP_CAP_BP} bp):     {trep_tally}')
+    for ds_id, n in sorted(tally.items()):
+        print(f'  {n:5d} origin(s) carry a value from {ds_id}')
 
     # ---- the tier ------------------------------------------------------------
     support = collections.defaultdict(list)
@@ -696,33 +644,40 @@ def main() -> None:
                              'and is not a measurement of zero activity or of a replication '
                              'time of zero.',
         'assignment_rule': {
-            'summary': 'An origin takes the value of its nearest call only when the pairing '
-                       'is mutually nearest and within a distance cap set by that assay\'s '
-                       'measured positional error.',
+            'summary': 'An origin takes the value of the call the tier assigned it, and '
+                       'carries no value when the tier assigned it none. One pairing '
+                       'decides both.',
             'distance': 'From the origin midpoint to the call\'s anchor point, which is the '
                         'same point against which that dataset\'s positional error was '
                         'measured in docs/study_resolution.csv: the derivative peak for an '
                         'Ok-seq initiation zone, and the midpoint of the 1-minute band for a '
                         'timing peak.',
-            'mutual_nearest': 'The call must be the origin\'s nearest call AND the origin '
-                              'must be that call\'s nearest origin. This is what stops a '
-                              'value being attributed from a call that in fact belongs to a '
-                              'neighbouring origin; it also means no call ever supplies two '
-                              'origins.',
-            'cap_basis': 'The 75th percentile of the assay\'s measured positional error '
-                         '(docs/study_resolution.csv). The median is the typical displacement '
-                         'of a true pairing and the p90 is dominated by origins the assay '
-                         'does not detect at all, so the p75 is the distance within which a '
-                         'call still plausibly belongs to this origin. Both caps are well '
-                         'inside half the median spacing between neighbouring origins '
-                         '(16,671 bp), so a capped call cannot reach past a neighbour.',
-            'caps_bp': {'okseq': OKSEQ_CAP_BP, 'replication_time': TREP_CAP_BP},
+            'tolerance': 'The dataset\'s support window plus the site\'s own half-width, '
+                         'capped at %d bp - the same tolerance() the tier uses. The window '
+                         'is the assay\'s positional error; the capped half-width is how '
+                         'imprecisely OriDB v2 located the site. See '
+                         'docs/site-definition-and-support.md.' % SITE_IMPRECISION_CAP_BP,
+            'one_call_one_site': 'A call supplies the nearest site it supports and no other, '
+                                 'so no value is attributed from a call that belongs to a '
+                                 'neighbour. The site that lost it records which site holds '
+                                 'it, and its page says so rather than reporting no call.',
+            'why_not_a_stricter_rule': 'The value layer used to apply its own test - '
+                                       'mutually nearest, within a flat per-assay cap - on '
+                                       'the argument that attributing a number to a site is '
+                                       'a stronger claim than saying a dataset supports it. '
+                                       'That is true, but two rules produced two answers on '
+                                       'one page and disagreed by 1 bp on every distance. '
+                                       'Where both assigned a call they always assigned the '
+                                       'same one (495 of 495 pairings), so the stricter rule '
+                                       'was withdrawn in favour of publishing the call and '
+                                       'the distance beside every value and letting a reader '
+                                       'judge a soft attribution.',
             'documentation': 'docs/origin_activity_timing.md',
         },
         'datasets': {
             'okseq': {
                 'calls': 'docs/' + OKSEQ_CALLS,
-                'n_calls': len(okseq_calls),
+                'n_calls': sum(1 for k in score if k[0] == OKSEQ_DATASET),
                 'dataset_id': 'mcguffee2013-saccer3',
                 'title': 'Okazaki-fragment sequencing (McGuffee, Smith & Whitehouse 2013), '
                          're-analysed on sacCer3',
@@ -734,7 +689,7 @@ def main() -> None:
             },
             'replication_time': {
                 'calls': 'docs/' + TREP_CALLS,
-                'n_calls': len(trep_calls),
+                'n_calls': sum(1 for k in score if k[0] == TREP_DATASET),
                 'dataset_id': 'muller2014-saccer3',
                 'title': 'The dynamics of genome replication using deep sequencing '
                          '(Muller et al. 2014), reprocessed on sacCer3',
@@ -748,8 +703,18 @@ def main() -> None:
         },
         'counts': {
             'cerevisiae_origins': len(cerevisiae),
-            'okseq': okseq_tally,
-            'replication_time': trep_tally,
+            'with_a_value': {'okseq': tally[OKSEQ_DATASET],
+                             'replication_time': tally[TREP_DATASET]},
+            'without_a_value': {
+                # Split so that a blank can be read: a call the tier gave to a nearer
+                # site is a different state from no call within tolerance at all, and
+                # an origin page names the site that holds it in the first case.
+                ds: {'held_by_a_nearer_site':
+                         sum(1 for m in matrix if m['dataset_id'] == ds and m['held_by']),
+                     'no_call_within_tolerance':
+                         sum(1 for m in matrix if m['dataset_id'] == ds
+                             and m['supported'] == 'no' and not m['held_by'])}
+                for ds in (OKSEQ_DATASET, TREP_DATASET)},
         },
     }
     ranks.document(rel, rank_counts)

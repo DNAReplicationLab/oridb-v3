@@ -12,6 +12,31 @@ Two values are attached to each *S. cerevisiae* origin in `public/data/origins.t
 | `replication_time_call` | the timing peak the value came from | — |
 | `replication_time_distance_bp` | origin midpoint to the midpoint of that peak | bp |
 
+> **Correction, 29 Nov 2026 — the assignment rule changed.**
+> Everything below about *mutual-nearest* and the per-assay *cap* describes the rule that
+> shipped until this date, and the measurements that justified it still stand on their own
+> terms. They no longer describe what the build does.
+>
+> A value now comes from the **same pairing that decides the tier**: the call
+> `bin/build_tiers.py` assigned the site, within `window + min(site half-width, 500 bp)`
+> of its midpoint, one call to one site. There is no separate cap and no separate mutual
+> test.
+>
+> Two rules were withdrawn because they produced two answers on one page. ODB-SC-0831 was
+> shown as supported by a timing call that the value table gave to ODB-SC-0123;
+> ODB-SC-0074 read "not resolved" for a call the table above it said ODB-SC-0073 held; and
+> the two loaders disagreed by 1 bp on every distance, because one converted the BED
+> anchor to the 1-based convention the release uses and the other did not — which is why
+> ODB-SC-0505 reported 320 bp and 319 bp for the same call.
+>
+> Where both rules assigned a call they always assigned the **same** call — 495 of 495
+> pairings — so unifying changed almost nothing: six origins gained an Ok-seq value that
+> the flat 1,160 bp cap had excluded, four of them by under 300 bp, and none lost one.
+> Timing was unaffected at 210. The stricter rule had been justified on the ground that
+> attributing a number to a site claims more than saying a dataset supports it; that is
+> true, but the page publishes the call and the distance beside every value, so a reader
+> can judge a soft attribution without the value being withheld.
+
 The distance columns are published with the values so a user can see how well supported
 each one is.
 

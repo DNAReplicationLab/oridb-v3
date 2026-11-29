@@ -82,7 +82,7 @@
     "coordinate_convention": "1-based, fully closed intervals",
     "files": {
         "origins.tsv": {
-            "md5": "e7442c54a5d2b18b88b4836e77b0391c",
+            "md5": "0b03d1af23d4916effdaf1004a49e555",
             "rows": 1572
         },
         "evidence.tsv": {
@@ -645,14 +645,11 @@
         },
         "empty_is_not_zero": "An origin with no qualifying call has an EMPTY value, never a zero. Both are firing assays: no call means the origin was not detected firing in that experiment, which is a real and interesting state - it may be licensed but rarely activated - and is not a measurement of zero activity or of a replication time of zero.",
         "assignment_rule": {
-            "summary": "An origin takes the value of its nearest call only when the pairing is mutually nearest and within a distance cap set by that assay's measured positional error.",
+            "summary": "An origin takes the value of the call the tier assigned it, and carries no value when the tier assigned it none. One pairing decides both.",
             "distance": "From the origin midpoint to the call's anchor point, which is the same point against which that dataset's positional error was measured in docs/study_resolution.csv: the derivative peak for an Ok-seq initiation zone, and the midpoint of the 1-minute band for a timing peak.",
-            "mutual_nearest": "The call must be the origin's nearest call AND the origin must be that call's nearest origin. This is what stops a value being attributed from a call that in fact belongs to a neighbouring origin; it also means no call ever supplies two origins.",
-            "cap_basis": "The 75th percentile of the assay's measured positional error (docs/study_resolution.csv). The median is the typical displacement of a true pairing and the p90 is dominated by origins the assay does not detect at all, so the p75 is the distance within which a call still plausibly belongs to this origin. Both caps are well inside half the median spacing between neighbouring origins (16,671 bp), so a capped call cannot reach past a neighbour.",
-            "caps_bp": {
-                "okseq": 1160,
-                "replication_time": 5520
-            },
+            "tolerance": "The dataset's support window plus the site's own half-width, capped at 500 bp - the same tolerance() the tier uses. The window is the assay's positional error; the capped half-width is how imprecisely OriDB v2 located the site. See docs/site-definition-and-support.md.",
+            "one_call_one_site": "A call supplies the nearest site it supports and no other, so no value is attributed from a call that belongs to a neighbour. The site that lost it records which site holds it, and its page says so rather than reporting no call.",
+            "why_not_a_stricter_rule": "The value layer used to apply its own test - mutually nearest, within a flat per-assay cap - on the argument that attributing a number to a site is a stronger claim than saying a dataset supports it. That is true, but two rules produced two answers on one page and disagreed by 1 bp on every distance. Where both assigned a call they always assigned the same one (495 of 495 pairings), so the stricter rule was withdrawn in favour of publishing the call and the distance beside every value and letting a reader judge a soft attribution.",
             "documentation": "docs/origin_activity_timing.md"
         },
         "datasets": {
@@ -686,19 +683,19 @@
         },
         "counts": {
             "cerevisiae_origins": 831,
-            "okseq": {
-                "assigned": 285,
-                "rejected_by_cap": 43,
-                "rejected_by_mutual_test": 8,
-                "rejected_by_both": 495,
-                "no_call_on_sequence": 0
+            "with_a_value": {
+                "okseq": 291,
+                "replication_time": 210
             },
-            "replication_time": {
-                "assigned": 210,
-                "rejected_by_cap": 1,
-                "rejected_by_mutual_test": 73,
-                "rejected_by_both": 547,
-                "no_call_on_sequence": 0
+            "without_a_value": {
+                "mcguffee2013_okseq": {
+                    "held_by_a_nearer_site": 9,
+                    "no_call_within_tolerance": 531
+                },
+                "muller2014_trep": {
+                    "held_by_a_nearer_site": 78,
+                    "no_call_within_tolerance": 543
+                }
             }
         },
         "ranks": {
@@ -715,7 +712,7 @@
             },
             "population_sizes": {
                 "okseq_activity": {
-                    "Saccharomyces cerevisiae": 285
+                    "Saccharomyces cerevisiae": 291
                 },
                 "replication_time": {
                     "Saccharomyces cerevisiae": 210
