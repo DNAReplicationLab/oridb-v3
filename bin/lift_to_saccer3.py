@@ -17,7 +17,11 @@ it maps to, and the outcome recorded per record in `lift_status`.
                        was revised; the mapping is still correct
   length-changed       an indel inside the interval, so its length changes
   unverified           lifted, but no FASTA was supplied to check it
-  unmapped             the chain has no alignment for an endpoint (none in v2 data)
+  unmapped             the chain has no alignment for an endpoint (none in v2 data).
+                       FATAL unless the record is listed in
+                       reference/lift_exceptions.tsv: an unmapped record keeps its
+                       sacCer1 coordinates, and evidence.tsv has no assembly column,
+                       so nothing downstream would notice (code review P3).
 
 S. pombe records are ASM294v2 already and are passed through untouched.
 
@@ -44,6 +48,10 @@ except ImportError:  # pragma: no cover
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'public' / 'data'
 CHAIN = ROOT / 'reference' / 'sacCer1ToSacCer3.over.chain.gz'
+# Records allowed to come out of the lift `unmapped`. Keyed by file and record:
+# origins.tsv by accession, evidence.tsv by source_table:source_id and
+# refuted_fragments.tsv by fragment_id. See reference/README.md.
+EXCEPTIONS = ROOT / 'reference' / 'lift_exceptions.tsv'
 
 ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
          'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI']
@@ -61,6 +69,27 @@ def write_tsv(path: Path, header: list[str], rows: list[dict[str, str]]) -> None
         fh.write('\t'.join(header) + '\n')
         for r in rows:
             fh.write('\t'.join(str(r.get(c, '')) for c in header) + '\n')
+
+
+def record_id(filename: str, r: dict[str, str]) -> str:
+    """The key a record is listed under in reference/lift_exceptions.tsv."""
+    if filename == 'evidence.tsv':
+        return f"{r.get('source_table', '')}:{r.get('source_id', '')}"
+    return r.get('accession', r.get('fragment_id', ''))
+
+
+def read_exceptions(path: Path) -> set[tuple[str, str]]:
+    if not path.exists():
+        sys.exit(f'missing {path}: it lists the records allowed to stay unmapped '
+                 '(header only if there are none)')
+    header, rows = read_tsv(path)
+    if header[:3] != ['file', 'record', 'reason']:
+        sys.exit(f'{path}: expected columns file, record, reason; found {header}')
+    rows = [r for r in rows if any(v.strip() for v in r.values())]
+    blank = [r['record'] for r in rows if not r.get('reason', '').strip()]
+    if blank:
+        sys.exit(f'{path}: every exception needs a reason; none given for {blank}')
+    return {(r['file'], r['record']) for r in rows}
 
 
 def load_fasta_dir(d: str | None) -> dict[str, str]:
@@ -85,6 +114,7 @@ def main() -> None:
     if not CHAIN.exists():
         sys.exit(f'missing chain file: {CHAIN}')
     lo = LiftOver(str(CHAIN))
+    excepted = read_exceptions(EXCEPTIONS)
     sc1 = load_fasta_dir(args.sacCer1)
     sc3 = load_fasta_dir(args.sacCer3)
     verify = bool(sc1 and sc3)
@@ -115,6 +145,9 @@ def main() -> None:
 
     counts: dict[str, int] = {}
     affected: set[str] = set()
+    unmapped: list[str] = []
+    excused: set[tuple[str, str]] = set()
+    lifted: list[tuple[Path, list[str], list[dict[str, str]], str]] = []
     # The refuted fragments are cerevisiae intervals like any other and were
     # published on sacCer1 for one release because they were not in this list.
     for filename in ('origins.tsv', 'evidence.tsv', 'refuted_fragments.tsv'):
@@ -155,11 +188,30 @@ def main() -> None:
             r['source_start'], r['source_end'] = r['start'], r['end']
             r['lift_status'] = status
             if status == 'unmapped':
+                rid = record_id(filename, r)
+                if (filename, rid) in excepted:
+                    excused.add((filename, rid))
+                else:
+                    unmapped.append(f'{filename} {rid} ({src_chr}:{r["start"]}-{r["end"]})')
                 continue
             r['chromosome'], r['start'], r['end'] = new_chr, str(ns), str(ne)
             if 'assembly' in r:
                 r['assembly'] = 'sacCer3'
 
+        lifted.append((path, header, rows, filename))
+
+    # Checked before anything is written, so a failed lift leaves the extract as it was.
+    if unmapped:
+        sys.exit(f'{len(unmapped)} sacCer1 record(s) have an endpoint the chain cannot map '
+                 'to sacCer3, and are not listed in reference/lift_exceptions.tsv:\n  '
+                 + '\n  '.join(unmapped)
+                 + '\nCorrect the coordinates at their source, or list the record with a '
+                   'reason if it must be published on sacCer1.')
+    stale = sorted(excepted - excused)
+    if stale:
+        sys.exit('reference/lift_exceptions.tsv lists record(s) that are not unmapped: '
+                 + ', '.join(f'{f} {r}' for f, r in stale) + ' - remove them')
+    for path, header, rows, filename in lifted:
         write_tsv(path, header, rows)
         print(f'{filename}: {len(rows)} rows written')
 

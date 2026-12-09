@@ -5,8 +5,8 @@
 
 The records come from reference/v2/, a frozen extract of the eleven v2 tables this
 pipeline reads, committed to this repository and verified against its manifest on
-every run. The 48 MB MySQL dump it was taken from is held offline - it carries live
-v2 credentials - and is needed only to recreate the extract (bin/extract_v2.py).
+every run. The 48 MB v2 MySQL dump it was taken from is held offline and is not
+part of this repository; it is needed only to recreate the extract (bin/extract_v2.py).
 That is what makes a clean clone buildable by anyone.
 
 Inclusion rule
@@ -426,6 +426,15 @@ def main() -> None:
     # record alone. Only an empty field is ever filled - the cache never overwrites v2.
     FIELDS = ('pmid', 'doi', 'year', 'journal', 'first_author', 'n_authors', 'title')
     cache = {r['pmid']: r for r in read_reference(PUBMED_CACHE)}
+    # A cited PMID with neither a v2 record nor a cache row would be written as a
+    # study with no title, journal or year. Stop instead: the cache is a committed
+    # input, and bin/refresh_pubmed_cache.py is how a record is added to it.
+    unresolved = [p for p in cited if p not in by_pmid and p not in cache]
+    if unresolved:
+        sys.exit(f'build_from_v2: no citation record for PMID(s) {", ".join(unresolved)}: '
+                 "neither v2's cached PubMed table nor reference/pubmed_cache.tsv holds "
+                 f'them. Run bin/refresh_pubmed_cache.py {" ".join(unresolved)}, check the '
+                 'new rows, commit the cache and rebuild.')
     studies = []
     for pmid in cited:
         if pmid not in by_pmid and pmid in cache:
@@ -550,10 +559,10 @@ def main() -> None:
                                  'v1.0.0 pombe)',
                        'source_tables': sorted(tables),
                        'archival_source': {
-                           'description': 'The MySQL dump the extract was taken from. Held '
-                                          'offline, not in this repository: it carries live '
-                                          'v2 credentials. Needed only to recreate the '
-                                          'extract, with bin/extract_v2.py.',
+                           'description': 'The v2 MySQL dump the extract was taken from, '
+                                          'held offline and not part of this repository. '
+                                          'Needed only to recreate the extract, with '
+                                          'bin/extract_v2.py.',
                            **manifest['source_dump'],
                            'extracted': manifest['extracted']},
                        'curated_files': ['reference/' + CURATED_ASSAYS.name,

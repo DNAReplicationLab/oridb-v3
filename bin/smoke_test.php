@@ -56,25 +56,83 @@ $cases = [
 $root = dirname(__DIR__);
 $failures = 0;
 
+/**
+ * Run PHP code in a child of THIS interpreter and return [output, exit status],
+ * with stderr folded into the output.
+ *
+ * The harness once shelled out to a bare `php` and ignored the exit status: with no
+ * php on PATH every page case reported ok on the shell's "php: not found", and a
+ * page that died part-way through passed if what it had printed looked like a page
+ * (code review T3). PHP_BINARY and proc_open with an argument list need no shell
+ * and no PATH, and a non-zero status now fails the case that produced it.
+ */
+function php_run(string $code, array $ini = []): array
+{
+    if (PHP_BINARY === '' || !is_executable(PHP_BINARY)) {
+        fwrite(STDERR, "FAIL  cannot find the PHP interpreter running this test (PHP_BINARY)\n");
+        exit(1);
+    }
+    $cmd = [PHP_BINARY];
+    foreach ($ini as $k => $v) {
+        $cmd[] = '-d';
+        $cmd[] = $k . '=' . $v;
+    }
+    $cmd[] = '-r';
+    $cmd[] = $code;
+    $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+    if (!is_resource($proc)) {
+        fwrite(STDERR, 'FAIL  could not start ' . PHP_BINARY . "\n");
+        exit(1);
+    }
+    fclose($pipes[0]);
+    $out = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    return [$out, proc_close($proc)];
+}
+
+/** Render a page as a GET request; returns [output, exit status]. */
+function render_page(string $script, array $query, array $ini = []): array
+{
+    return php_run(
+        '$_GET = ' . var_export($query, true) . ';'
+        . '$_SERVER["REQUEST_METHOD"]="GET";'
+        . 'require ' . var_export($script, true) . ';',
+        $ini
+    );
+}
+
+/**
+ * Read a file a check depends on, or stop. Three checks once passed when their
+ * input was absent, because a missing file read as an empty one (code review T7).
+ */
+function read_input(string $path): string
+{
+    if (!is_file($path)) {
+        echo "FAIL  missing input: {$path}\n";
+        exit(1);
+    }
+
+    return (string) file_get_contents($path);
+}
+
 foreach ($cases as [$page, $query]) {
     $script = $root . '/public/' . $page;
-    $cmd = sprintf(
-        'php -d display_errors=1 -d error_reporting=E_ALL -r %s 2>&1',
-        escapeshellarg(
-            '$_GET = ' . var_export($query, true) . ';'
-            . '$_SERVER["REQUEST_METHOD"]="GET";'
-            . 'require ' . var_export($script, true) . ';'
-        )
-    );
-    $out = (string) shell_exec($cmd);
+    if (!is_file($script)) {
+        $failures++;
+        printf("FAIL  %-52s %s\n", $page, 'no such page');
+        continue;
+    }
+    [$out, $status] = render_page($script, $query, ['display_errors' => '1', 'error_reporting' => 'E_ALL']);
     $label = $page . ($query ? '?' . http_build_query($query) : '');
 
     $bad = preg_match('/(Fatal error|Parse error|Warning:|Deprecated:|Notice:|Uncaught)/', $out) === 1;
     $empty = strlen(trim($out)) < 20;
 
-    if ($bad || $empty) {
+    if ($bad || $empty || $status !== 0) {
         $failures++;
-        printf("FAIL  %-52s %s\n", $label, $bad ? trim(explode("\n", $out)[0]) : 'empty output');
+        $why = $bad ? trim(explode("\n", $out)[0]) : ($status !== 0 ? "exit status {$status}" : 'empty output');
+        printf("FAIL  %-52s %s\n", $label, $why);
     } else {
         printf("ok    %-52s %6d bytes\n", $label, strlen($out));
     }
@@ -83,13 +141,13 @@ foreach ($cases as [$page, $query]) {
 // Staleness check 2: a page must not hard-code a count that the data supplies.
 // "458 origins" was written into search.php by hand and would have gone wrong the
 // day the Likely and Dubious tiers were added.
-$release = json_decode((string) file_get_contents($root . '/public/data/release.json'), true);
+$release = json_decode(read_input($root . '/public/data/release.json'), true);
 $facts = [];
 foreach ($release['files'] as $meta) {
     $facts[(string) $meta['rows']] = true;
 }
 $perSpecies = [];
-foreach (file($root . '/public/data/origins.tsv') as $i => $line) {
+foreach (explode("\n", rtrim(read_input($root . '/public/data/origins.tsv'), "\n")) as $i => $line) {
     if ($i === 0) {
         continue;
     }
@@ -100,11 +158,21 @@ foreach ($perSpecies as $n) {
     $facts[(string) $n] = true;
 }
 $offenders = [];
+// A count is caught however it is written: bare (1572), with a thousands separator
+// (1,572), or wrapped in markup (<b>1572</b>). The check once excluded a digit
+// next to > or < and never looked for the comma form, so both slipped through
+// (code review T7). Digits or a separator-and-digits on either side still stop a
+// match, so 15720 or 1,572,000 is not taken for 1572.
 foreach (array_merge(glob($root . '/public/*.php'), glob($root . '/public/app/*.php')) as $file) {
-    $body = (string) file_get_contents($file);
+    $body = read_input($file);
     foreach (array_keys($facts) as $n) {
         $n = (string) $n;
-        if (preg_match('/(?<![\d>])' . preg_quote($n, '/') . '(?![\d<])/', $body) === 1) {
+        $forms = [preg_quote($n, '/')];
+        if (strlen($n) > 3) {
+            $forms[] = preg_quote(number_format((int) $n), '/');
+        }
+        $re = '/(?<![\d,.])(?:' . implode('|', $forms) . ')(?![\d]|[,.]\d)/';
+        if (preg_match($re, $body) === 1) {
             $offenders[] = basename($file) . ' contains ' . $n;
         }
     }
@@ -121,7 +189,7 @@ if ($offenders !== []) {
 // were. Anything assembly-specific belongs in data/release.json, which the pages read.
 $offenders = [];
 foreach (glob($root . '/public/*.php') as $file) {
-    $body = (string) file_get_contents($file);
+    $body = read_input($file);
     if (preg_match('/\b(sacCer[123]|ASM294v2)\b/', $body) === 1) {
         $offenders[] = basename($file);
     }
@@ -130,7 +198,7 @@ foreach (glob($root . '/public/app/*.php') as $file) {
     if (basename($file) === 'Data.php') {
         continue; // the storage layer may branch on assembly; it states no facts
     }
-    $body = (string) file_get_contents($file);
+    $body = read_input($file);
     if (preg_match('/\b(sacCer[123]|ASM294v2)\b/', $body) === 1) {
         $offenders[] = 'app/' . basename($file);
     }
@@ -146,14 +214,9 @@ if ($offenders !== []) {
 // above it does not exist at all. Simulating that with open_basedir catches a
 // reintroduced read from outside public/ before it reaches a server.
 $jail = $root . '/public';
-$cmd = sprintf(
-    'php -d display_errors=1 -d open_basedir=%s -r %s 2>&1',
-    escapeshellarg($jail . ':/tmp'),
-    escapeshellarg('$_GET=[];$_SERVER["REQUEST_METHOD"]="GET";'
-        . 'require ' . var_export($root . '/public/index.php', true) . ';')
-);
-$out = (string) shell_exec($cmd);
-if (str_contains($out, 'open_basedir') || !str_contains($out, '<!DOCTYPE html>')) {
+[$out, $status] = render_page($root . '/public/index.php', [],
+                              ['display_errors' => '1', 'open_basedir' => $jail . ':/tmp']);
+if ($status !== 0 || str_contains($out, 'open_basedir') || !str_contains($out, '<!DOCTYPE html>')) {
     $failures++;
     echo "FAIL  index.php reads outside the web root (would 500 on a jailed host)\n";
 } else {
@@ -161,15 +224,11 @@ if (str_contains($out, 'open_basedir') || !str_contains($out, '<!DOCTYPE html>')
 }
 
 // Output-escaping check: hostile input must never appear unescaped.
-$cmd = sprintf(
-    'php -r %s 2>&1',
-    escapeshellarg(
-        '$_GET = ["q" => "<img src=x onerror=alert(1)>"];'
-        . 'require ' . var_export($root . '/public/search.php', true) . ';'
-    )
-);
-$out = (string) shell_exec($cmd);
-if (str_contains($out, '<img src=x')) {
+[$out, $status] = render_page($root . '/public/search.php', ['q' => '<img src=x onerror=alert(1)>']);
+if ($status !== 0 || !str_contains($out, '<!DOCTYPE html>')) {
+    $failures++;
+    echo "FAIL  search.php did not render for the escaping check (exit status {$status})\n";
+} elseif (str_contains($out, '<img src=x')) {
     $failures++;
     echo "FAIL  search.php reflected unescaped HTML\n";
 } else {
@@ -179,9 +238,9 @@ if (str_contains($out, '<img src=x')) {
 // The element alignment on an origin page must sit under the logo's columns.
 // Both derive from release.json; the label column has to be at least as wide as
 // the logo's left gutter, or the motif and the elements under it will drift.
-$rel = json_decode((string) file_get_contents($root . '/public/data/release.json'), true);
-$css = (string) file_get_contents($root . '/public/assets/style.css');
-$php = (string) file_get_contents($root . '/public/origin.php');
+$rel = json_decode(read_input($root . '/public/data/release.json'), true);
+$css = read_input($root . '/public/assets/style.css');
+$php = read_input($root . '/public/origin.php');
 $motif = $rel['acs_motif'] ?? [];
 preg_match('/--lblw:\s*(\d+)px/', $css, $m);
 $lblw = isset($m[1]) ? (int) $m[1] : -1;
@@ -203,8 +262,10 @@ if ($colw <= 0 || $padl <= 0 || $lblw < $padl) {
 // browser and edge caches until they expire - which is how the alignment and
 // the motif once went stale on the live site while the HTML was current.
 $bare = [];
-foreach (glob($root . '/public/*.php') + glob($root . '/public/app/*.php') as $tpl) {
-    $src = (string) file_get_contents($tpl);
+// array_merge, not +: glob() returns lists, and + on two lists keeps only the keys
+// the first lacks, so no file under public/app was ever examined (code review T7).
+foreach (array_merge(glob($root . '/public/*.php'), glob($root . '/public/app/*.php')) as $tpl) {
+    $src = read_input($tpl);
     if (preg_match('/(?:href|src)="assets\/[^"?]+"/', $src)) {
         $bare[] = basename($tpl);
     }
@@ -235,10 +296,7 @@ if (count($texts) !== count(array_unique($texts))) {
 $readTsv = static function (string $name): array {
     $path = dirname(__DIR__) . '/public/data/' . $name;
     $path = str_contains($name, '..') ? realpath($path) ?: $path : $path;
-    if (!is_file($path)) {
-        return [];
-    }
-    $lines = explode("\n", rtrim((string) file_get_contents($path), "\n"));
+    $lines = explode("\n", rtrim(read_input($path), "\n"));
     $header = explode("\t", array_shift($lines));
     return array_map(
         static fn (string $l): array => array_combine($header, array_pad(explode("\t", $l), count($header), '')),
@@ -438,16 +496,11 @@ foreach ($origins as $o) {
 if ($relic === null) {
     echo "ok    every site has an assay record; the carry-forward note is not needed\n";
 } else {
-    $cmd = sprintf(
-        'php -r %s 2>&1',
-        escapeshellarg(
-            '$_GET = ' . var_export(['id' => $relic], true) . ';'
-            . '$_SERVER["REQUEST_METHOD"]="GET";'
-            . 'require ' . var_export($root . '/public/origin.php', true) . ';'
-        )
-    );
-    $out = (string) shell_exec($cmd);
-    if (!str_contains($out, 'No ARS (plasmid) assay or 2D gel is recorded for this origin')
+    [$out, $status] = render_page($root . '/public/origin.php', ['id' => $relic]);
+    if ($status !== 0) {
+        $failures++;
+        echo "FAIL  origin.php?id={$relic} exited with status {$status}\n";
+    } elseif (!str_contains($out, 'No ARS (plasmid) assay or 2D gel is recorded for this origin')
         || !str_contains($out, 'carried forward from')) {
         $failures++;
         echo "FAIL  {$relic} has no assay record and its page does not say why\n";
@@ -577,14 +630,8 @@ foreach ($readTsv('evidence_matrix.tsv') as $m) {
     $inMatrix[$m['accession']] = true;
 }
 $covered = [];
-$registry = dirname(__DIR__) . '/reference/datasets.tsv';
-if (is_file($registry)) {
-    $lines = explode("\n", rtrim((string) file_get_contents($registry), "\n"));
-    $head = explode("\t", array_shift($lines));
-    foreach ($lines as $line) {
-        $row = array_combine($head, array_pad(explode("\t", $line), count($head), ''));
-        $covered[$row['species']] = true;
-    }
+foreach ($readTsv('../../reference/datasets.tsv') as $row) {
+    $covered[$row['species']] = true;
 }
 $missing = 0;
 foreach ($origins as $o) {
@@ -610,15 +657,8 @@ foreach ($origins as $o) {
         $expectedTiers[$o['status']] = true;
     }
 }
-$cmd = sprintf(
-    'php -d display_errors=1 -r %s 2>&1',
-    escapeshellarg(
-        '$_GET = ' . var_export(['format' => 'bed', 'species' => $species], true) . ';'
-        . '$_SERVER["REQUEST_METHOD"]="GET";'
-        . 'require ' . var_export($root . '/public/export.php', true) . ';'
-    )
-);
-$bed = (string) shell_exec($cmd);
+[$bed, $bedStatus] = render_page($root . '/public/export.php',
+                                 ['format' => 'bed', 'species' => $species], ['display_errors' => '1']);
 // The origin BED is BED9: integer start, end, score, thickStart and thickEnd, a strand,
 // and an r,g,b colour per tier. A text tier in column 7 (thickStart) made it invalid
 // BED, which bedToBigBed rejects; the tier now travels as the colour and the score.
@@ -645,7 +685,10 @@ $expectedRows = 0;
 foreach ($origins as $o) {
     $expectedRows += $o['species'] === $species ? 1 : 0;
 }
-if ($bedBad !== [] || $bedRows !== $expectedRows || count($bedColours) !== count($expectedTiers)) {
+if ($bedStatus !== 0) {
+    echo "FAIL  the origin BED export exited with status {$bedStatus}\n";
+    $failures++;
+} elseif ($bedBad !== [] || $bedRows !== $expectedRows || count($bedColours) !== count($expectedTiers)) {
     echo 'FAIL  the origin BED export is not valid BED9 with one colour per tier: '
        . count($bedBad) . ' bad row(s), ' . $bedRows . ' row(s), ' . count($bedColours) . " colour(s)\n";
     $failures++;
@@ -660,10 +703,9 @@ if ($bedBad !== [] || $bedRows !== $expectedRows || count($bedColours) !== count
 // Export requests are validated: a coordinate format needs a species, and an unknown
 // format, species or file is refused rather than answered with some other file.
 $exportStatus = static function (array $query) use ($root): string {
-    $cmd = sprintf('php -r %s 2>&1', escapeshellarg(
-        '$_GET = ' . var_export($query, true) . ';'
-        . 'require ' . var_export($root . '/public/export.php', true) . ';'));
-    return (string) shell_exec($cmd);
+    [$out] = php_run('$_GET = ' . var_export($query, true) . ';'
+        . 'require ' . var_export($root . '/public/export.php', true) . ';');
+    return $out;
 };
 $refusals = [
     ['format' => 'bed'],
@@ -679,7 +721,7 @@ foreach ($refusals as $q) {
 }
 // http_response_code() is not observable from a CLI child once it exits, so the 400
 // itself is checked in the source: every refusal goes through the one branch.
-$exportSrc = (string) file_get_contents($root . '/public/export.php');
+$exportSrc = read_input($root . '/public/export.php');
 if (!preg_match('/if \(!\$req\[\'ok\'\]\) \{\s*http_response_code\(400\);/', $exportSrc)) {
     $notRefused[] = '(export.php no longer sends 400 on a refused request)';
 }
@@ -699,7 +741,7 @@ foreach ($readTsv('studies.tsv') as $st) {
     $studyPmids[$st['pmid']] = true;
 }
 $uncited = [];
-foreach ($readTsv('../reference/datasets.tsv') as $d) {
+foreach ($readTsv('../../reference/datasets.tsv') as $d) {
     if (($d['study_pmid'] ?? '') !== '' && !isset($studyPmids[$d['study_pmid']])) {
         $uncited[$d['dataset_id']] = $d['study_pmid'];
     }
@@ -741,7 +783,7 @@ if ($dupes > 0) {
 // the record it describes.
 require_once $root . '/public/app/bootstrap.php';
 $capPy = preg_match('/^SITE_IMPRECISION_CAP_BP\s*=\s*(\d+)/m',
-    (string) file_get_contents($root . '/bin/build_tiers.py'), $m) === 1 ? (int) $m[1] : -1;
+    read_input($root . '/bin/build_tiers.py'), $m) === 1 ? (int) $m[1] : -1;
 if ($capPy !== ORIDB_SITE_IMPRECISION_CAP_BP) {
     echo "FAIL  the site-imprecision cap differs: build_tiers.py {$capPy}, explain.php "
        . ORIDB_SITE_IMPRECISION_CAP_BP . "\n";
@@ -853,6 +895,54 @@ if ($violations !== []) {
     $failures += count($violations);
 } else {
     echo "ok    {$checked} origin page(s): every fixed sentence prints only where it is true\n";
+}
+
+// The origin-page panel draws OriDB's own elements by default. jbrowse.json is
+// generated from the hub by bin/build_jbrowse.php; a regeneration that lost the
+// element track from the sacCer3 defaults would leave the panel without it.
+$jb = json_decode(read_input($root . '/public/assets/jbrowse.json'), true);
+$elementDefault = null;
+foreach ($jb['tracks']['sacCer3'] ?? [] as $t) {
+    $uri = $t['adapter']['bigBedLocation']['uri'] ?? '';
+    if (str_ends_with($uri, 'oridb_v3/elements.bb')
+        && in_array($t['trackId'] ?? '', $jb['defaults']['sacCer3'] ?? [], true)) {
+        $elementDefault = $t['trackId'];
+        break;
+    }
+}
+if ($elementDefault === null) {
+    $failures++;
+    echo "FAIL  jbrowse.json has no sacCer3 default track reading oridb_v3/elements.bb\n";
+} else {
+    echo "ok    the sacCer3 panel draws OriDB's elements by default ({$elementDefault})\n";
+}
+
+// The hub's copy of OriDB's own tracks must come from this release's tables: its
+// dataset.json records the md5 of every table it read (code review P6). Checked
+// only where a checkout of the hub sits beside this repository, as it does on the
+// maintainer's machine; CI has none, and says so rather than passing silently.
+$hubDataset = dirname($root) . '/oridb-data-hub/sacCer3/oridb_v3/dataset.json';
+if (!is_dir(dirname($root) . '/oridb-data-hub')) {
+    echo "skip  no ../oridb-data-hub checkout: hub track tables not compared with the release\n";
+} else {
+    $hub = json_decode(read_input($hubDataset), true);
+    $stale = [];
+    $tables = $hub['source']['tables'] ?? [];
+    if ($tables === []) {
+        $stale[] = '(dataset.json records no source tables)';
+    }
+    foreach ($tables as $name => $meta) {
+        $want = $rel['files'][$name]['md5'] ?? '(not in release.json)';
+        if (($meta['md5'] ?? '') !== $want) {
+            $stale[] = "{$name} hub {$meta['md5']} release {$want}";
+        }
+    }
+    if ($stale !== []) {
+        $failures++;
+        echo 'FAIL  the hub\'s OriDB tracks were built from other tables: ' . implode('; ', $stale) . "\n";
+    } else {
+        printf("ok    the hub's OriDB tracks were built from this release's %d table(s)\n", count($tables));
+    }
 }
 
 printf("\n%d case(s) failed.\n", $failures);

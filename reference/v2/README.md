@@ -18,7 +18,7 @@ file against it and stops on a mismatch.
 
 ## Why the extract and not the dump
 
-The dump is 48 MB, carries live v2 credentials, and cannot be committed — which meant a
+The dump is 48 MB, is held offline and is not part of this repository — which meant a
 clean clone could not be rebuilt by anyone who did not already have a copy. It is also a
 fixed historical object: it will never gain a row. Freezing the part the build reads
 makes the repository self-contained and loses nothing, because every released record

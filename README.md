@@ -156,10 +156,14 @@ rather than today's date.
 2. `lift_to_saccer3.py` rewrites the cerevisiae coordinates onto sacCer3 using the committed
    UCSC chain and checks every lifted interval base for base against both assemblies,
    recording the outcome per record in `lift_status`. *S. pombe* is
-   ASM294v2 already and is passed through untouched.
+   ASM294v2 already and is passed through untouched. A record the chain cannot map stops
+   the build unless it is listed, with a reason, in `reference/lift_exceptions.tsv`.
 3. `build_elements.py` locates every element by its stored sequence, derives the motifs
    and scores each record. It reads `origins.tsv` to link elements by position and does
-   not write it.
+   not write it. A new element's accession is appended to
+   `reference/element_accessions.tsv`; commit it with the build. Citations come from v2
+   and `reference/pubmed_cache.tsv` only: the build never goes to the network, and a cited
+   PMID with no record stops it. Add one with `bin/refresh_pubmed_cache.py PMID`.
 4. `build_tiers.py` evaluates every registered dataset against every site, derives the
    tier, and mints the novel sites — those no v2 record covers. It then assigns the
    per-origin activity and replication time and calls `build_origin_ranks.py`, which

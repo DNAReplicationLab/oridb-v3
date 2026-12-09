@@ -34,17 +34,50 @@ function static_name(string $page, array $query): string
     return basename($page, '.php') . '-' . trim(strtolower(implode('-', $bits)), '-') . '.html';
 }
 
-/** Render one page in an isolated process and return its output. */
+/**
+ * Render one page in an isolated process and return its output; stop the build if
+ * the page is missing or its process does not exit 0.
+ *
+ * This once shelled out to a bare `php` and ignored the exit status, so with no php
+ * on PATH every page of the mirror was the shell's "php: not found", and a page that
+ * threw was written out as its stack trace, both with exit 0 (code review T3). The
+ * child is now this interpreter (PHP_BINARY), started without a shell, and stderr is
+ * still folded into the output as before so a page renders byte for byte as it did.
+ */
 function render(string $root, string $page, array $query): string
 {
     $script = $root . '/public/' . $page;
+    if (!is_file($script)) {
+        fwrite(STDERR, "build_static: no such page: public/{$page}\n");
+        exit(1);
+    }
+    if (PHP_BINARY === '' || !is_executable(PHP_BINARY)) {
+        fwrite(STDERR, "build_static: cannot find the PHP interpreter running this script (PHP_BINARY)\n");
+        exit(1);
+    }
     $code = '$_GET = ' . var_export($query, true) . ';'
         . '$_SERVER["REQUEST_METHOD"]="GET";'
         . 'define("ORIDB_STATIC", true);'
         . 'define("ORIDB_CURRENT_PAGE", ' . var_export(basename($page), true) . ');'
         . 'require ' . var_export($script, true) . ';';
+    $proc = proc_open([PHP_BINARY, '-r', $code],
+                      [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+    if (!is_resource($proc)) {
+        fwrite(STDERR, 'build_static: could not start ' . PHP_BINARY . "\n");
+        exit(1);
+    }
+    fclose($pipes[0]);
+    $html = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    $status = proc_close($proc);
+    if ($status !== 0) {
+        $label = $page . ($query ? '?' . http_build_query($query) : '');
+        fwrite(STDERR, "build_static: {$label} exited with status {$status}:\n"
+            . implode("\n", array_slice(explode("\n", trim($html)), 0, 5)) . "\n");
+        exit(1);
+    }
 
-    return (string) shell_exec('php -r ' . escapeshellarg($code) . ' 2>&1');
+    return $html;
 }
 
 $targets = [
@@ -172,6 +205,10 @@ $copyTree = static function (string $from, string $to) use (&$copyTree): void {
         is_dir($item) ? $copyTree($item, $target) : copy($item, $target);
     }
 };
+if (!is_dir($root . '/public/assets')) {
+    fwrite(STDERR, "build_static: public/assets is missing\n");
+    exit(1);
+}
 $copyTree($root . '/public/assets', $out . '/assets');
 foreach ($exports as $file => $query) {
     file_put_contents($out . '/' . $file, render($root, 'export.php', $query));

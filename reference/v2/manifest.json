@@ -1,10 +1,9 @@
 {
   "description": "Frozen extract of the OriDB v2 tables the v3 build reads. Written once by bin/extract_v2.py; immutable thereafter. A correction to a v2 record belongs in an overlay table under reference/, not in these files - see reference/v2/README.md.",
   "source_dump": {
-    "filename": "nieduszy_oridb.sql",
     "bytes": 48043352,
     "sha256": "17aa427ea00d057fc932f64d0bd9caf1737e2f34cfc9614ddb052095d20c85f1",
-    "note": "OriDB v2.1.0 cerevisiae / v1.0.0 pombe. Held offline: it contains live credentials and is not in this repository."
+    "note": "The OriDB v2 MySQL dump (v2.1.0 cerevisiae / v1.0.0 pombe), held offline and not part of this repository; identified by its sha256."
   },
   "extracted": "2026-11-29",
   "extracted_by": "bin/extract_v2.py",

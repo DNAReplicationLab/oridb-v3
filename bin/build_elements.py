@@ -32,8 +32,9 @@ This step has two further jobs, both of which touch files other than elements.ts
 
   studies.tsv   Every study the element layer cites must have a citation record.
                 Those v2's cached PubMed table predates - Reuter et al.
-                2024, for one - are looked up in reference/pubmed_cache.tsv and,
-                failing that, fetched from NCBI and written into that cache.
+                2024, for one - are looked up in reference/pubmed_cache.tsv. A
+                PMID that is in neither stops the build; this step never goes
+                to the network. bin/refresh_pubmed_cache.py adds to the cache.
 
   origins.tsv   Two per-origin values from modern call sets committed in docs/:
                 Ok-seq activity (the fraction of cells in which the origin fires)
@@ -134,11 +135,10 @@ ISSUE_ID = 'elements-unplaced'
 # studies.tsv is filled from v2's cached PubMed table, which stops at
 # the papers v2 knew about: a study the element layer cites but v2 never saw -
 # Reuter et al. 2024, for one - would otherwise be rendered as a bare table
-# name. Any such PMID is looked up: first in a committed cache, then at NCBI.
-# Fetched records are written back into the cache, so the next run - and a run
-# with no network at all - reproduces this build without asking NCBI again.
+# name. Any such PMID is looked up in a committed cache, which this build only
+# reads. bin/refresh_pubmed_cache.py fetches a missing record from NCBI and adds
+# it, so the build is a function of committed inputs and needs no network.
 PUBMED_CACHE = 'pubmed_cache.tsv'
-EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
 STUDY_COLUMNS = ['pmid', 'doi', 'year', 'journal', 'first_author', 'n_authors', 'title']
 
 # --- per-origin activity and replication time ------------------------------
@@ -245,62 +245,6 @@ def read_pubmed_cache(path: Path) -> dict[str, dict[str, str]]:
     if not path.exists():
         return {}
     return {r['pmid']: r for r in read_tsv(path)}
-
-
-def fetch_pubmed(pmids: list[str]) -> dict[str, dict[str, str]]:
-    """Citation metadata for PMIDs from NCBI E-utilities, in studies.tsv shape.
-
-    Returns {} if NCBI cannot be reached, so a build without a network still
-    completes; the caller reports what it could not resolve.
-    """
-    import urllib.parse
-    import urllib.request
-    import xml.etree.ElementTree as ET
-
-    query = urllib.parse.urlencode({'db': 'pubmed', 'retmode': 'xml',
-                                    'id': ','.join(pmids)})
-    try:
-        with urllib.request.urlopen(f'{EUTILS}?{query}', timeout=60) as fh:
-            root = ET.fromstring(fh.read())
-    except Exception as exc:                                  # pragma: no cover
-        print(f'  WARNING: PubMed lookup failed ({exc})', file=sys.stderr)
-        return {}
-
-    out: dict[str, dict[str, str]] = {}
-    for art in root.findall('.//PubmedArticle'):
-        pmid = art.findtext('.//MedlineCitation/PMID') or ''
-        if not pmid:
-            continue
-        # The article's own DOI only: ArticleIdList under PubmedData. A bare
-        # .//ArticleId search also returns every DOI in the reference list.
-        doi = ''
-        for ident in art.findall('./PubmedData/ArticleIdList/ArticleId'):
-            if ident.get('IdType') == 'doi':
-                doi = (ident.text or '').strip()
-                break
-        pub = art.find('.//Journal/JournalIssue/PubDate')
-        year = (pub.findtext('Year') if pub is not None else '') or ''
-        if not year and pub is not None:
-            year = (pub.findtext('MedlineDate') or '')[:4]
-        authors = art.findall('.//AuthorList/Author')
-        first = ''
-        if authors:
-            last = authors[0].findtext('LastName') or authors[0].findtext('CollectiveName') or ''
-            initials = authors[0].findtext('Initials') or ''
-            # v2 stored authors as "Theis, J F" - surname, then spaced initials.
-            first = (f'{last}, ' + ' '.join(initials)) if initials else last
-        out[pmid] = {
-            'pmid': pmid,
-            'doi': doi,
-            'year': year,
-            'journal': art.findtext('.//Journal/ISOAbbreviation') or
-                       art.findtext('.//MedlineTA') or '',
-            'first_author': first,
-            'n_authors': str(len(authors)),
-            'title': ''.join(art.find('.//ArticleTitle').itertext()).strip()
-                     if art.find('.//ArticleTitle') is not None else '',
-        }
-    return out
 
 
 # Logo geometry, in CSS pixels. Published in release.json so that the element
@@ -516,6 +460,7 @@ def main() -> None:
             for row in csv.DictReader(fh, delimiter='\t'):
                 frozen[(row['source_table'], row['source_id'])] = row['accession']
     next_n = max([int(a.rsplit('-', 1)[1]) for a in frozen.values()] or [0]) + 1
+    minted: list[tuple[str, str, str]] = []
     for r in placed + unplaced:
         key = (r['source_table'], str(r['source_id']))
         if key in frozen:
@@ -523,12 +468,27 @@ def main() -> None:
         else:
             r['accession'] = f'ODB-EL-{next_n:04d}'
             next_n += 1
+            minted.append((key[0], key[1], r['accession']))
         r['species'] = 'Saccharomyces cerevisiae'
         r['assembly'] = 'sacCer3' if r['start'] else ''
         r['length'] = str(len(r['sequence']))
+    # A newly issued accession is frozen the moment it is issued. The map was once
+    # only ever read, so the ten literature B elements released as ODB-EL-1658 to
+    # 1667 were never written into it, and adding one row to
+    # reference/literature_B_elements.tsv renumbered all ten (code review P2). New
+    # rows are appended, in the file's own CRLF line endings, and no existing row is
+    # rewritten.
+    if minted:
+        new_file = not acc_path.exists()
+        with acc_path.open('a', newline='') as fh:
+            out = csv.writer(fh, delimiter='\t', lineterminator='\r\n')
+            if new_file:
+                out.writerow(['source_table', 'source_id', 'accession'])
+            out.writerows(minted)
+        print(f'  {len(minted)} new element accession(s) frozen in reference/{ACCESSION_MAP}: '
+              f'{minted[0][2]} to {minted[-1][2]}')
 
     # ---- link to released origins by position --------------------------------
-    origin_header = (DATA / 'origins.tsv').read_text(encoding='utf-8').split('\n')[0].split('\t')
     origin_rows = read_tsv(DATA / 'origins.tsv')
     origins = [o for o in origin_rows if o['assembly'] == 'sacCer3']
     by_chr: dict[str, list[dict[str, str]]] = {}
@@ -734,30 +694,26 @@ def main() -> None:
     # is resolved from the committed cache, and failing that from NCBI. Without
     # this a study renders as a raw table name, which is what PMID 39181881
     # (Reuter et al. 2024) did: it postdates v2.
+    # The build never goes to the network for this and never rewrites the cache:
+    # it once fetched a missing PMID from NCBI mid-build and rewrote the committed
+    # cache without its source column, and carried on with a warning when NCBI was
+    # unreachable (code review P7). A PMID with no record is now fatal, and
+    # bin/refresh_pubmed_cache.py is the one thing that adds to the cache.
     outstanding = sorted(p for p in cited if p and p not in known)
-    fetched: dict[str, dict[str, str]] = {}
     if outstanding:
-        from_cache = [p for p in outstanding if p in cached]
-        to_fetch = [p for p in outstanding if p not in cached]
-        if to_fetch:
-            fetched = fetch_pubmed(to_fetch)
-            if fetched:
-                merged = dict(cached)
-                merged.update(fetched)
-                write_tsv(cache_path, STUDY_COLUMNS,
-                          [merged[p] for p in sorted(merged)])
-        for pmid in outstanding:
-            rec = fetched.get(pmid) or cached.get(pmid)
-            if rec:
-                studies.append({c: rec.get(c, '') for c in STUDY_COLUMNS})
-                known.add(pmid)
-                added.append(pmid)
-        unresolved_pmids = [p for p in outstanding if p not in known]
-        print(f'  citations: {len(from_cache)} from cache, {len(fetched)} fetched from '
-              f'PubMed, {len(unresolved_pmids)} unresolved')
+        unresolved_pmids = [p for p in outstanding if p not in cached]
         if unresolved_pmids:
-            print(f'  WARNING: no citation metadata for {unresolved_pmids} - the element '
-                  'layer cites them but studies.tsv cannot name them', file=sys.stderr)
+            sys.exit(f'build_elements: no citation record for PMID(s) {", ".join(unresolved_pmids)}: '
+                     'the element layer or reference/datasets.tsv cites them, but neither '
+                     "v2's cached PubMed table nor reference/pubmed_cache.tsv holds them. "
+                     f'Run bin/refresh_pubmed_cache.py {" ".join(unresolved_pmids)}, check '
+                     'the new rows, commit the cache and rebuild.')
+        for pmid in outstanding:
+            rec = cached[pmid]
+            studies.append({c: rec.get(c, '') for c in STUDY_COLUMNS})
+            known.add(pmid)
+            added.append(pmid)
+        print(f'  citations: {len(outstanding)} from reference/{PUBMED_CACHE}')
     if added:
         studies.sort(key=lambda s: s['pmid'])
         write_tsv(DATA / 'studies.tsv', list(studies[0]), studies)

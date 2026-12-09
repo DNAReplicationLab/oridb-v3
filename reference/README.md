@@ -12,8 +12,8 @@ the two builds is why the released data records `source_chromosome` separately.
 `v2/`
 : A frozen extract of the eleven OriDB v2 tables the pipeline reads — 4,049 rows, about
   300 KB — with a manifest the build verifies on every run. This is what makes the
-  repository self-contained: the 48 MB MySQL dump is held offline because it carries live
-  v2 credentials, and is needed only to recreate the extract, with `bin/extract_v2.py`.
+  repository self-contained: the 48 MB v2 MySQL dump is held offline and is not part of
+  this repository; it is needed only to recreate the extract, with `bin/extract_v2.py`.
   Immutable; a correction to a v2 record belongs in an overlay table such as
   `curated_ars_assays.tsv`, not in these files. See `v2/README.md`.
 
@@ -55,7 +55,32 @@ the two builds is why the released data records `source_chromosome` separately.
   journals have since registered one. The build only ever fills an empty field; the cache
   never overwrites v2. The `source` column says where each row came from and how it was
   checked, so an added citation can be audited rather than trusted. Current content: 6 full
-  records and 26 DOI-only rows.
+  records and 26 DOI-only rows. Also read by `bin/build_elements.py`. The build never writes
+  this file and never goes to the network: a cited PMID that neither v2 nor this cache holds
+  stops the build with a message naming it. Add it with `bin/refresh_pubmed_cache.py PMID`,
+  which fetches only PMIDs not already here, keeps every column including `source`, and
+  leaves existing rows alone; check the new row and commit it.
+
+`lift_exceptions.tsv`
+: Records allowed to come out of `bin/lift_to_saccer3.py` with `lift_status` `unmapped`,
+  that is, with an endpoint the sacCer1-to-sacCer3 chain cannot map. Such a record keeps its
+  sacCer1 coordinates, and `evidence.tsv` has no assembly column to show it, so an unlisted
+  unmapped record stops the lift before anything is written. Columns: `file` (`origins.tsv`,
+  `evidence.tsv` or `refuted_fragments.tsv`), `record` (the accession; for `evidence.tsv`,
+  `source_table:source_id`; for `refuted_fragments.tsv`, the `fragment_id`) and `reason`
+  (required). A listed record that maps is also an error, so the table cannot go stale.
+  Current content: none (header only); no v2 or curated record is unmapped.
+
+`origin_accessions.tsv`
+: The frozen accession of every site that has no v2 record, written by `bin/build_tiers.py`
+  when it first mints one. A row is never rewritten; a withdrawn site is marked in
+  `retired_in` and `retired_because`, so its number is never issued again.
+
+`element_accessions.tsv`
+: The frozen `ODB-EL` accession of every element, keyed by `source_table` and `source_id`.
+  `bin/build_elements.py` issues a new element the next number above the highest here and
+  appends the row (CRLF line endings, as the file has always had), so adding a source never
+  renumbers a published element. Commit the new rows with the build that issued them.
 
 `sgd_saccer3_ars_features.bed`
 : The SGD replication-origin annotation OriDB's intervals are compared against, extracted

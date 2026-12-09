@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Freeze the OriDB v2 tables the build reads into reference/v2/, once.
 
-    python3 bin/extract_v2.py /path/to/nieduszy_oridb.sql
+    python3 bin/extract_v2.py /path/to/v2_dump.sql
 
 This script is NOT part of a normal build. It exists so that the one-off
 conversion from a 48 MB MySQL dump into 273 KB of committed TSV is auditable and
@@ -13,8 +13,8 @@ Why freeze rather than keep parsing the dump
 --------------------------------------------
 The dump is a fixed historical object. It will never gain a row, and the eleven
 tables below are 4,049 rows between them. Re-parsing 48 MB of INSERT statements
-on every build bought nothing except a dependency on a file that cannot be
-committed - it still holds live v2 credentials - and that therefore made a clean
+on every build bought nothing except a dependency on a file that is held
+offline and is not part of this repository, and that therefore made a clean
 clone unbuildable by anyone but its author.
 
 What is preserved
@@ -149,11 +149,13 @@ def main(dump_path: str) -> None:
                        'Written once by bin/extract_v2.py; immutable thereafter. A '
                        'correction to a v2 record belongs in an overlay table under '
                        'reference/, not in these files - see reference/v2/README.md.',
-        'source_dump': {'filename': dump.name,
-                        'bytes': dump.stat().st_size,
+        # The dump is identified by size and sha256, not by its file name, which is
+        # a hosting-specific name and need not be published.
+        'source_dump': {'bytes': dump.stat().st_size,
                         'sha256': hashlib.sha256(dump.read_bytes()).hexdigest(),
-                        'note': 'OriDB v2.1.0 cerevisiae / v1.0.0 pombe. Held offline: it '
-                                'contains live credentials and is not in this repository.'},
+                        'note': 'The OriDB v2 MySQL dump (v2.1.0 cerevisiae / v1.0.0 '
+                                'pombe), held offline and not part of this repository; '
+                                'identified by its sha256.'},
         'extracted': datetime.date.today().isoformat(),
         'extracted_by': 'bin/extract_v2.py',
         'tables': {},

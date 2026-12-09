@@ -514,7 +514,11 @@ def main() -> None:
         counts[(o['species'], o['status'])] += 1
 
     # Freeze every site that has no v2 record, so the next build cannot move its
-    # accession to another locus. Existing rows are never rewritten.
+    # accession to another locus. Existing rows are never rewritten. The release a
+    # new row is stamped with is read here, before the loop that uses it: it was
+    # once read after it, so the first build that minted a site died with an
+    # UnboundLocalError (code review P1).
+    rel_release = json.loads((DATA / 'release.json').read_text()).get('release', '')
     known = {f['accession'] for f in frozen}
     for o in origins:
         if o['legacy_id'] == '' and o['accession'] not in known:
@@ -539,7 +543,6 @@ def main() -> None:
                'call', 'distance_bp', 'held_by', 'study_pmid'], matrix)
 
     novel_sites = [o for o in origins if not o['legacy_id']]
-    rel_release = json.loads((DATA / 'release.json').read_text()).get('release', '')
 
     # Counted here so that no page has to hard-code them.
     _, fragments = read_tsv(DATA / 'refuted_fragments.tsv')

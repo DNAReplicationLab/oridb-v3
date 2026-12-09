@@ -129,11 +129,10 @@
             "sp_ori"
         ],
         "archival_source": {
-            "description": "The MySQL dump the extract was taken from. Held offline, not in this repository: it carries live v2 credentials. Needed only to recreate the extract, with bin/extract_v2.py.",
-            "filename": "nieduszy_oridb.sql",
+            "description": "The v2 MySQL dump the extract was taken from, held offline and not part of this repository. Needed only to recreate the extract, with bin/extract_v2.py.",
             "bytes": 48043352,
             "sha256": "17aa427ea00d057fc932f64d0bd9caf1737e2f34cfc9614ddb052095d20c85f1",
-            "note": "OriDB v2.1.0 cerevisiae / v1.0.0 pombe. Held offline: it contains live credentials and is not in this repository.",
+            "note": "The OriDB v2 MySQL dump (v2.1.0 cerevisiae / v1.0.0 pombe), held offline and not part of this repository; identified by its sha256.",
             "extracted": "2026-11-29"
         },
         "curated_files": [
