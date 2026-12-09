@@ -41,6 +41,7 @@ function render(string $root, string $page, array $query): string
     $code = '$_GET = ' . var_export($query, true) . ';'
         . '$_SERVER["REQUEST_METHOD"]="GET";'
         . 'define("ORIDB_STATIC", true);'
+        . 'define("ORIDB_CURRENT_PAGE", ' . var_export(basename($page), true) . ');'
         . 'require ' . var_export($script, true) . ';';
 
     return (string) shell_exec('php -r ' . escapeshellarg($code) . ' 2>&1');
@@ -49,6 +50,9 @@ function render(string $root, string $page, array $query): string
 $targets = [
     ['index.php', []],
     ['about.php', []],
+    ['guide.php', []],
+    ['methods.php', []],
+    ['release-notes.php', []],
     ['development.php', []],
     ['downloads.php', []],
     ['datahub.php', []],
@@ -74,25 +78,38 @@ foreach (Data::origins() as $o) {
     $map['api/origin.php?id=' . $o['accession']] = 'api/origin-' . $o['accession'] . '.json';
 }
 // Every export the Downloads page offers, declared once and used twice: to alias the
-// link and to write the file. They were two separate lists, and the per-species TSV
-// and the legacy-name BEDs were in the page but not in the mirror, so the mirror
-// carried links to files it had never written. One list cannot drift from itself.
-$exports = [];
+// link and to write the file. The file name comes from export_request(), the same
+// function export.php names its downloads with, so the mirror and the live site
+// cannot name a file differently.
+$queries = [];
 foreach (Data::speciesList() as $species) {
-    $slug = strtolower(str_replace(' ', '-', $species));
-    $exports["oridb-origins-{$slug}.bed"] = ['format' => 'bed', 'species' => $species];
-    $exports["oridb-origins-{$slug}-legacy-names.bed"] =
-        ['format' => 'bed', 'species' => $species, 'names' => 'legacy'];
-    $exports["oridb-origins-{$slug}-both-names.bed"] =
-        ['format' => 'bed', 'species' => $species, 'names' => 'both'];
-    $exports["oridb-origins-{$slug}.tsv"] = ['format' => 'tsv', 'species' => $species];
-    $exports["oridb-origins-{$slug}.json"] = ['format' => 'json', 'species' => $species];
+    foreach (['accession', 'legacy', 'both'] as $names) {
+        $queries[] = $names === 'accession'
+            ? ['format' => 'bed', 'species' => $species]
+            : ['format' => 'bed', 'species' => $species, 'names' => $names];
+    }
+    if (Data::speciesHasElements($species)) {
+        $queries[] = ['format' => 'elements', 'species' => $species];
+    }
+    $queries[] = ['format' => 'tsv', 'species' => $species];
+    $queries[] = ['format' => 'json', 'species' => $species];
 }
-$exports['oridb-elements.bed'] = ['format' => 'elements'];
-$exports['oridb-evidence-matrix.tsv'] = ['format' => 'matrix'];
-$exports['oridb-refuted-fragments.tsv'] = ['format' => 'refuted'];
-$exports['oridb-origins.tsv'] = ['format' => 'tsv'];
-$exports['oridb-origins.json'] = ['format' => 'json'];
+$queries[] = ['format' => 'matrix'];
+$queries[] = ['format' => 'refuted'];
+$queries[] = ['format' => 'tsv'];
+$queries[] = ['format' => 'json'];
+foreach (array_keys(Data::release()['files']) as $file) {
+    $queries[] = ['format' => 'file', 'name' => $file];
+}
+$exports = [];
+foreach ($queries as $query) {
+    $req = export_request($query);
+    if (!$req['ok']) {
+        fwrite(STDERR, 'export refused: ' . http_build_query($query) . ': ' . $req['error'] . "\n");
+        exit(1);
+    }
+    $exports[$req['filename']] = $query;
+}
 foreach ($exports as $file => $query) {
     $map['export.php?' . http_build_query($query)] = $file;
 }
@@ -110,7 +127,7 @@ foreach ($targets as [$page, $query]) {
     // A fragment is carried across unchanged: pages link to named sections of each
     // other, and dropping the #anchor would silently land the reader at the top.
     $html = preg_replace_callback(
-        '/(href=")([a-z0-9_\/]+\.php)(\?[^"#]*)?(#[^"]*)?(")/i',
+        '/(href=")([a-z0-9_\/-]+\.php)(\?[^"#]*)?(#[^"]*)?(")/i',
         static function (array $m) use ($map): string {
             $query = [];
             if (($m[3] ?? '') !== '') {

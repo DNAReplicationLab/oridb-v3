@@ -307,7 +307,12 @@ final class Data
         return array_keys($s);
     }
 
-    /** @return list<string> chromosomes present for a species, in file order */
+    /**
+     * Chromosomes present for a species, in karyotype order (I, II, III, IV, V, ...),
+     * not in string order, which put chrIX between chrIV and chrV.
+     *
+     * @return list<string>
+     */
     public static function chromosomes(string $species): array
     {
         $c = [];
@@ -316,8 +321,196 @@ final class Data
                 $c[$row['chromosome']] = true;
             }
         }
+        $names = array_keys($c);
+        usort($names, static fn (string $a, string $b): int
+            => [self::chromosomeRank($a), $a] <=> [self::chromosomeRank($b), $b]);
 
-        return array_keys($c);
+        return $names;
+    }
+
+    /**
+     * The karyotype position of a sequence name: chrIV, IV, chr4 and 4 all give 4.
+     * A name that is not a chromosome number (MT, a contig) sorts after the
+     * numbered ones.
+     */
+    public static function chromosomeRank(string $name): int
+    {
+        $n = self::chromosomeNumber($name);
+
+        return $n ?? 1000;
+    }
+
+    /** The chromosome number named by chrIV, IV, iv, chr4 or 4; null if none. */
+    public static function chromosomeNumber(string $name): ?int
+    {
+        $t = strtoupper(trim($name));
+        if (str_starts_with($t, 'CHR')) {
+            $t = substr($t, 3);
+        } elseif (str_starts_with($t, 'CHROMOSOME')) {
+            $t = substr($t, 10);
+        }
+        $t = trim($t, " _-");
+        if ($t === '') {
+            return null;
+        }
+        if (ctype_digit($t)) {
+            $n = (int) $t;
+            return $n > 0 ? $n : null;
+        }
+        if (preg_match('/^[IVXL]+$/', $t) !== 1) {
+            return null;
+        }
+        $values = ['I' => 1, 'V' => 5, 'X' => 10, 'L' => 50];
+        $n = 0;
+        $len = strlen($t);
+        for ($i = 0; $i < $len; $i++) {
+            $v = $values[$t[$i]];
+            $next = $i + 1 < $len ? $values[$t[$i + 1]] : 0;
+            $n += $v < $next ? -$v : $v;
+        }
+        // Reject non-canonical numerals (IIII, VV) by writing the number back out.
+        return self::roman($n) === $t ? $n : null;
+    }
+
+    private static function roman(int $n): string
+    {
+        $out = '';
+        foreach (['L' => 50, 'XL' => 40, 'X' => 10, 'IX' => 9, 'V' => 5, 'IV' => 4, 'I' => 1] as $r => $v) {
+            while ($n >= $v) {
+                $out .= $r;
+                $n -= $v;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The stored sequence name(s) that a typed chromosome means, per species:
+     * "IV", "chr4", "chriv" and "chrIV" all resolve to chrIV for S. cerevisiae,
+     * and "1" or "chrI" to I for S. pombe. Exact stored names always match.
+     *
+     * @return array<string,string> species => stored chromosome name
+     */
+    public static function resolveChromosome(string $typed, ?string $species = null): array
+    {
+        $typed = trim($typed);
+        $number = self::chromosomeNumber($typed);
+        $out = [];
+        foreach (self::speciesList() as $sp) {
+            if ($species !== null && $species !== '' && $sp !== $species) {
+                continue;
+            }
+            foreach (self::chromosomes($sp) as $c) {
+                if (strcasecmp($c, $typed) === 0
+                    || ($number !== null && self::chromosomeNumber($c) === $number)) {
+                    $out[$sp] = $c;
+                    break;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Rows in genome order: species as listed, then karyotype, then start.
+     *
+     * @param list<array<string,string>> $rows
+     * @return list<array<string,string>>
+     */
+    public static function sortGenomic(array $rows): array
+    {
+        $speciesOrder = array_flip(self::speciesList());
+        usort($rows, static fn (array $a, array $b): int => [
+            $speciesOrder[$a['species']] ?? 99, self::chromosomeRank($a['chromosome']),
+            $a['chromosome'], (int) $a['start'], (int) $a['end'],
+        ] <=> [
+            $speciesOrder[$b['species']] ?? 99, self::chromosomeRank($b['chromosome']),
+            $b['chromosome'], (int) $b['start'], (int) $b['end'],
+        ]);
+
+        return $rows;
+    }
+
+    /**
+     * The registered genome-wide datasets for a species, in registry order.
+     *
+     * @return list<array<string,string>>
+     */
+    public static function datasetsFor(string $species, bool $countingOnly = false): array
+    {
+        $out = [];
+        foreach (self::release()['tiers']['datasets'] ?? [] as $d) {
+            if (($d['species'] ?? '') !== $species) {
+                continue;
+            }
+            if ($countingOnly && ($d['counts_towards_tier'] ?? '') !== 'yes') {
+                continue;
+            }
+            $out[] = $d;
+        }
+
+        return $out;
+    }
+
+    /** True when at least one registered dataset counts towards the tier for this species. */
+    public static function speciesIsScored(string $species): bool
+    {
+        return self::datasetsFor($species, true) !== [];
+    }
+
+    /** True when the element layer holds any record for this species. */
+    public static function speciesHasElements(string $species): bool
+    {
+        foreach (self::elements() as $e) {
+            if ($e['species'] === $species) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * How many Confirmed origins of a scored species would fail the test that
+     * Likely applies (at least two supporting datasets, one of them licensing).
+     * Computed from origins.tsv, so it moves with the data.
+     *
+     * @return array<string, array{fail:int, confirmed:int}>
+     */
+    public static function confirmedCalibration(): array
+    {
+        $out = [];
+        foreach (self::origins() as $o) {
+            if ($o['status'] !== 'Confirmed' || !self::speciesIsScored($o['species'])) {
+                continue;
+            }
+            $kinds = array_filter(explode(';', $o['support_kinds'] ?? ''));
+            $passes = (int) ($o['n_support'] ?? 0) >= 2 && in_array('licensing', $kinds, true);
+            $out[$o['species']] ??= ['fail' => 0, 'confirmed' => 0];
+            $out[$o['species']]['confirmed']++;
+            if (!$passes) {
+                $out[$o['species']]['fail']++;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Species by tier, for the tables on Home and Browse.
+     *
+     * @return array<string, array<string,int>>
+     */
+    public static function tierCountsBySpecies(): array
+    {
+        $out = [];
+        foreach (self::speciesList() as $sp) {
+            $out[$sp] = self::tierCounts($sp);
+        }
+
+        return $out;
     }
 
     /** Outbound link to the matching genome browser view. */
@@ -333,17 +526,97 @@ final class Data
         return $hash === '' ? $path : $path . '?v=' . $hash;
     }
 
-    public static function browserUrl(array $origin): string
+    /**
+     * Outbound genome-browser links for an origin, each with an honest label.
+     *
+     * UCSC is opened with the OriDB hub attached (hubUrl), using the genome name and
+     * URL parameter the hub itself declares (db= for a UCSC database, genome= for a
+     * GenArk assembly), so the tracks the page talks about are the tracks that load.
+     * Where the hub does not serve the record's assembly, or the hub description has
+     * not been built, the link says so in its label rather than promising the hub.
+     *
+     * @return list<array{label:string, url:string, hub:bool}>
+     */
+    public static function browserLinks(array $origin): array
     {
         $pos = $origin['chromosome'] . ':' . $origin['start'] . '-' . $origin['end'];
-        if (str_starts_with($origin['assembly'], 'sacCer')) {
+        $hub = self::hub();
+        $links = [];
+        foreach ($hub['genomes'] ?? [] as $g) {
+            if (($g['assembly'] ?? $g['genome'] ?? '') !== $origin['assembly']) {
+                continue;
+            }
+            $links[] = [
+                'label' => 'UCSC Genome Browser, with the OriDB data hub',
+                'url' => 'https://genome.ucsc.edu/cgi-bin/hgTracks?'
+                    . ($g['ucsc_param'] ?? 'db') . '=' . rawurlencode((string) $g['genome'])
+                    . '&hubUrl=' . rawurlencode((string) ($hub['hub']['url'] ?? ''))
+                    . '&position=' . rawurlencode($pos),
+                'hub' => true,
+            ];
+            break;
+        }
+        if ($links === [] && str_starts_with($origin['assembly'], 'sacCer')) {
             // The db follows the record's own assembly, so a link cannot point at a
             // build the coordinates do not belong to - which is what OriDB v2 did.
-            return 'https://genome.ucsc.edu/cgi-bin/hgTracks?db=' . rawurlencode($origin['assembly'])
-                . '&position=' . rawurlencode($pos);
+            $links[] = [
+                'label' => 'UCSC Genome Browser (without the OriDB hub)',
+                'url' => 'https://genome.ucsc.edu/cgi-bin/hgTracks?db=' . rawurlencode($origin['assembly'])
+                    . '&position=' . rawurlencode($pos),
+                'hub' => false,
+            ];
+        }
+        if (!str_starts_with($origin['assembly'], 'sacCer')) {
+            $links[] = [
+                'label' => 'Ensembl Fungi',
+                'url' => 'https://fungi.ensembl.org/Schizosaccharomyces_pombe/Location/View?r='
+                    . rawurlencode($pos),
+                'hub' => false,
+            ];
         }
 
-        return 'https://fungi.ensembl.org/Schizosaccharomyces_pombe/Location/View?r='
-            . rawurlencode($origin['chromosome'] . ':' . $origin['start'] . '-' . $origin['end']);
+        return $links;
+    }
+
+    /** The first outbound browser link; kept for callers that want one URL. */
+    public static function browserUrl(array $origin): string
+    {
+        return self::browserLinks($origin)[0]['url'] ?? '';
+    }
+
+    /**
+     * Every negative ARS assay recorded against an origin, with how much of the
+     * origin the tested fragment covers. "spans" means the fragment contains the
+     * whole origin interval; otherwise it covers part of it.
+     *
+     * @return list<array{record: array<string,string>, spans: bool, covered_pct: int}>
+     */
+    public static function negativeAssaysFor(array $origin): array
+    {
+        $s = (int) $origin['start'];
+        $e = (int) $origin['end'];
+        $width = max(1, $e - $s + 1);
+        $out = [];
+        foreach (self::evidenceFor($origin['accession']) as $r) {
+            if (!self::isNegativeAssay($r)) {
+                continue;
+            }
+            $fs = (int) $r['start'];
+            $fe = (int) $r['end'];
+            $overlap = max(0, min($e, $fe) - max($s, $fs) + 1);
+            $out[] = [
+                'record' => $r,
+                'spans' => $fs <= $s && $fe >= $e,
+                'covered_pct' => (int) floor(100 * $overlap / $width),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** A negative plasmid assay, as opposed to a positive assay or a 2D gel. */
+    public static function isNegativeAssay(array $evidenceRow): bool
+    {
+        return str_contains($evidenceRow['method'], 'negative');
     }
 }

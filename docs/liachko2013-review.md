@@ -1,5 +1,9 @@
 # Liachko et al. 2013 as a source of evidence for OriDB v3
 
+> **Status.** A review written against an earlier build. The records it added are in the
+> current release; where a count below differs from `public/data/release.json` or the site,
+> those are current.
+
 A review of one paper against the database, what it supports, and what was done about it.
 Written 21 November 2026 against commit `db489e8`. Every count below was computed from
 the paper's supplementary tables and the built data files; the supporting tables are in

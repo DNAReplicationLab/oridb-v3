@@ -1,8 +1,11 @@
 # Rebuilding the origin tiers
 
+> **Status.** Written against an earlier build of release `3.0.0-trial.1`. The method it
+> describes is current; where a count below differs from `public/data/release.json` or the
+> site, those are current.
+
 How every site in OriDB v3 is placed in a tier, which datasets decide it, where each
-threshold came from, and what changing one would cost. Produced by `bin/build_tiers.py`;
-the numbers below are read back from `public/data/release.json` after a build.
+threshold came from, and what changing one would cost. Produced by `bin/build_tiers.py`.
 
 The 2012 tiers were a judgement about the literature of the time. This rebuild replaces
 them with a rule evaluated against genome-wide datasets re-analysed on the current
@@ -15,24 +18,12 @@ accession, its identifiers and its evidence records.
 |---|---|
 | **Confirmed** | a positive plasmid (ARS) assay or a 2D gel at this site |
 | **Likely** | no such assay, but at least two modern datasets support the site and at least one of them measures **licensing** |
-| **Unsupported** | datasets cover this species and fewer than that support the site |
+| **Unsupported** | datasets cover this species and the Likely test is not met: fewer than two support the site, or those that do include no licensing dataset |
 | **Not assessed** | no dataset in the registry covers this species yet |
 
-Counts after the current build:
-
-| species | Confirmed | Likely | Unsupported | Not assessed |
-|---|---:|---:|---:|---:|
-| *S. cerevisiae* | 424 | 35 | 380 | — |
-| *S. pombe* | 48 | — | — | 693 |
-
-and how the 2012 tiers moved:
-
-| OriDB 2012 | → Confirmed | → Likely | → Unsupported |
-|---|---:|---:|---:|
-| Confirmed (410) | 410 | — | — |
-| Likely (216) | 9 | 23 | 184 |
-| Dubious (203) | 5 | 7 | 191 |
-| new in v3 (10) | — | 5 | 5 |
+The counts per tier are not copied here, because copies of them went stale twice: they are
+in `public/data/release.json` under `tiers.counts`, on the site's home page, and, with the
+table of how the 2012 tiers moved, on the site's Release notes page.
 
 Three of the promotions to Confirmed are v2 records that already overlapped a positive ARS
 assay or a 2D gel but were not Confirmed in v2 (`sc_ori` 79, 84 and 741). They are raised
@@ -323,18 +314,14 @@ accessions are minted.
 
 ## Reproducing
 
-```bash
-python3 bin/build_from_v2.py /path/to/nieduszy_oridb.sql
-python3 bin/lift_to_saccer3.py --sacCer1 DIR --sacCer3 DIR
-python3 bin/build_elements.py --sacCer3 reference/genomes/sacCer3
-python3 bin/build_tiers.py
-```
-
-Or, in one command that stops at the first failure:
+Every input is in the repository, and the driver takes no arguments; it runs each step in
+order and stops at the first failure:
 
 ```bash
-bin/build_all.sh /path/to/nieduszy_oridb.sql SACCER1_FASTA_DIR SACCER3_FASTA_DIR
+bin/build_all.sh
 ```
+
+The individual steps are listed in the README under *Rebuilding the data*.
 
 **Use the driver, and never discard its stderr.** The four steps each produce a
 complete-looking set of files from the wrong input, and the first release of this rebuild

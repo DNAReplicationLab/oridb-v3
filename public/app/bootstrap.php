@@ -19,6 +19,7 @@ define('ORIDB_APP_DIR', ORIDB_ROOT . '/app');
 define('ORIDB_DATA_DIR', ORIDB_ROOT . '/data');
 
 require_once __DIR__ . '/Data.php';
+require_once __DIR__ . '/explain.php';
 
 /** Escape for HTML output. Every value printed in a template goes through this. */
 function h(mixed $s): string
@@ -84,3 +85,128 @@ function tier_class(string $tier): string
     ][$tier] ?? 'unsupported';
 }
 
+
+/** The species a file of coordinates on this assembly belongs to, from release.json. */
+function species_of_assembly(string $assembly): ?string
+{
+    return Data::release()['assemblies'][$assembly]['species'] ?? null;
+}
+
+/** "Saccharomyces cerevisiae" to "s-cerevisiae", for file names. */
+function species_file_slug(string $species): string
+{
+    return strtolower((string) preg_replace('/[^A-Za-z0-9]+/', '-', species_abbrev($species)));
+}
+
+/**
+ * Check an export request and name the file it produces. One function for the
+ * live export and the static mirror, so the two cannot name a file differently.
+ * Every download is named oridb-<release>-<species>-<content>.<ext>, so the two
+ * species' files never overwrite each other in a downloads folder.
+ *
+ * @param array<string,mixed> $query the export.php query parameters
+ * @return array{ok:bool, error?:string, format?:string, species?:?string, names?:string, file?:string, filename?:string}
+ */
+function export_request(array $query): array
+{
+    $release = Data::release();
+    $stamp = (string) preg_replace('/[^A-Za-z0-9._-]/', '', (string) $release['release']);
+    foreach ($query as $k => $v) {
+        if (!is_string($v)) {
+            return ['ok' => false, 'error' => "Parameter '{$k}' must be a single value."];
+        }
+    }
+    $format = (string) ($query['format'] ?? 'tsv');
+    $species = isset($query['species']) && $query['species'] !== '' ? (string) $query['species'] : null;
+    if ($species !== null && !in_array($species, Data::speciesList(), true)) {
+        return ['ok' => false, 'error' => 'Unknown species. Use one of: ' . implode(', ', Data::speciesList()) . '.'];
+    }
+    $slug = $species !== null ? species_file_slug($species) : 'all-species';
+    $name = static fn (string $content, string $ext, ?string $sl = null): string
+        => 'oridb-' . $stamp . '-' . ($sl ?? $slug) . '-' . $content . '.' . $ext;
+
+    switch ($format) {
+        case 'bed':
+            // Coordinates on two assemblies cannot share one BED file.
+            if ($species === null) {
+                return ['ok' => false, 'error' => 'A BED file needs a species: add species=' . rawurlencode(Data::speciesList()[0]) . ' or another.'];
+            }
+            $names = (string) ($query['names'] ?? 'accession');
+            if (!in_array($names, ['accession', 'legacy', 'both'], true)) {
+                return ['ok' => false, 'error' => "names must be accession, legacy or both."];
+            }
+            $content = 'origins' . ($names === 'accession' ? '' : '-' . $names . '-names');
+
+            return ['ok' => true, 'format' => 'bed', 'species' => $species, 'names' => $names,
+                    'filename' => $name($content, 'bed')];
+        case 'elements':
+            if ($species === null || !Data::speciesHasElements($species)) {
+                return ['ok' => false, 'error' => 'Element files need a species that has element records: '
+                    . implode(', ', array_filter(Data::speciesList(), [Data::class, 'speciesHasElements'])) . '.'];
+            }
+
+            return ['ok' => true, 'format' => 'elements', 'species' => $species,
+                    'filename' => $name('elements', 'bed')];
+        case 'tsv':
+            return ['ok' => true, 'format' => 'tsv', 'species' => $species, 'filename' => $name('origins', 'tsv')];
+        case 'json':
+            return ['ok' => true, 'format' => 'json', 'species' => $species, 'filename' => $name('origins', 'json')];
+        case 'matrix':
+        case 'refuted':
+            // Served as stored. Both files hold one species in this release; the file
+            // name says which, read from the records rather than assumed.
+            $sp = $format === 'matrix' ? matrix_species() : refuted_species();
+            $content = $format === 'matrix' ? 'evidence-matrix' : 'ars-negative-fragments';
+
+            return ['ok' => true, 'format' => $format, 'species' => null,
+                    'filename' => $name($content, 'tsv', $sp !== null ? species_file_slug($sp) : 'all-species')];
+        case 'file':
+            $file = (string) ($query['name'] ?? '');
+            if (!isset($release['files'][$file])) {
+                return ['ok' => false, 'error' => 'name must be one of the release files: '
+                    . implode(', ', array_keys($release['files'])) . '.'];
+            }
+
+            return ['ok' => true, 'format' => 'file', 'file' => $file, 'filename' => 'oridb-' . $stamp . '-' . $file];
+        default:
+            return ['ok' => false, 'error' => 'Unknown format. Use bed, elements, tsv, json, matrix, refuted or file.'];
+    }
+}
+
+/** The single species of the evidence matrix, or null if it holds several. */
+function matrix_species(): ?string
+{
+    $seen = [];
+    foreach (Data::origins() as $o) {
+        if (Data::supportFor($o['accession']) !== []) {
+            $seen[$o['species']] = true;
+        }
+    }
+
+    return count($seen) === 1 ? (string) array_key_first($seen) : null;
+}
+
+/** The single species of the ARS-negative fragment file, or null if it holds several. */
+function refuted_species(): ?string
+{
+    $seen = [];
+    foreach (Data::refutedFragments() as $f) {
+        $seen[(string) species_of_assembly($f['assembly'])] = true;
+    }
+
+    return count($seen) === 1 ? ((string) array_key_first($seen) ?: null) : null;
+}
+
+/**
+ * A link to Browse, filtered by species and optionally tier. The static mirror has
+ * one set of pages per species and no filtered views, so there a tier link falls
+ * back to the species' first page rather than to a page that was never written.
+ */
+function browse_url(string $species, string $tier = ''): string
+{
+    if (defined('ORIDB_STATIC')) {
+        return u('browse.php', ['species' => $species, 'page' => 1]);
+    }
+
+    return u('browse.php', $tier === '' ? ['species' => $species] : ['species' => $species, 'tier' => $tier]);
+}

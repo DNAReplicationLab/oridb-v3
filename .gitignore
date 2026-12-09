@@ -16,7 +16,7 @@ build/
 # reference/genomes.tsv. 24 MB of third-party data that UCSC already archives.
 reference/genomes/
 
-# Never commit the v2 dump or the v2 web tree: they contain live credentials.
+# Never commit the v2 dump or the v2 web tree.
 *.sql
 *.tar
 *.tar.gz

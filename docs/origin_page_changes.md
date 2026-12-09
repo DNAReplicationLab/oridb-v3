@@ -1,5 +1,9 @@
 # Origin elements rebuilt, About split in two
 
+> **Design history.** A record of one round of changes to the origin page (November 2026),
+> kept for the reasoning. It does not describe the current page: the origin page, About
+> (now the Guide and Methods pages) and their wording have changed since.
+
 What changed, why the figure is drawn the way it is, and what is left open. Every number
 below was produced by running the code in this repository against
 `public/data/elements.tsv` (1,657 rows) and `public/data/release.json`.
@@ -163,8 +167,7 @@ okseq.initiation_sites.bed*.
 
 ### `public/data/datahub.json` is shipped built
 
-Generated from **the hub checkout at `/Users/nieduszc/Documents/oridb-data-hub` as it stood
-on 2026-11-20**, which is byte-identical to the `vbd591c83_oridb_hub_mcguffee2013` tarball
+Generated from **a local checkout of the hub as it stood on 2026-11-20**, which is byte-identical to the `vbd591c83_oridb_hub_mcguffee2013` tarball
 (`diff -rq` over the whole tree reports no differences) and, as it turns out, to the hub
 published at `https://dnareplicationlab.github.io/oridb-data-hub/`. Nobody needs to run PHP
 to get this file: apply the patch and commit it.

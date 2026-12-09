@@ -1,5 +1,9 @@
 # The OriDB B2 motif
 
+> **Status.** Written against an earlier build of release `3.0.0-trial.1`. The method it
+> describes is current; where a count below differs from `public/data/release.json` or the
+> site, those are current.
+
 How the B2-element motif shown on origin pages was derived, how each element is scored
 against it, which records are deliberately left out of it, and how it compares with the
 published figure it descends from.

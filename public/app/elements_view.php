@@ -22,8 +22,7 @@ function cite_pmid(string $pmid, string $fallback = ''): string
 {
     $study = $pmid !== '' ? Data::study($pmid) : null;
     if ($study !== null) {
-        $author = explode(',', $study['first_author'])[0];
-        $label = h($author) . ((int) $study['n_authors'] > 1 ? ' <em>et al.</em>' : '')
+        $label = h(study_surname($study)) . ((int) $study['n_authors'] > 1 ? ' <em>et al.</em>' : '')
                . ' ' . h($study['year']);
 
         return '<a href="https://pubmed.ncbi.nlm.nih.gov/' . h($study['pmid'])
@@ -164,7 +163,7 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
     <table class="aln">
       <tbody>
         <tr class="cons">
-          <td class="lbl">consensus</td>
+          <th scope="row" class="lbl">consensus</th>
           <?php for ($c = 1; $c <= $width; $c++):
               $key = $colClass[$c] ?? '';
               $cls = 'b' . ($key !== '' ? ' ' . $key : '')
@@ -175,7 +174,7 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
           <td class="sc">score</td>
         </tr>
         <tr class="reg">
-          <td class="lbl">region</td>
+          <th scope="row" class="lbl">region</th>
           <?php
           $c = 1;
           while ($c <= $width):
@@ -200,7 +199,7 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
             $confirmed = $e['element_type'] === 'confirmed';
             $window = (string) $e['motif_window']; ?>
           <tr class="<?= $confirmed ? 'conf' : 'pred' ?>">
-            <td class="lbl mono"><?= h($e['accession']) ?></td>
+            <th scope="row" class="lbl mono"><?= h($e['accession']) ?><span class="vh">: <?= h($e['element_type']) ?> element, window sequence <?= h($window) ?>, score <?= h($e['motif_score']) ?> bits</span></th>
             <?php for ($c = 1; $c <= $width; $c++):
                 $base = $window[$c - 1] ?? ' ';
                 $ok = str_contains(motif_code_bases($consensus[$c - 1]), $base);

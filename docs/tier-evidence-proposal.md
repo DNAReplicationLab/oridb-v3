@@ -1,5 +1,10 @@
 # Rebuilding the origin tiers from modern data
 
+> **Superseded.** This is the proposal the tier rebuild was argued from, kept as a record.
+> It does not describe the current release: what was built is in
+> [`tier-rebuild.md`](tier-rebuild.md). In particular its fourth tier, *refuted*, was not
+> adopted: a negative ARS assay is a flag, and the fourth tier is *Not assessed*.
+
 A proposal for discussion, not a decision. Written 2026-11-18.
 
 The Confirmed tier is a direct-evidence tier: every one of its 458 origins overlaps a

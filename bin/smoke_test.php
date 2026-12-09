@@ -18,18 +18,34 @@ $cases = [
     ['browse.php', ['page' => '3']],
     ['browse.php', ['species' => '<script>', 'chr' => '../../etc/passwd', 'page' => '-5']],
     ['origin.php', ['id' => 'ODB-SC-0001']],
+    ['origin.php', ['id' => 'ODB-SC-0011']],
+    ['origin.php', ['id' => 'ODB-SC-0831']],
+    ['origin.php', ['id' => 'ODB-SP-0001']],
     ['origin.php', ['id' => 'ODB-SP-0014']],
     ['origin.php', ['id' => '"><script>alert(1)</script>']],
     ['search.php', ['q' => 'ARS305']],
     ['search.php', ['q' => "' OR 1=1 --"]],
     ['search.php', ['region' => 'chrIV:100000-200000']],
     ['search.php', ['region' => 'nonsense((']],
+    ['search.php', ['region' => 'IV:462,000–463,000']],
+    ['search.php', ['region' => 'chr4:462500']],
+    ['search.php', ['region' => 'I:100000']],
+    ['search.php', ['q' => 'chrIV:462000-463000']],
+    ['search.php', ['q' => ['array']]],
+    ['guide.php', []],
+    ['methods.php', []],
+    ['release-notes.php', []],
+    ['development.php', []],
     ['studies.php', []],
     ['downloads.php', []],
     ['datahub.php', []],
     ['about.php', []],
     ['export.php', ['format' => 'bed', 'species' => 'Saccharomyces cerevisiae']],
     ['export.php', ['format' => 'tsv']],
+    ['export.php', ['format' => 'bed']],
+    ['export.php', ['format' => 'nonsense']],
+    ['export.php', ['format' => 'elements', 'species' => 'Saccharomyces cerevisiae']],
+    ['export.php', ['format' => 'file', 'name' => 'origins.tsv']],
     ['export.php', ['format' => 'json']],
     ['api/origins.php', ['chr' => 'chrI']],
     ['api/origin.php', ['id' => 'ODB-SC-0003']],
@@ -431,10 +447,11 @@ if ($relic === null) {
         )
     );
     $out = (string) shell_exec($cmd);
-    if (!str_contains($out, 'No individual assay record justifies this site')) {
+    if (!str_contains($out, 'No ARS (plasmid) assay or 2D gel is recorded for this origin')
+        || !str_contains($out, 'carried forward from')) {
         $failures++;
         echo "FAIL  {$relic} has no assay record and its page does not say why\n";
-    } elseif (preg_match('/experimental record.{0,40}recorded for this site/s', $out)) {
+    } elseif (preg_match('/<th scope="col">Assayed interval/', $out)) {
         $failures++;
         echo "FAIL  {$relic} shows an empty assay-record table\n";
     } elseif (!str_contains($out, 'Earlier evidence')) {
@@ -602,28 +619,75 @@ $cmd = sprintf(
     )
 );
 $bed = (string) shell_exec($cmd);
-$bedTiers = [];
-$widths = [];
+// The origin BED is BED9: integer start, end, score, thickStart and thickEnd, a strand,
+// and an r,g,b colour per tier. A text tier in column 7 (thickStart) made it invalid
+// BED, which bedToBigBed rejects; the tier now travels as the colour and the score.
+$bedColours = [];
+$bedBad = [];
+$bedRows = 0;
 foreach (explode("\n", trim($bed)) as $line) {
     if ($line === '' || $line[0] === '#' || str_starts_with($line, 'track')) {
         continue;
     }
-    $cols = explode("\t", $line);
-    $widths[count($cols)] = true;
-    $bedTiers[$cols[6] ?? ''] = true;
+    $bedRows++;
+    $c = explode("\t", $line);
+    $ok = count($c) === 9
+        && ctype_digit($c[1]) && ctype_digit($c[2]) && (int) $c[1] < (int) $c[2]
+        && ctype_digit($c[4]) && (int) $c[4] <= 1000 && in_array($c[5], ['+', '-', '.'], true)
+        && $c[6] === $c[1] && $c[7] === $c[2]
+        && preg_match('/^\d{1,3},\d{1,3},\d{1,3}$/', $c[8]) === 1;
+    if (!$ok) {
+        $bedBad[] = $line;
+    }
+    $bedColours[$c[8] ?? ''] = true;
 }
-$missingTiers = array_diff_key($expectedTiers, $bedTiers);
-if ($missingTiers !== [] || array_keys($widths) !== [7]) {
-    echo 'FAIL  the BED export does not carry a tier per row: columns '
-       . implode('/', array_keys($widths)) . ', missing '
-       . (implode(', ', array_keys($missingTiers)) ?: 'none') . "\n";
+$expectedRows = 0;
+foreach ($origins as $o) {
+    $expectedRows += $o['species'] === $species ? 1 : 0;
+}
+if ($bedBad !== [] || $bedRows !== $expectedRows || count($bedColours) !== count($expectedTiers)) {
+    echo 'FAIL  the origin BED export is not valid BED9 with one colour per tier: '
+       . count($bedBad) . ' bad row(s), ' . $bedRows . ' row(s), ' . count($bedColours) . " colour(s)\n";
     $failures++;
 } elseif (preg_match('/^#.*\bConfirmed origins\b/m', $bed) === 1) {
     echo "FAIL  the BED export header still claims Confirmed origins only\n";
     $failures++;
 } else {
-    printf("ok    the BED export names every tier it contains (%s)\n",
-           implode(', ', array_keys($bedTiers)));
+    printf("ok    the origin BED export is valid BED9, %d rows, one colour for each of %d tiers\n",
+           $bedRows, count($expectedTiers));
+}
+
+// Export requests are validated: a coordinate format needs a species, and an unknown
+// format, species or file is refused rather than answered with some other file.
+$exportStatus = static function (array $query) use ($root): string {
+    $cmd = sprintf('php -r %s 2>&1', escapeshellarg(
+        '$_GET = ' . var_export($query, true) . ';'
+        . 'require ' . var_export($root . '/public/export.php', true) . ';'));
+    return (string) shell_exec($cmd);
+};
+$refusals = [
+    ['format' => 'bed'],
+    ['format' => 'nonsense'],
+    ['format' => 'bed', 'species' => 'Homo sapiens'],
+    ['format' => 'file', 'name' => '../app/config.php.dist'],
+];
+$notRefused = [];
+foreach ($refusals as $q) {
+    if (!str_starts_with($exportStatus($q), 'Bad request')) {
+        $notRefused[] = http_build_query($q);
+    }
+}
+// http_response_code() is not observable from a CLI child once it exits, so the 400
+// itself is checked in the source: every refusal goes through the one branch.
+$exportSrc = (string) file_get_contents($root . '/public/export.php');
+if (!preg_match('/if \(!\$req\[\'ok\'\]\) \{\s*http_response_code\(400\);/', $exportSrc)) {
+    $notRefused[] = '(export.php no longer sends 400 on a refused request)';
+}
+if ($notRefused !== []) {
+    echo 'FAIL  export.php did not refuse: ' . implode('; ', $notRefused) . "\n";
+    $failures++;
+} else {
+    echo "ok    export.php refuses bad requests with 400\n";
 }
 
 // Every registered dataset must be citable. Without this, a dataset renders on
@@ -666,6 +730,129 @@ if ($dupes > 0) {
     $failures++;
 } else {
     echo "ok    studies.tsv has no duplicate PMIDs\n";
+}
+
+// ---------------------------------------------------------------------------
+// Origin-page sentences. Every fixed sentence on an origin page is a claim with a
+// precondition, and the 30 Nov 2026 review found five printed where the precondition
+// did not hold (S. pombe pages saying "nothing has looked here" under a Confirmed
+// badge, new sites "carried forward from v2", "lies inside" for a fragment that only
+// overlaps). Every origin page is rendered here and each sentence is checked against
+// the record it describes.
+require_once $root . '/public/app/bootstrap.php';
+$capPy = preg_match('/^SITE_IMPRECISION_CAP_BP\s*=\s*(\d+)/m',
+    (string) file_get_contents($root . '/bin/build_tiers.py'), $m) === 1 ? (int) $m[1] : -1;
+if ($capPy !== ORIDB_SITE_IMPRECISION_CAP_BP) {
+    echo "FAIL  the site-imprecision cap differs: build_tiers.py {$capPy}, explain.php "
+       . ORIDB_SITE_IMPRECISION_CAP_BP . "\n";
+    $failures++;
+}
+$limitBad = 0;
+foreach ($matrixRows as $mr) {
+    $d = dataset_by_id($mr['dataset_id']);
+    $o = Data::origin($mr['accession']);
+    if ($d === null || $o === null || $mr['distance_bp'] === '') {
+        continue;
+    }
+    $within = (int) $mr['distance_bp'] <= support_limit($d, $o);
+    if (($mr['supported'] === 'yes' || $mr['held_by'] !== '') !== $within) {
+        $limitBad++;
+    }
+}
+if ($limitBad > 0) {
+    echo "FAIL  {$limitBad} matrix row(s) disagree with the limit the pages print\n";
+    $failures++;
+} else {
+    echo "ok    every printed limit agrees with the matrix (supported or held = within the limit)\n";
+}
+
+$renderOrigin = static function (string $id) use ($root): string {
+    $_GET = ['id' => $id];
+    ob_start();
+    include $root . '/public/origin.php';
+    return (string) ob_get_clean();
+};
+$plain = static fn (string $html): string => trim((string) preg_replace('/\s+/u', ' ',
+    html_entity_decode(strip_tags((string) preg_replace('#<(script|style)\b.*?</\1>#s', '', $html)), ENT_QUOTES, 'UTF-8')));
+$violations = [];
+$checked = 0;
+foreach (Data::origins() as $o) {
+    $acc = $o['accession'];
+    $html = $renderOrigin($acc);
+    $t = $plain($html);
+    $checked++;
+    $ev = Data::evidenceFor($acc);
+    $sup = Data::supportFor($acc);
+    $neg = Data::negativeAssaysFor($o);
+    $pos = array_filter($ev, static fn (array $e): bool => !Data::isNegativeAssay($e));
+    $ars = array_filter($pos, static fn (array $e): bool => !str_contains($e['method'], '2D gel'));
+    $gel = count($pos) - count($ars);
+    $counted = array_filter($sup, static fn (array $r): bool => $r['counts_towards_tier'] === 'yes');
+    $k = count(array_filter($counted, static fn (array $r): bool => $r['supported'] === 'yes'));
+    $firingYes = array_filter($counted, static fn (array $r): bool => $r['measures'] === 'firing' && $r['supported'] === 'yes');
+    $orcYes = array_filter($sup, static fn (array $r): bool => $r['measures'] === 'orc-without-mcm' && $r['supported'] === 'yes');
+    $isNew = $o['legacy_id'] === '';
+    $scoredSp = Data::speciesIsScored($o['species']);
+    $rules = [
+        'says "New in OriDB v3" only for a site with no v2 record'
+            => str_contains($t, 'New in OriDB v3') === $isNew,
+        'says "carried forward from OriDB v2" only for a v2 site with no assay record'
+            => !str_contains($t, 'carried forward from OriDB v2') || (!$isNew && $ev === []),
+        'never says "nothing has looked here"' => !str_contains($t, 'nothing has looked here'),
+        'says "not yet been scored" only for an unscored species'
+            => !str_contains($t, 'not yet been scored') || !$scoredSp,
+        'says "Not assessed:" only on a Not assessed page'
+            => !str_contains($t, 'Not assessed:') || $o['status'] === 'Not assessed',
+        'tier sentence names the page tier'
+            => str_contains($t, $o['status'] === 'Confirmed' ? 'Confirmed by ' : $o['status'] . ':'),
+        'detection count in the tier sentence matches the matrix'
+            => !$scoredSp || ($k === 0 ? str_contains($t, 'not detected by any of the ' . count($counted))
+                || str_contains($t, 'Not detected by any of the ' . count($counted))
+                : str_contains($t, 'etected by ' . $k . ' of ' . count($counted))),
+        'counts positive ARS records correctly'
+            => count($ars) === 0 || str_contains($t, 'Confirmed by ' . count($ars) . ' positive ARS'),
+        'counts 2D gel records correctly'
+            => $gel === 0 || preg_match('/' . $gel . ' 2D gel record/', $t) === 1,
+        'says "containing the whole origin" only where a negative fragment spans it'
+            => !str_contains($t, 'containing the whole origin') || array_filter($neg, static fn ($n) => $n['spans']) !== [],
+        'says "covering part of the origin" only where a negative fragment covers part'
+            => !str_contains($t, 'covering part of the origin') || array_filter($neg, static fn ($n) => !$n['spans']) !== [],
+        'never says a fragment the site "lies inside"' => !str_contains($t, 'lies inside a fragment'),
+        'prints the ORC-without-MCM caution exactly where a footprint is within the limit'
+            => str_contains($t, 'ORC footprint without MCM') === ($orcYes !== []),
+        'never shows the ORC non-origin set as supporting' => !str_contains($t, 'ORC footprints annotated as non-origins'),
+        'says firing data "also detect" only on a Confirmed page the firing dataset detects'
+            => !str_contains($t, 'also detect this origin') || ($o['status'] === 'Confirmed' && $firingYes !== []),
+        'gives the ARS-assay caveat only on a Confirmed page resting on ARS assays alone'
+            => !str_contains($t, 'can act as an origin on a plasmid') || ($o['status'] === 'Confirmed' && $gel === 0 && $ars !== []),
+        'says no assay is recorded only where none is'
+            => !str_contains($t, 'No ARS (plasmid) assay or 2D gel is recorded') || $ev === [],
+        'says "none available" for activity only where both values are empty'
+            => !str_contains($t, 'none available for this origin')
+                || (($o['okseq_activity_oem'] ?? '') === '' && ($o['median_replication_time_composite_min'] ?? '') === ''),
+        'shows an element section only for a species with element records'
+            => str_contains($html, 'id="elements"') === Data::speciesHasElements($o['species']),
+        'every UCSC link that promises the hub carries hubUrl'
+            => preg_match_all('/<a href="([^"]*)">UCSC Genome Browser, with the OriDB data hub/', $html, $mm) === 0
+                || array_filter($mm[1], static fn (string $u): bool => !str_contains($u, 'hubUrl=')) === [],
+        'no "from N assay records" count stands in for the reason' => preg_match('/from \d+ assay record/', $t) !== 1,
+        'no "top N%" rank wording' => preg_match('/top \d+%/', $t) !== 1,
+        'no literal NULL' => preg_match('/\bNULL\b/', $t) !== 1,
+    ];
+    foreach ($rules as $rule => $holds) {
+        if (!$holds) {
+            $violations[$rule][] = $acc;
+        }
+    }
+}
+if ($violations !== []) {
+    foreach ($violations as $rule => $accs) {
+        echo 'FAIL  origin page ' . $rule . ': ' . count($accs) . ' page(s), e.g. '
+           . implode(', ', array_slice($accs, 0, 3)) . "\n";
+    }
+    $failures += count($violations);
+} else {
+    echo "ok    {$checked} origin page(s): every fixed sentence prints only where it is true\n";
 }
 
 printf("\n%d case(s) failed.\n", $failures);

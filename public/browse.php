@@ -11,11 +11,12 @@ $chromosome = isset($_GET['chr']) && in_array($_GET['chr'], $chromosomes, true) 
 
 $tiers   = array_keys(Data::tierCounts($species));
 $tier    = isset($_GET['tier']) && in_array($_GET['tier'], $tiers, true) ? (string) $_GET['tier'] : '';
-// The refuted flag is orthogonal to the tier: a site can be Confirmed and ARS-negative.
+// The ARS-negative flag (URL parameter "refuted", kept so old links work) is orthogonal to the tier: a site can be Confirmed and ARS-negative.
 $refuted = in_array($_GET['refuted'] ?? '', ['yes', 'no'], true) ? (string) $_GET['refuted'] : '';
 
-$rows    = Data::query(species: $species, chromosome: $chromosome ?: null,
-                       tier: $tier ?: null, arsNegative: $refuted ?: null);
+$rows    = Data::sortGenomic(Data::query(species: $species, chromosome: $chromosome ?: null,
+                       tier: $tier ?: null, arsNegative: $refuted ?: null));
+$counts  = Data::tierCounts($species);
 $perPage = 100;
 $page    = max(1, (int) ($_GET['page'] ?? 1));
 $pages   = max(1, (int) ceil(count($rows) / $perPage));
@@ -63,43 +64,54 @@ require ORIDB_APP_DIR . '/header.php';
     </select>
   </div>
   <div>
-    <label for="refuted">ARS assay</label>
+    <label for="refuted">ARS-negative flag</label>
     <select name="refuted" id="refuted">
-      <option value="">any result</option>
-      <option value="yes"<?= $refuted === 'yes' ? ' selected' : '' ?>>tested, did not replicate</option>
-      <option value="no"<?= $refuted === 'no' ? ' selected' : '' ?>>no negative result</option>
+      <option value="">either</option>
+      <option value="yes"<?= $refuted === 'yes' ? ' selected' : '' ?>>flagged ARS-negative</option>
+      <option value="no"<?= $refuted === 'no' ? ' selected' : '' ?>>not flagged</option>
     </select>
   </div>
   <button type="submit">Apply</button>
 </form>
 <?php endif; ?>
 
-<p class="small"><?= h((string) count($rows)) ?> sites match. Showing page <?= h((string) $page) ?> of <?= h((string) $pages) ?>.</p>
+<p class="legend">
+  <em><?= h(species_abbrev($species)) ?></em>:
+  <?php $i = 0; foreach ($counts as $t => $n): ?><?= $i++ > 0 ? ', ' : '' ?><a href="<?= h(browse_url($species, $t)) ?>"><?= h(bp($n)) ?> <?= h($t) ?></a><?php endforeach; ?>.
+  <a href="guide.php#tiers">What the tiers mean</a>; the
+  <span class="tag warn">ARS-negative</span> flag is <a href="guide.php#ars-negative">explained in the Guide</a>.
+  <em>Direct assay</em> lists the positive ARS assays and 2D gels recorded for an origin.
+</p>
+<p><?= h(n_of(count($rows), 'origin')) ?> match. Showing
+  <?php if ($rows !== []): ?><?= h(bp(($page - 1) * $perPage + 1)) ?>&ndash;<?= h(bp(min(count($rows), $page * $perPage))) ?>,<?php endif; ?>
+  page <?= h((string) $page) ?> of <?= h((string) $pages) ?>, in genome order.</p>
 
+<div class="tablewrap">
 <table>
   <thead>
-    <tr><th>Accession</th><th>Name</th><th>Tier</th><th>Systematic</th><th>Chromosome</th>
-        <th class="num">Start</th><th class="num">End</th><th class="num">Width</th><th>Evidence</th></tr>
+    <tr><th scope="col">Accession</th><th scope="col">Name</th><th scope="col">Tier</th><th scope="col">Systematic name</th><th scope="col">Chromosome</th>
+        <th scope="col" class="num">Start</th><th scope="col" class="num">End</th><th scope="col" class="num">Width (bp)</th><th scope="col">Direct assay</th></tr>
   </thead>
   <tbody>
   <?php foreach ($slice as $o): ?>
     <tr>
       <td class="mono"><a href="<?= h(u('origin.php', ['id' => $o['accession']])) ?>"><?= h($o['accession']) ?></a></td>
-      <td><?= $o['name'] !== '' ? h($o['name']) : '<span class="small">unnamed</span>' ?></td>
+      <td><?= $o['name'] !== '' ? h($o['name']) : empty_mark('n/a') ?></td>
       <td><span class="tag <?= h(tier_class($o['status'])) ?>"><?= h($o['status']) ?></span>
           <?php if (($o['ars_negative'] ?? 'no') === 'yes'): ?>
-            <span class="tag warn" title="cloned and did not support replication">ARS&#8209;negative</span>
+            <span class="tag warn">ARS-negative</span>
           <?php endif; ?></td>
       <td class="mono"><?= h($o['systematic']) ?></td>
       <td><?= h($o['chromosome']) ?></td>
       <td class="num"><?= h(bp($o['start'])) ?></td>
       <td class="num"><?= h(bp($o['end'])) ?></td>
       <td class="num"><?= h(bp((int) $o['end'] - (int) $o['start'] + 1)) ?></td>
-      <td class="small"><?= h(str_replace(';', ', ', $o['evidence'])) ?></td>
+      <td><?= $o['evidence'] !== '' ? h(str_replace(';', ', ', $o['evidence'])) : empty_mark('none') ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
 </table>
+</div>
 
 <div class="pager">
   <?php if ($page > 1): ?>

@@ -10,14 +10,11 @@ dependency-free PHP application that serves them. Trial site:
 | | |
 |---|---|
 | Release | `3.0.0-trial.1` |
-| Origins | 839 *S. cerevisiae* + 741 *S. pombe* = 1,580 |
-| Tiers | 472 Confirmed, 35 Likely, 380 Unsupported, 693 Not assessed |
-| Evidence records | 822 individual assays |
-| Origin elements | 1,667 — 1,354 A, 312 B2, 1 B3 |
-| Source publications | 56 |
+| Counts | read them from `public/data/release.json` or the [home page](https://v3.oridb.org/) |
 | Runtime | PHP 8.1+ — no database, no Composer; JavaScript only in the optional browser panel |
 
-Every count above is generated rather than asserted: the pages read them from
+This README deliberately quotes no record counts: they change with every rebuild, and
+copies of them here went stale twice. The pages read every count from
 `public/data/release.json`, and a page that hard-codes one fails the test suite.
 
 ## What v3 changes
@@ -28,28 +25,34 @@ Nothing was dropped and nothing was renumbered.
 **The tiers are recomputed, not carried across.** The 2012 tiers were a judgement about the
 literature of the time. v3 derives a tier at build time from `evidence_matrix.tsv` — one row
 per site per dataset, supporting or not — using genome-wide datasets re-analysed on the
-current assemblies. *Confirmed* still means direct experimental evidence at the site, an ARS
-assay or a 2D gel, and no quantity of genome-wide data substitutes for it. *Likely* means two
-or more registered datasets support the site and at least one of them measures licensing.
-*Dubious* is gone: a site that current data do not support is *Unsupported*, which is a
-statement about the evidence rather than about the site, and a species no registered dataset
-covers is *Not assessed*. A negative ARS assay is a flag, never a tier — it describes the
-fragment that was cloned, and a site can hold a positive and a negative result at once.
+current assemblies. *Confirmed* means an individual experiment is recorded at the site, a positive ARS
+assay or a 2D gel. *Likely* means two or more registered datasets detect the site and at
+least one of them measures MCM loading (licensing). *Unsupported* means the site does not
+meet that test: fewer than two datasets detect it, or those that do include no MCM dataset.
+That describes the evidence, not the site. *Not assessed* means no registered dataset covers
+the species. A negative ARS assay is a flag, never a tier — it describes the fragment that was
+cloned, and a site can hold a positive and a negative result at once. The single statement of
+these definitions, for readers, is the site's Guide page; the rule in full is on Methods.
 
-**Ten sites are new** (`ODB-SC-0830`–`ODB-SC-0839`): clusters of calls that two or more
-datasets support, one of them licensing, matching no site carried from v2.
+**A few sites are new**: clusters of calls that two or more datasets support, one of them
+licensing, matching no site carried from v2. They are listed in `release.json` under
+`tiers.novel_sites`. Accessions minted for sites that a later rule no longer creates are
+retired, never reused, and recorded in `reference/origin_accessions.tsv`.
 
 **Coordinates are the current assemblies.** *S. cerevisiae* records are lifted from sacCer1
 to sacCer3 and checked base for base; *S. pombe* is ASM294v2 already. Every lifted record
 keeps its original position and the outcome of that check.
 
 **There is an element layer.** A, B2 and B3 elements, each located in the assembly by its own
-stored sequence rather than by the coordinates v2 recorded, scored against a motif derived
-from the confirmed elements, and drawn on the origin page.
+stored sequence rather than by the coordinates v2 recorded, and drawn on the origin page. A
+elements are scored against a matrix built from the confirmed A elements, and B2 elements
+against one built from the B2 calls of Reuter et al. 2024; B3 elements have no matrix.
 
-**Two per-origin values** are published for each *S. cerevisiae* origin, a firing efficiency
-from Ok-seq and a median replication time from sync-seq, attached only where the origin and
-the call are each other's nearest and lie within that assay's measured positional error.
+**Two per-origin values** are published for *S. cerevisiae* origins, a firing efficiency
+from Ok-seq and a median replication time from sync-seq. An origin takes the value of the
+call that the tier rule assigned to it, and has no value when it was assigned none: one
+pairing decides both the tier and the value (`release.json`,
+`per_origin_values.assignment_rule`).
 
 **The data are browsable.** `oridb-data-hub` is a UCSC track hub of the genome-wide profiles
 behind the calls, with OriDB's own origins, elements and ARS-negative fragments rendered into
@@ -69,29 +72,30 @@ build/            generated; not committed
 
 ## Method notes
 
-How each derived layer was produced, and what it does and does not claim:
+How each derived layer was produced, and what it does and does not claim. The site's
+Methods page summarises them; where a count in a note differs from the release, the release
+is current.
 
-- [`docs/acs-motif.md`](docs/acs-motif.md) — the ACS matrix: training set, window, scoring.
-- [`docs/origin_activity_timing.md`](docs/origin_activity_timing.md) — per-origin Ok-seq
-  activity and median replication time: the mutual-nearest rule, its distance caps, and
-  why an empty value is not a zero.
 - [`docs/tier-rebuild.md`](docs/tier-rebuild.md) — how every site is placed in a tier:
   the dataset registry, where the Foss rank cut came from, why refutation is a flag, and
   what changing a decision later would cost.
-- [`docs/tier-evidence-proposal.md`](docs/tier-evidence-proposal.md) — the proposal the
-  rebuild was argued from, kept for its evidence axes and its measured per-study resolution.
-  **Superseded** by `tier-rebuild.md`: its fourth tier was *refuted*, where what shipped
-  carries refutation as a flag and makes the fourth tier *not assessed*.
-- [`docs/origin_page_changes.md`](docs/origin_page_changes.md) — the origin page layout.
-- [`docs/origin-page-viewer.md`](docs/origin-page-viewer.md) — the design note the embedded
-  JBrowse panel was built from, **now implemented**: what each route cost in bytes, and how
-  the page is sectioned so that adding it did not make the page unreadable.
+- [`docs/site-definition-and-support.md`](docs/site-definition-and-support.md) — when a
+  dataset supports a site: the tolerance and the one-call-one-site rule.
+- [`docs/origin_activity_timing.md`](docs/origin_activity_timing.md) — per-origin Ok-seq
+  activity and median replication time, and why an empty value is not a zero.
+- [`docs/acs-motif.md`](docs/acs-motif.md) and [`docs/b2-motif.md`](docs/b2-motif.md) —
+  the ACS and B2 matrices: training sets, windows, scoring.
 - [`docs/liachko2013-review.md`](docs/liachko2013-review.md) — Liachko et al. 2013 reviewed
   as a source of evidence: what was incorporated (manual ARS assays, assay strength) and
   what is still to come (ARS-seq, miniARS-seq cores, mutARS-seq).
 
-`public/app/Data.php` is the only file that knows where the data physically lives. When
-the MariaDB back end arrives, re-implement its methods against PDO; no page changes.
+Design history, kept for the record and not describing the current release:
+[`docs/tier-evidence-proposal.md`](docs/tier-evidence-proposal.md) (the superseded tier
+proposal), [`docs/origin_page_changes.md`](docs/origin_page_changes.md),
+[`docs/origin-page-viewer.md`](docs/origin-page-viewer.md),
+[`docs/page-structure.md`](docs/page-structure.md) and the dated reviews.
+
+The pages read the data through `public/app/Data.php`, the one accessor for the flat files.
 
 `app/` and `data/` sit *inside* the web root, each with a deny-all `.htaccess`. That is
 deliberate: shared hosts commonly jail PHP to the document root, where files above it do
@@ -136,8 +140,8 @@ repository:
 
 - the OriDB v2 records are [`reference/v2/`](reference/v2/), a frozen 4,049-row extract
   of the eleven v2 tables this pipeline reads, verified against its manifest on every
-  run. The 48 MB MySQL dump it came from is held offline — it carries live v2
-  credentials — and is needed only to recreate the extract, with `bin/extract_v2.py`.
+  run. The 48 MB MySQL dump it came from is held offline and is not part of this
+  repository; it is needed only to recreate the extract, with `bin/extract_v2.py`.
 - the sacCer1 and sacCer3 chromosome FASTA are fetched from UCSC into
   `reference/genomes/` on first use by `bin/fetch_genomes.py` and checked against
   `reference/genomes.tsv`, which holds the length and sequence md5 of every chromosome.
@@ -229,12 +233,10 @@ nothing, so the page can never be served a half-described hub.
 Coordinates are 1-based and fully closed. *S. cerevisiae* records are **sacCer3**, lifted
 from the sacCer1 coordinates OriDB v2 stored; *S. pombe* records are **ASM294v2** and need no
 lift. Every lifted record keeps its original position in `source_chromosome` /
-`source_start` / `source_end` and the result of a sequence check in `lift_status`: of the
-1,897 intervals lifted — 829 origins, 772 evidence records and 296 ARS-negative fragments —
-1,705 are sequence-identical in sacCer3, 84 have substitutions only, and 108 contain an indel
-that changes the interval length. None failed to map. Where the length changed it is the 2003
-assembly sequence that was revised rather than the mapping, and those records are worth a
-curator review; they are published as a known issue.
+`source_start` / `source_end` and the result of a sequence check in `lift_status`; the counts
+of each outcome are in `release.json` under `lift.record_counts`. Where an interval's length
+changed it is the 2003 assembly sequence that was revised rather than the mapping, and those
+records are worth a curator review; they are published as a known issue.
 
 Systematic names (`I-1`, `X-212`) are **not** recomputed. They are coordinate-derived labels
 from the v2 build that appear in the literature, so they stay fixed, and a name need not match
@@ -251,8 +253,8 @@ be a real correction converts to an issue from its own menu. Turning Discussions
 11 of [`docs/github-setup.md`](docs/github-setup.md), with the categories the footer assumes.
 
 The questions a curator still has to answer are published as *known issues* on the
-Development page, generated from `release.json`, so they can be checked rather than taken on
-trust.
+site's Release notes page, generated from `release.json`, so they can be checked rather than
+taken on trust.
 
 ## What is deliberately not here yet
 

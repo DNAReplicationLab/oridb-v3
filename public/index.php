@@ -2,67 +2,71 @@
 declare(strict_types=1);
 require_once __DIR__ . '/app/bootstrap.php';
 
-$release  = Data::release();
-$origins  = Data::origins();
-$bySpecies = [];
-foreach ($origins as $o) {
-    $bySpecies[$o['species']] = ($bySpecies[$o['species']] ?? 0) + 1;
-}
-
+$release = Data::release();
+$bySpecies = Data::tierCountsBySpecies();
+$definitions = tier_definitions();
 $title = 'Home';
 require ORIDB_APP_DIR . '/header.php';
 ?>
-<h1>DNA replication origin database</h1>
+<h1>OriDB: the DNA replication origin database</h1>
 <p class="lede">
-  OriDB collects the mapped and curated replication origins of budding and fission yeast.
-  Version 3.0 carries every origin the 2012 database held, with the experimental records that
-  justify it where v2 recorded them, and recomputes how well supported it is from modern
-  genome-wide data. It also adds
-  <?= h((string) $release['tiers']['novel_sites']['n']) ?> sites those datasets support that
-  the 2012 database never listed.
-</p>
-<p class="lede small">
-  <?= h((string) $release['carried_from_v2']['n_sites_without_an_assay_record']) ?> of the
-  <?= h((string) $release['carried_from_v2']['n_sites']) ?> sites carried from v2 have no assay
-  record of their own: v2 listed them from genome-wide studies without recording which study
-  called which origin. Their pages say so rather than showing an empty table.
-  <a href="about.php#v2-carry-forward">What those sites rest on</a>.
+  A replication origin is a place on a chromosome where DNA replication starts. OriDB catalogues
+  the replication origins of budding yeast and fission yeast, each with the experiments that
+  support it and an <a href="guide.php#tiers">evidence tier</a> that says how strong that support is.
+  New to origins? Start with the <a href="guide.php#primer">Guide</a>.
 </p>
 
-<ul class="stats">
-<?php foreach ($bySpecies as $species => $n): ?>
-  <li><span class="n"><?= h((string) $n) ?></span><span class="k"><em><?= h($species) ?></em></span></li>
-<?php endforeach; ?>
-<?php foreach (Data::tierCounts() as $tier => $n): ?>
-  <li><span class="n"><?= h((string) $n) ?></span><span class="k"><?= h(strtolower($tier)) ?></span></li>
-<?php endforeach; ?>
-  <li><span class="n"><?= h((string) $release['files']['evidence.tsv']['rows']) ?></span><span class="k">evidence records</span></li>
-  <li><span class="n"><?= h((string) $release['files']['elements.tsv']['rows']) ?></span><span class="k">origin elements</span></li>
-  <li><span class="n"><?= h((string) $release['files']['studies.tsv']['rows']) ?></span><span class="k">source publications</span></li>
-</ul>
+<?php if (!defined('ORIDB_STATIC')): ?>
+<form class="filters search-home" method="get" action="search.php" role="search">
+  <div>
+    <label for="home-q">Find an origin by name, accession or region</label>
+    <input type="text" name="q" id="home-q" placeholder="ARS1, ODB-SC-0144, chrIV:462000-463000" size="34">
+  </div>
+  <button type="submit">Search</button>
+</form>
+<?php endif; ?>
 
-<div class="note">
-  <strong>What the tiers mean.</strong>
-  <strong>Confirmed</strong>, an ARS assay or a 2D gel showed an origin at this site.
-  <strong>Likely</strong>, no such assay, but two or more modern datasets support it and at
-  least one of them measures origin licensing.
-  <strong>Unsupported</strong>, those datasets cover the species and do not support this site.
-  <strong>Not assessed</strong>, no modern dataset has yet been applied to that species.
-  A site that was cloned and failed to replicate carries a separate
-  <span class="tag warn">ARS&#8209;negative</span> flag rather than a tier of its own, because
-  that result describes the fragment tested and a site can hold both a positive and a negative
-  assay. <a href="about.php">How a site is placed in a tier</a>.
+<div class="tablewrap">
+<table class="species-tiers">
+  <caption>Origins in release <?= h($release['release']) ?>, by species and tier</caption>
+  <thead><tr><th scope="col">Species</th>
+    <?php foreach (array_keys($definitions) as $tier): ?>
+      <th scope="col" class="num"><span class="tag <?= h(tier_class($tier)) ?>"><?= h($tier) ?></span></th>
+    <?php endforeach; ?>
+    <th scope="col" class="num">All</th></tr></thead>
+  <tbody>
+  <?php foreach ($bySpecies as $sp => $counts): ?>
+    <tr><th scope="row"><a href="<?= h(browse_url($sp)) ?>"><em><?= h($sp) ?></em></a></th>
+      <?php foreach (array_keys($definitions) as $tier): $n = $counts[$tier] ?? 0; ?>
+        <td class="num"><?= $n > 0
+            ? '<a href="' . h(browse_url($sp, $tier)) . '">' . h(bp($n)) . '</a>'
+            : '0' ?></td>
+      <?php endforeach; ?>
+      <td class="num"><?= h(bp(array_sum($counts))) ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
 </div>
+
+<dl class="facts tiers">
+  <?php foreach ($definitions as $tier => $text): ?>
+    <dt><span class="tag <?= h(tier_class($tier)) ?>"><?= h($tier) ?></span></dt>
+    <dd><?= $text ?></dd>
+  <?php endforeach; ?>
+  <dt><span class="tag warn">ARS-negative</span></dt>
+  <dd>A flag, not a tier. <?= ars_negative_definition() ?></dd>
+</dl>
+<p><a href="guide.php#tiers">More on the tiers</a>, and the <a href="methods.php#tier-rule">rule in full</a>.</p>
 
 <h2>Start here</h2>
 <ul>
-  <li><a href="browse.php">Browse</a> the origin list by species and chromosome.</li>
-  <li><a href="search.php">Search</a> by name, accession or genomic interval.</li>
-  <li><a href="downloads.php">Download</a> the release as TSV, BED or JSON.</li>
-  <li><a href="datahub.php">Data hub</a> &mdash; the genome-wide profiles the origin calls were
-      made from, as a UCSC track hub.</li>
-  <li><a href="studies.php">Studies</a> &mdash; every publication the records trace to, and what
-      each one contributed.</li>
-  <li><a href="about.php">About</a> the rebuild, its scope and its known gaps.</li>
+  <li><a href="browse.php">Browse</a> origins by species, chromosome and tier.</li>
+  <li><a href="search.php">Search</a> by name, accession or genomic region.</li>
+  <li><a href="guide.php">Guide</a>: what an origin is, what the tiers mean, how to read a page.</li>
+  <li><a href="methods.php">Methods</a>: how every tier and value is derived.</li>
+  <li><a href="studies.php">Studies</a>: the
+      <?= h(bp((int) $release['files']['studies.tsv']['rows'])) ?> publications the records come from.</li>
+  <li><a href="datahub.php">Data hub</a>: genome-wide replication data as a UCSC track hub.</li>
+  <li><a href="downloads.php">Downloads</a>: the release as TSV, BED and JSON.</li>
 </ul>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

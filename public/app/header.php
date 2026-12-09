@@ -2,12 +2,28 @@
 declare(strict_types=1);
 $release = Data::release();
 $title = $title ?? 'OriDB';
+// The page being served, so the menu can mark it. basename() of the script, never
+// a value from the query string.
+$currentPage = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+if (defined('ORIDB_CURRENT_PAGE')) {
+    $currentPage = (string) constant('ORIDB_CURRENT_PAGE');
+}
+$menu = [
+    'browse.php' => 'Browse',
+    'search.php' => 'Search',
+    'guide.php' => 'Guide',
+    'methods.php' => 'Methods',
+    'studies.php' => 'Studies',
+    'datahub.php' => 'Data hub',
+    'downloads.php' => 'Downloads',
+];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title><?= h($title) ?> &middot; OriDB</title>
 <link rel="stylesheet" href="<?= h(Data::asset('assets/style.css')) ?>">
 </head>
@@ -16,14 +32,10 @@ $title = $title ?? 'OriDB';
 <header class="site">
   <div class="wrap">
     <a class="brand" href="index.php">OriDB<span class="ver">v3.0 trial</span></a>
-    <nav>
-      <a href="browse.php">Browse</a>
-      <a href="search.php">Search</a>
-      <a href="downloads.php">Downloads</a>
-      <a href="datahub.php">Data hub</a>
-      <a href="studies.php">Studies</a>
-      <a href="about.php">About</a>
-      <a href="development.php">Development</a>
+    <nav aria-label="Main menu">
+      <?php foreach ($menu as $href => $label): ?>
+        <a href="<?= h($href) ?>"<?= $href === $currentPage ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
+      <?php endforeach; ?>
     </nav>
   </div>
 </header>
@@ -37,9 +49,9 @@ foreach ($builds as $build => $meta) {
     $assembly_summary[] = '<em>' . h(species_abbrev($meta['species'])) . '</em> on ' . h($build);
 }
 ?>
-<div class="banner wrap">
-  Trial release <strong><?= h($release['release']) ?></strong> &mdash; every OriDB origin, with its tier recomputed.
-  Coordinates: <?= implode(', ', $assembly_summary) ?>.
-  See <a href="about.php">About</a> for scope and known issues.
+<div class="banner wrap" role="note">
+  Trial release <strong><?= h($release['release']) ?></strong>. Tiers, wording and URLs may
+  change. Coordinates: <?= implode(', ', $assembly_summary) ?>.
+  <a href="release-notes.php">Release notes and known issues</a>.
 </div>
 <main id="main" class="wrap">

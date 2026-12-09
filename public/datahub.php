@@ -34,9 +34,10 @@ $bytes = static function (int $n): string {
   <strong><?= h($meta['shortLabel']) ?></strong> &mdash; <?= h($meta['longLabel']) ?>.
   <?= h($plural((int) $counts['tracks'], 'track')) ?> from
   <?= h($plural((int) $counts['datasets'], 'dataset')) ?>, on
-  <?= h($plural((int) $counts['genomes'], 'assembly', 'assemblies')) ?>. These are the
-  genome-wide profiles behind the origin records: they are served as a UCSC track hub so
-  that a reader can look at the data a call was made from, rather than at the call alone.
+  <?= h($plural((int) $counts['genomes'], 'assembly', 'assemblies')) ?>: genome-wide
+  replication data served as a UCSC track hub, so that a reader can look at the profiles
+  around an origin rather than at a call alone. Not every dataset used for the tiers is in the
+  hub yet; the registered datasets are listed on <a href="methods.php#datasets">Methods</a>.
 </p>
 
 <h2>Load it in the UCSC browser</h2>
@@ -105,9 +106,9 @@ $bytes = static function (int $n): string {
     ?>
     <?php if ($d['n_samples'] > 0): ?>
     <tr><th>Samples</th>
-        <td><?= h((string) $d['n_samples']) ?> sequencing samples
-          (<?= h((string) $nRuns) ?> archive runs), reprocessed onto
-          <?= h($d['assembly']) ?> by this project's pipeline</td></tr>
+        <td><?= h($plural((int) $d['n_samples'], 'sequencing sample')) ?><?php if ($nRuns > 0): ?>
+          (<?= h($plural($nRuns, 'archive run')) ?>), reprocessed onto
+          <?= h($d['assembly']) ?> by this project's pipeline<?php endif; ?></td></tr>
     <?php elseif ($nRuns > 0): ?>
     <tr><th>Sequencing data</th>
         <td><?= h($plural($nRuns, 'archive run')) ?><?php if ($nUsed > 0): ?>

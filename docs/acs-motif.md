@@ -1,12 +1,16 @@
 # The OriDB ACS motif
 
+> **Status.** Written against an earlier build of release `3.0.0-trial.1`. The method it
+> describes is current; where a count below differs from `public/data/release.json` or the
+> site, those are current.
+
 How the ARS consensus sequence (ACS) motif shown on origin pages was derived, how each
 element is scored against it, and which records are flagged for curation.
 
 Throughout, **ACS** means the motif &mdash; the matrix and the score columns derived from
-it. An **A element** is the record in the database: a functionally validated element
-required for ARS activity, which is scored against the ACS but is not the same thing as a
-match to it. The element layer also holds **B2 elements**, which carry their own matrix.
+it. An **A element** is the record in the database: either an element defined by experiment
+(*confirmed*) or a computational prediction (*predicted*), scored against the ACS but not
+the same thing as a match to it. Most A-element records are predictions. The element layer also holds **B2 elements**, which carry their own matrix.
 
 Everything here is produced by `bin/build_elements.py`; the numbers below are read back
 from `public/data/release.json` and `public/data/elements.tsv` after a build.

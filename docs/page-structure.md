@@ -1,5 +1,8 @@
 # Page structure for the trial site
 
+> **Design history.** The page plan from the start of the trial (November 2026), kept as a
+> record. It does not describe the current site: the tiers, pages and menu have changed.
+
 One file per page, each doing one thing. The structure is chosen so that adding the Likely
 and Dubious tiers, and later the genome-wide datasets, extends it rather than replaces it.
 
@@ -70,6 +73,5 @@ page needs it — a genome browser will need JavaScript; a table of 458 rows doe
 
 `php bin/smoke_test.php` renders every page with normal and hostile parameters
 (`<script>`, `' OR 1=1 --`, `../../etc/passwd`, negative page numbers) and fails on any PHP
-diagnostic, empty response, or reflected unescaped HTML. v2's `search.php` interpolated
-`$_GET` straight into SQL and echoed the result unescaped; this test exists so that class of
-defect cannot reappear unnoticed.
+diagnostic, empty response, or reflected unescaped HTML, so that class of defect cannot
+appear unnoticed.

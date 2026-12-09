@@ -1,9 +1,7 @@
 # Deploying the trial to the existing UKhost4U account
 
-UKhost4U shared hosting is cPanel on LiteSpeed. The account already runs PHP 8.4 and
-MariaDB 11.4 — the v2 site is stuck on PHP 5.6 only because its code requires the removed
-`ext/mysql` extension, not because the server is old. This application needs neither the
-old PHP nor a database, so it can go live alongside the existing site without touching it.
+UKhost4U shared hosting is cPanel on LiteSpeed. This application needs PHP 8.1 or later and
+no database, so it can go live alongside the existing site without touching it.
 
 ## The shape to aim for
 
@@ -237,10 +235,9 @@ domain is actually served from.
 ### Blank page or HTTP 500 with no error anywhere
 
 UKhost4U runs PHP in a jail whose filesystem view begins at the document root. Files above
-it are not merely unreadable — they do not exist for PHP. Measured on this account:
-`open_basedir` is unset, PHP runs as the account user (`uid=1188`), and yet
-`scandir('/home/nieduszy/repositories/oridb-v3')` from a page returns exactly one entry,
-`public`. `file_exists()` on `../app/bootstrap.php` returns `false`.
+it are not merely unreadable — they do not exist for PHP. On this host `open_basedir` is
+unset, and yet `scandir()` on the repository directory from a page returns exactly one
+entry, `public`, and `file_exists()` on `../app/bootstrap.php` returns `false`.
 
 This is why `app/` and `data/` live *inside* `public/` with a deny-all `.htaccess` instead
 of one level above it. If you ever move them back out, every page returns a bodyless 500.
@@ -277,10 +274,9 @@ host chosen for range requests, and archive an identical copy in Zenodo for the 
 
 ## Risks specific to this account
 
-- **Do not reuse the v2 database user.** Treat the v2 database credentials as compromised
-  and rotate them, independently of anything v3 does; the v2 code configures its connection
-  in cleartext, so publishing any of that tree would disclose them. The trial needs no
-  database at all, which is one reason to start this way.
+- **Use a new database user.** When v3 gains a database, give it its own user and
+  credentials, and keep the v2 site's code and configuration out of this repository. The
+  trial needs no database at all, which is one reason to start this way.
 - **`.htaccess` inheritance.** A subdomain under `public_html` would inherit the parent's
   `.htaccess`; one outside it does not. Another reason to place the checkout in
   `~/repositories`.

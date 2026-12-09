@@ -51,6 +51,24 @@ foreach (Data::elements() as $el) {
 foreach (Data::release()['tiers']['datasets'] ?? [] as $d) {
     $note((string) ($d['study_pmid'] ?? ''), (string) ($d['species'] ?? ''));
 }
+// The fourth route: the OriDB v2 genome-wide mapping studies, linked to origins by
+// overlap (v2_sources.tsv). Counted per species, because one paper (Feng et al.
+// 2006) mapped origins in both yeasts.
+$v2Counts = [];
+$uncited = 0;
+foreach (Data::origins() as $o) {
+    foreach (Data::v2SourcesFor($o['accession']) as $v) {
+        if ($v['pmid'] !== '') {
+            $v2Counts[$v['pmid']][$o['species']][$o['accession']] = true;
+            $note((string) $v['pmid'], $o['species']);
+        }
+    }
+    foreach (Data::evidenceFor($o['accession']) as $e) {
+        if ($e['pmid'] === '') {
+            $uncited++;
+        }
+    }
+}
 
 $studies = Data::studies();
 usort($studies, static fn (array $a, array $b) => [$b['year'], $a['first_author']] <=> [$a['year'], $b['first_author']]);
@@ -76,19 +94,25 @@ require ORIDB_APP_DIR . '/header.php';
 ?>
 <h1>Source publications</h1>
 <p class="lede">
-  Every record in this release traces to one or more of these studies. A publication
-  contributes along up to three routes, and several take more than one.
+  The publications the records in this release come from. A publication contributes along up to
+  four routes, and several take more than one.
+  <?php if ($uncited > 0): ?><?= h(ucfirst(n_of($uncited, 'assay record'))) ?> carried from
+  OriDB v2 have no citation yet; they are listed in the
+  <a href="release-notes.php#known-issues">known issues</a>.<?php endif; ?>
 </p>
-<ul class="small">
-  <li><strong>Origins</strong> &mdash; sites at which this study reported an assay, positive or
-      negative. Every Confirmed origin has at least one such record.</li>
-  <li><strong>Elements</strong> &mdash; A, B2 or B3 element records this study defined or
-      predicted. One element reported by two studies is one record each.</li>
-  <li><strong>Datasets</strong> &mdash; genome-wide datasets from this study in the registry that
-      is tested against every site. These decide the Likely and Unsupported tiers and contribute
-      no individual assay record.</li>
+<ul>
+  <li><strong>Origins assayed</strong>: origins at which this study reported an ARS assay or 2D
+      gel, positive or negative.</li>
+  <li><strong>Elements</strong>: A, B2 or B3 element records this study defined or predicted. One
+      element reported by two studies is one record each.</li>
+  <li><strong>Datasets</strong>: registered genome-wide datasets from this study, scored against
+      every origin of the species (<a href="methods.php#datasets">Methods</a>).</li>
+  <li><strong>v2 mapping</strong>: origins OriDB v2 listed from this genome-wide mapping study,
+      linked by overlap (<a href="methods.php#v2-studies">Methods</a>). These do not count towards
+      the tier.</li>
 </ul>
-<nav class="sectionnav small" aria-label="Sections of this page">
+<p>A count of 0 means the study did not contribute by that route.</p>
+<nav class="sectionnav" aria-label="Sections of this page">
   <?php foreach ($speciesList as $sp): ?>
     <a href="#<?= h(species_slug($sp)) ?>"><em><?= h(species_abbrev($sp)) ?></em></a>
   <?php endforeach; ?>
@@ -103,17 +127,18 @@ require ORIDB_APP_DIR . '/header.php';
  * column of N/A: the element layer is cerevisiae-only, and a column that
  * cannot hold a value for this species says something untrue about the gap.
  */
-$table = static function (array $rows, bool $withElements) use ($counts, $elementCounts, $datasetCounts): void { ?>
+$table = static function (array $rows, bool $withElements, ?string $sp) use ($counts, $elementCounts, $datasetCounts, $v2Counts): void { ?>
+<div class="tablewrap">
 <table>
-  <thead><tr><th>Reference</th><th>Title</th><th>Journal</th><th class="num">Origins</th>
-             <?php if ($withElements): ?><th class="num">Elements</th><?php endif; ?>
-             <th class="num">Datasets</th></tr></thead>
+  <thead><tr><th scope="col">Reference</th><th scope="col">Title</th><th scope="col">Journal</th><th scope="col" class="num">Origins assayed</th>
+             <?php if ($withElements): ?><th scope="col" class="num">Elements</th><?php endif; ?>
+             <th scope="col" class="num">Datasets</th><th scope="col" class="num">v2 mapping</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $s): ?>
     <tr>
       <td>
         <a href="https://pubmed.ncbi.nlm.nih.gov/<?= h($s['pmid']) ?>/" rel="noopener">
-          <?= h(explode(',', $s['first_author'])[0]) ?><?= (int) $s['n_authors'] > 1 ? ' et al.' : '' ?>
+          <?= h(study_surname($s)) ?><?= (int) $s['n_authors'] > 1 ? ' <em>et al.</em>' : '' ?>
           <?= h($s['year']) ?></a>
         <?php if ($s['doi'] !== ''): ?>
           <br><a class="small mono" href="https://doi.org/<?= h($s['doi']) ?>" rel="noopener"><?= h($s['doi']) ?></a>
@@ -122,21 +147,23 @@ $table = static function (array $rows, bool $withElements) use ($counts, $elemen
       <td><?= h($s['title']) ?></td>
       <td class="small"><?= h($s['journal']) ?></td>
       <?php
-      // N/A, not a zero: this study took a different route in, and a zero would
-      // read as a study that looked and found nothing. It is not a dash either,
-      // which in a column of numbers reads as a minus sign.
+      // A true count: 0 means the study took a different route in. The meaning of
+      // each column is stated above the tables.
       $cells = [count($counts[$s['pmid']] ?? [])];
       if ($withElements) {
           $cells[] = $elementCounts[$s['pmid']] ?? 0;
       }
       $cells[] = $datasetCounts[$s['pmid']] ?? 0;
+      $v2 = $v2Counts[$s['pmid']] ?? [];
+      $cells[] = $sp !== null ? count($v2[$sp] ?? []) : array_sum(array_map('count', $v2));
       foreach ($cells as $n): ?>
-        <td class="num"><?= $n > 0 ? h(bp($n)) : '<span class="small">N/A</span>' ?></td>
+        <td class="num<?= $n > 0 ? '' : ' zero' ?>"><?= h(bp($n)) ?></td>
       <?php endforeach; ?>
     </tr>
   <?php endforeach; ?>
   </tbody>
 </table>
+</div>
 <?php };
 
 $elementSpecies = [];
@@ -147,7 +174,7 @@ foreach (Data::elements() as $el) {
 
 <?php foreach ($speciesList as $sp): $rows = $sections[$sp]; ?>
 <h2 id="<?= h(species_slug($sp)) ?>"><em><?= h($abbrev = species_abbrev($sp)) ?></em></h2>
-<p class="small">
+<p>
   <?= h(bp(count($rows))) ?> publication<?= count($rows) === 1 ? '' : 's' ?>.
   <?php if (!isset($elementSpecies[$sp])): ?>
     No element in this release belongs to <em><?= h($abbrev) ?></em>, so there is no Elements
@@ -157,7 +184,7 @@ foreach (Data::elements() as $el) {
 <?php if ($rows === []): ?>
   <p class="small">No publication in the release bears on this species yet.</p>
 <?php else: ?>
-  <?php $table($rows, isset($elementSpecies[$sp])); ?>
+  <?php $table($rows, isset($elementSpecies[$sp]), $sp); ?>
 <?php endif; ?>
 <?php endforeach; ?>
 
@@ -167,6 +194,6 @@ foreach (Data::elements() as $el) {
   These publications are cited by a record whose species could not be read from the origins,
   elements or datasets they contribute. That is a curation gap, not a property of the paper.
 </p>
-<?php $table($unplaced, true); ?>
+<?php $table($unplaced, true, null); ?>
 <?php endif; ?>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

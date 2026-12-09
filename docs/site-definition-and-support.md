@@ -1,5 +1,10 @@
 # What counts as one site, and when a dataset supports it
 
+> **Status.** A design note. Sections 1–6 describe the rule before 29 Nov 2026 and the
+> reasoning for changing it; section 7 records the rule that was implemented and is current.
+> Counts are from the builds named in each section; the current counts are in
+> `public/data/release.json` and on the site.
+
 A design note, written because four questions about the tier test turned out to have
 the same answer underneath: **the support test measures the wrong distance, and for a
 wide interval it measures almost nothing at all.**

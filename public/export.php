@@ -2,20 +2,28 @@
 declare(strict_types=1);
 require_once __DIR__ . '/app/bootstrap.php';
 
-$format  = (string) ($_GET['format'] ?? 'tsv');
-$species = isset($_GET['species']) ? (string) $_GET['species'] : null;
-$rows    = Data::query(species: $species);
-$release = Data::release();
-$stamp   = preg_replace('/[^A-Za-z0-9._-]/', '', $release['release']);
+// Every request is checked before anything is sent: an unknown format, species or
+// option is an error (HTTP 400), not a silent fallback to some other file.
+$req = export_request($_GET);
+if (!$req['ok']) {
+    http_response_code(400);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Bad request: ' . $req['error'] . "\n";
+    exit;
+}
+$format   = $req['format'];
+$species  = $req['species'] ?? null;
+$filename = $req['filename'];
+$release  = Data::release();
+$rows     = Data::sortGenomic(Data::query(species: $species));
 
 if ($format === 'bed') {
-    // BED column 4 holds one name and nothing else, so the caller chooses which
-    // one: the stable accession (default), the historical OriDB name, or both
-    // joined with a pipe. The accession<->name mapping is in the TSV export.
-    $names = (string) ($_GET['names'] ?? 'accession');
-    if (!in_array($names, ['accession', 'legacy', 'both'], true)) {
-        $names = 'accession';
-    }
+    // BED9: chrom, start, end, name, score, strand, thickStart, thickEnd, itemRgb.
+    // Column 4 holds one name, chosen by the caller: the stable accession (default),
+    // the historical OriDB name, or both joined with a pipe. The tier is carried by
+    // the colour (itemRgb) and the score, both legal BED; the tier as text, and
+    // every other field, is in the TSV export.
+    $names = $req['names'];
     $label = static function (array $o) use ($names): string {
         $legacy = $o['name'] !== '' ? $o['name']
             : ($o['systematic'] !== '' ? $o['systematic'] : $o['accession']);
@@ -25,73 +33,75 @@ if ($format === 'bed') {
             default  => $o['accession'],
         };
     };
-    $suffix = $names === 'accession' ? '' : '-' . $names . '-names';
+    // The colours of the tier chips on the site.
+    $style = [
+        'Confirmed'    => [1000, '26,127,75'],
+        'Likely'       => [700, '47,125,155'],
+        'Unsupported'  => [400, '100,107,117'],
+        'Not assessed' => [200, '160,166,173'],
+    ];
     header('Content-Type: text/plain; charset=utf-8');
-    header('Content-Disposition: attachment; filename="oridb-' . $stamp . $suffix . '.bed"');
-    $assembly = $rows !== [] ? $rows[0]['assembly'] : 'unknown';
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Access-Control-Allow-Origin: *');
+    $assembly = $rows !== [] ? $rows[0]['assembly'] : '';
+    $tiers = [];
+    foreach ($rows as $o) {
+        $tiers[$o['status']] = ($tiers[$o['status']] ?? 0) + 1;
+    }
     $naming = match ($names) {
         'legacy' => 'column 4 is the historical OriDB name (ARS-style, or the systematic name where none exists)',
         'both'   => 'column 4 is accession|historical name',
         default  => 'column 4 is the OriDB accession',
     };
-    // Shading by tier, so a browser track reads at a glance; the tier itself is
-    // column 7, because BED has no field for it and silently dropping it would
-    // leave a file whose rows cannot be told apart.
-    $shade = ['Confirmed' => 1000, 'Likely' => 700, 'Unsupported' => 400, 'Not assessed' => 200];
-    $tiers = [];
-    foreach ($rows as $o) {
-        $tiers[$o['status']] = ($tiers[$o['status']] ?? 0) + 1;
+    echo "# OriDB {$release['release']} - {$species} origins, all tiers - assembly {$assembly}\n";
+    echo "# BED9, 0-based start, end not included; {$naming}\n";
+    foreach ($style as $tier => [$score, $rgb]) {
+        if (isset($tiers[$tier])) {
+            echo "# {$tier}: {$tiers[$tier]} origins, score {$score}, colour {$rgb}\n";
+        }
     }
-    ksort($tiers);
-    $breakdown = [];
-    foreach ($tiers as $tier => $n) {
-        $breakdown[] = $n . ' ' . $tier;
-    }
-    echo "# OriDB {$release['release']} - all origin tiers - assembly {$assembly}\n";
-    echo '# ' . implode(', ', $breakdown) . "\n";
-    echo "# {$naming}; column 5 shades by tier and column 7 names it; both names and all\n";
-    echo "# legacy fields are in the TSV export\n";
+    echo "# the tier as text, both names and every other field are in the TSV export\n";
     echo 'track name="OriDB origins" description="OriDB ' . $release['release']
-       . ' - all tiers" visibility=2 useScore=1' . "\n";
+       . ' origins, coloured by tier" visibility=2 itemRgb="On"' . "\n";
     foreach ($rows as $o) {
-        // BED is 0-based half-open; stored coordinates are 1-based inclusive.
-        echo implode("\t", [
-            $o['chromosome'],
-            (int) $o['start'] - 1,
-            (int) $o['end'],
-            $label($o),
-            $shade[$o['status']] ?? 0,
-            '.',
-            $o['status'],
-        ]), "\n";
+        [$score, $rgb] = $style[$o['status']] ?? [0, '0,0,0'];
+        $start = (int) $o['start'] - 1;   // stored coordinates are 1-based inclusive
+        $end = (int) $o['end'];
+        echo implode("\t", [$o['chromosome'], $start, $end, $label($o), $score, '.', $start, $end, $rgb]), "\n";
     }
     exit;
 }
 
-// The evidence matrix and the refuted fragments are served as they are stored: both
-// are already flat tables and reshaping them would only lose the column names.
-if ($format === 'matrix' || $format === 'refuted') {
-    $file = $format === 'matrix' ? 'evidence_matrix' : 'refuted_fragments';
-    header('Content-Type: text/tab-separated-values; charset=utf-8');
-    header('Content-Disposition: attachment; filename="oridb-' . $file . '-' . $stamp . '.tsv"');
-    readfile(ORIDB_DATA_DIR . '/' . $file . '.tsv');
+// The evidence matrix, the ARS-negative fragments and the release files are served
+// as they are stored: they are already flat tables, and reshaping would lose the
+// column names and the checksum.
+if ($format === 'matrix' || $format === 'refuted' || $format === 'file') {
+    $file = match ($format) {
+        'matrix' => 'evidence_matrix.tsv',
+        'refuted' => 'refuted_fragments.tsv',
+        default => (string) $req['file'],
+    };
+    header(str_ends_with($file, '.json') ? 'Content-Type: application/json; charset=utf-8'
+        : 'Content-Type: text/tab-separated-values; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    readfile(ORIDB_DATA_DIR . '/' . $file);
     exit;
 }
 
 if ($format === 'elements') {
     header('Content-Type: text/plain; charset=utf-8');
-    header('Content-Disposition: attachment; filename="oridb-elements-' . $stamp . '.bed"');
-    // A bare accession in column 4 said nothing about what the feature is, and the
-    // score was a hard zero. The class is appended to the name, where a browser shows
-    // it as the feature label, and the score carries the evidence, so confirmed and
-    // predicted elements shade apart under useScore. Both are also named columns in
-    // elements.tsv, for anything that would rather parse than read.
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Access-Control-Allow-Origin: *');
+    // Column 4 is the accession with the class appended, so a browser labels the
+    // feature with what it is; the score carries the evidence, so confirmed and
+    // predicted elements shade apart under useScore.
     $elementShade = ['confirmed' => 1000, 'predicted' => 500];
-    // Not placed in this assembly; see anchor_status in elements.tsv.
     $placed = array_values(array_filter(
         Data::elements(),
-        static fn (array $e): bool => $e['start'] !== ''
+        static fn (array $e): bool => $e['start'] !== '' && $e['species'] === $species
     ));
+    usort($placed, static fn (array $a, array $b): int
+        => [Data::chromosomeRank($a['chromosome']), (int) $a['start']] <=> [Data::chromosomeRank($b['chromosome']), (int) $b['start']]);
     $byClass = [];
     foreach ($placed as $e) {
         $key = $e['element_class'] . ' ' . $e['element_type'];
@@ -102,14 +112,14 @@ if ($format === 'elements') {
     foreach ($byClass as $key => $n) {
         $breakdown[] = $n . ' ' . $key;
     }
-    echo "# OriDB {$release['release']} - origin elements (A, B2 and B3) - assembly "
+    echo "# OriDB {$release['release']} - {$species} origin elements (A, B2 and B3) - assembly "
         . Data::elementAssembly() . "\n";
     echo '# ' . implode(', ', $breakdown) . "\n";
-    echo "# column 4 is the element accession with its class appended; column 5 is 1000 for a\n";
-    echo "# confirmed element and 500 for a predicted one. Class, evidence, the origin it lies\n";
-    echo "# in and the motif score are named columns in elements.tsv.\n";
+    echo "# BED6, 0-based start, end not included. Column 4 is the element accession with its class\n";
+    echo "# appended; column 5 is 1000 for a confirmed element and 500 for a predicted one. Records\n";
+    echo "# with no position in this assembly are omitted; all fields are in elements.tsv.\n";
     echo 'track name="OriDB origin elements" description="OriDB ' . $release['release']
-       . ' - origin elements" visibility=2 useScore=1' . "\n";
+       . ' origin elements" visibility=2 useScore=1' . "\n";
     foreach ($placed as $e) {
         echo implode("\t", [$e['chromosome'], (int) $e['start'] - 1, (int) $e['end'],
                             $e['accession'] . '_' . $e['element_class'],
@@ -121,6 +131,7 @@ if ($format === 'elements') {
 
 if ($format === 'json') {
     header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
     $out = ['release' => $release['release'], 'origins' => []];
     foreach ($rows as $o) {
         $o['evidence_records'] = Data::evidenceFor($o['accession']);
@@ -131,8 +142,9 @@ if ($format === 'json') {
     exit;
 }
 
+// tsv
 header('Content-Type: text/tab-separated-values; charset=utf-8');
-header('Content-Disposition: attachment; filename="oridb-' . $stamp . '.tsv"');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
 if ($rows !== []) {
     echo implode("\t", array_keys($rows[0])), "\n";
     foreach ($rows as $o) {

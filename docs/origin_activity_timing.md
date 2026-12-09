@@ -1,41 +1,21 @@
 # Per-origin activity and replication time
 
+> **Status.** Describes the assignment rule of release `3.0.0-trial.1` (rule unified with
+> the tier on 29 Nov 2026). Counts under *History* were measured on earlier builds and are
+> kept for the argument, not as current figures; the current counts are in
+> `public/data/release.json` under `per_origin_values` and on the site's Methods page.
+
 Two values are attached to each *S. cerevisiae* origin in `public/data/origins.tsv` by
 `bin/build_tiers.py`, from call sets committed under `docs/`:
 
 | column | what it is | units |
 |---|---|---|
-| `okseq_activity_oem` | **Ok-seq activity** — the efficiency (OEM) of the Okazaki-fragment initiation zone assigned to the origin: the fraction of cells in which the origin fires | 0 to 1 |
+| `okseq_activity_oem` | **Ok-seq activity** — the origin efficiency metric (OEM) of the Okazaki-fragment initiation zone assigned to the origin: the change in Okazaki-fragment strand bias across the zone, which McGuffee *et al.* use as an estimate of how often the origin fires. Raw, without the paper's correction | 0 to 1 |
 | `okseq_call` | the initiation zone the value came from | — |
 | `okseq_distance_bp` | origin midpoint to that zone's derivative peak | bp |
 | `median_replication_time_composite_min` | **median replication time, composite** — the Trep of the timing peak assigned to the origin | minutes after release from alpha-factor arrest |
 | `replication_time_call` | the timing peak the value came from | — |
 | `replication_time_distance_bp` | origin midpoint to the midpoint of that peak | bp |
-
-> **Correction, 29 Nov 2026 — the assignment rule changed.**
-> Everything below about *mutual-nearest* and the per-assay *cap* describes the rule that
-> shipped until this date, and the measurements that justified it still stand on their own
-> terms. They no longer describe what the build does.
->
-> A value now comes from the **same pairing that decides the tier**: the call
-> `bin/build_tiers.py` assigned the site, within `window + min(site half-width, 500 bp)`
-> of its midpoint, one call to one site. There is no separate cap and no separate mutual
-> test.
->
-> Two rules were withdrawn because they produced two answers on one page. ODB-SC-0831 was
-> shown as supported by a timing call that the value table gave to ODB-SC-0123;
-> ODB-SC-0074 read "not resolved" for a call the table above it said ODB-SC-0073 held; and
-> the two loaders disagreed by 1 bp on every distance, because one converted the BED
-> anchor to the 1-based convention the release uses and the other did not — which is why
-> ODB-SC-0505 reported 320 bp and 319 bp for the same call.
->
-> Where both rules assigned a call they always assigned the **same** call — 495 of 495
-> pairings — so unifying changed almost nothing: six origins gained an Ok-seq value that
-> the flat 1,160 bp cap had excluded, four of them by under 300 bp, and none lost one.
-> Timing was unaffected at 210. The stricter rule had been justified on the ground that
-> attributing a number to a site claims more than saying a dataset supports it; that is
-> true, but the page publishes the call and the distance beside every value, so a reader
-> can judge a soft attribution without the value being withheld.
 
 The distance columns are published with the values so a user can see how well supported
 each one is.
@@ -69,23 +49,34 @@ field, never `0`, and the distinction is stated in `release.json` under
 
 ## The assignment rule
 
-An origin takes the value of the nearest call **only** when both tests pass.
+A value comes from the **same pairing that decides the tier**. `bin/build_tiers.py`
+assigns each call of a registered dataset to the nearest site within
+`window + min(site half-width, 500 bp)` of the site's midpoint, one call to one site; the
+window is the dataset's measured positional error (1,160 bp for Ok-seq, 5,520 bp for
+timing; `reference/datasets.tsv`). A site that was assigned a call takes that call's value;
+a site that was assigned none has no value. A call within range of a site but nearer to
+another is recorded as held by that other site, and the page of the site that lost it names
+the holder.
 
-1. **Mutually nearest.** The call must be the origin's nearest call *and* that origin must
-   be the call's nearest origin. This is the test that stops a value being attributed from
-   a call that in fact belongs to a neighbouring origin, and it also guarantees that no
-   call ever supplies two origins.
-2. **Within a distance cap** set per assay from its measured positional error: **1,160 bp**
-   for Ok-seq and **5,520 bp** for timing, each the 75th percentile of the displacement
-   between a confirmed origin and that study's nearest call.
+Distance is measured from the origin midpoint to the call's **anchor point**, the same
+point against which that dataset's positional error was measured in
+`docs/study_resolution.csv`: the derivative peak (BED `thickStart`) for an Ok-seq zone, and
+the midpoint of the 1-minute band for a timing peak.
 
-Distance is measured from the origin midpoint to the call's **anchor point**, and the
-anchor is the same point against which that dataset's positional error was measured in
-`docs/study_resolution.csv`: the derivative peak (BED `thickStart`) for an Ok-seq zone,
-and the midpoint of the 1-minute band for a timing peak. Reproducing the published error
-figures from these anchors is what fixes the convention — 348 / 1,160 bp and
-963 / 5,520 bp come back exactly — so the cap and the distance it is applied to are the
-same measurement.
+## History: the mutual-nearest rule, withdrawn 29 Nov 2026
+
+Until 29 Nov 2026 the value layer applied its own test: the call had to be the origin's
+nearest call **and** the origin the call's nearest origin, within a flat per-assay cap
+(1,160 bp for Ok-seq, 5,520 bp for timing). It was withdrawn because two rules gave two
+answers on one page: a site could be shown as supported by a call that the value table gave
+to a neighbour, and the two loaders differed by 1 bp on every distance. Where both rules
+assigned a call they always assigned the same one (495 of 495 pairings), so unifying them
+changed almost nothing: six origins gained an Ok-seq value that the flat cap had excluded,
+and none lost one.
+
+The analysis below justified the old caps. It was measured on an earlier build (410
+*S. cerevisiae* origins) and is kept because the argument about where positional error ends
+still holds; its counts are not current.
 
 ### Why the p75, and not a round number
 
@@ -108,7 +99,7 @@ cannot reach past a neighbour except in the closest-packed few per cent of the g
 (25 origins have a neighbour within 2 x the Ok-seq cap, 138 within 2 x the timing cap) —
 and those are exactly the cases the mutual-nearest test resolves.
 
-## What the rule yields
+### What the old rule yielded
 
 Of the 410 *S. cerevisiae* origins (the 48 *S. pombe* origins have no cerevisiae
 data and are left empty):
@@ -123,7 +114,7 @@ data and are left empty):
 
 187 origins get both values, 73 activity only, 15 timing only, and 135 neither.
 
-### Sensitivity to the cap
+#### Sensitivity to the cap
 
 `mutual + cap` is the shipped rule; `cap only` drops the mutual test. The last column is
 the number of origins that would be given a call that is nearer to a *different* origin —
@@ -151,7 +142,7 @@ so the cap is not doing the work of a tuning parameter. And the cost of dropping
 mutual test rises steeply with the cap: at 20 kb, 65 Ok-seq zones and 84 timing peaks
 would each be claimed by two origins.
 
-## The distributions
+### The distributions (earlier build)
 
 Assigned distances are well inside their caps: Ok-seq median 249 bp
 (quartiles 114–427, max 1159), timing median
@@ -167,7 +158,7 @@ Assigned distances are well inside their caps: Ok-seq median 249 bp
 *Both values, for the origins that have them, split by whether the origin also carries the
 other value. Blue, origins with both; orange, origins with only the value on that axis.*
 
-### Origins without a value are not inactive-but-measured; they are undetected
+#### Origins without a value are not inactive-but-measured; they are undetected
 
 The two assays miss different origins, and the misses are informative rather than random.
 
@@ -189,12 +180,11 @@ the bottom of the activity range.
 ## Rank
 
 Each value is published with a rank, because the figure alone does not tell a reader
-whether it is high or low: an OEM of 0.31 is a middling origin and a Trep of 31 minutes is
-an early one.
+whether it is high or low.
 
-* The population is the origins **of the same species that carry that measurement** — 283
-  for efficiency and 210 for replication time, against 839 cerevisiae origins in the
-  release. Ranking against the release instead would turn an origin the assay never
+* The population is the origins **of the same species that carry that measurement**; its
+  size is in `release.json` under `per_origin_values.ranks.population_sizes`, and it is far
+  smaller than the number of origins in the release. Ranking against the release instead would turn an origin the assay never
   resolved into a poor one, which is the error this document exists to prevent.
 * Rank 1 is the **highest** efficiency and the **earliest** replication time. Ties share
   the better rank, so two origins at rank 4 are followed by rank 6.
@@ -207,7 +197,7 @@ origin without a value has empty rank columns; it is not ranked last.
 
 ## Reproducing
 
-The values are produced by step 3 of the pipeline, not by hand:
+The values are produced by step 4 of the pipeline (`bin/build_all.sh` runs every step), not by hand:
 
 ```bash
 python3 bin/build_tiers.py
@@ -222,6 +212,6 @@ python3 bin/build_origin_ranks.py --check  # report stale ranks, write nothing
 php bin/refresh_release_checksums.php      # the md5 in release.json
 ```
 
-The rule, the caps, the datasets and the counts above are written into
+The rule, the datasets and the current counts are written into
 `public/data/release.json` under `per_origin_values`, and the md5 of the regenerated
 `origins.tsv` is updated in `files`.

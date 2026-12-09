@@ -1,5 +1,8 @@
 # A genome-browser panel on the origin page, and how the page should be laid out
 
+> **Design history.** The note the genome-view panel was built from; the panel is now
+> implemented. Counts and page layout below are from November 2026 and are not current.
+
 Research note, 21 Nov 2026. Two questions: what it would take to put a small JBrowse view
 inside `origin.php`, and how the page should be organised so that 1,580 origin records
 stay readable. Nothing here is implemented yet; every number below was measured, and the
