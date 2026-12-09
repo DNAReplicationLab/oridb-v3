@@ -1,5 +1,5 @@
 {
-    "generated": "2026-11-28T13:55:49+00:00",
+    "generated": "2026-12-09T18:50:25+00:00",
     "hub": {
         "base_url": "https://dnareplicationlab.github.io/oridb-data-hub/",
         "url": "https://dnareplicationlab.github.io/oridb-data-hub/hub.txt"
@@ -1179,6 +1179,112 @@
                     "type": "BigBedAdapter",
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/syncseq.trep.peaks.bb"
+                    }
+                }
+            },
+            {
+                "type": "QuantitativeTrack",
+                "trackId": "sacCer3-rfd_okseqhmm_rfd",
+                "name": "RFD",
+                "description": "RFD (C-W)/(C+W), 50 bp bins; +1 is every fork moving rightward, the same sign as McGuffee 2013 (no flip applied)",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
+                ],
+                "adapter": {
+                    "type": "BigWigAdapter",
+                    "bigWigLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.rfd.bw"
+                    }
+                },
+                "displays": [
+                    {
+                        "type": "LinearWiggleDisplay",
+                        "displayId": "sacCer3-rfd_okseqhmm_rfd-display",
+                        "autoscale": "local",
+                        "minScore": -1
+                    }
+                ]
+            },
+            {
+                "type": "QuantitativeTrack",
+                "trackId": "sacCer3-oem_okseqhmm_oem_10kb",
+                "name": "OEM 10 kb",
+                "description": "Origin efficiency metric, 10 kb window, as published; the window the hub's McGuffee 2013 OEM uses",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
+                ],
+                "adapter": {
+                    "type": "BigWigAdapter",
+                    "bigWigLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.oem_10kb.bw"
+                    }
+                },
+                "displays": [
+                    {
+                        "type": "LinearWiggleDisplay",
+                        "displayId": "sacCer3-oem_okseqhmm_oem_10kb-display",
+                        "autoscale": "local",
+                        "minScore": -0.5
+                    }
+                ]
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-liu2023_iz",
+                "name": "IZ HMM (Liu 2023)",
+                "description": "OKseqHMM initiation zones (Liu et al. 2023): HMM 'Up' segments of the Hennion 2020 RFD (strain MCM869). A segment marks where RFD rises, not an origin position; display only, not used by OriDB v3",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.iz.bb"
+                    }
+                }
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-liu2023_tz",
+                "name": "TZ HMM (Liu 2023)",
+                "description": "OKseqHMM termination zones (Liu et al. 2023): HMM 'Down' segments of the Hennion 2020 RFD (strain MCM869, EdU, asynchronous); display only, not used by OriDB v3",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.tz.bb"
+                    }
+                }
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-liu2023_flat",
+                "name": "Flat (Liu 2023)",
+                "description": "OKseqHMM flat zones (Liu et al. 2023): HMM segments of constant RFD in the Hennion 2020 Ok-seq, high and low told apart by hmm_state; display only, not used by OriDB v3",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bb"
                     }
                 }
             },
