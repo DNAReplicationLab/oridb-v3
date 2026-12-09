@@ -1,5 +1,5 @@
 {
-    "generated": "2026-12-09T18:50:25+00:00",
+    "generated": "2026-12-09T19:37:51+00:00",
     "hub": {
         "base_url": "https://dnareplicationlab.github.io/oridb-data-hub/",
         "url": "https://dnareplicationlab.github.io/oridb-data-hub/hub.txt"
@@ -103,7 +103,7 @@
             {
                 "type": "FeatureTrack",
                 "trackId": "sacCer3-ov_origins",
-                "name": "Origins (OriDB v3)",
+                "name": "Origins (OriDB)",
                 "description": "OriDB v3 origin records, coloured by evidence tier: green confirmed, blue likely, grey unsupported or not assessed",
                 "assemblyNames": [
                     "sacCer3"
@@ -123,16 +123,16 @@
                         "displayId": "sacCer3-ov_origins-display",
                         "renderer": {
                             "type": "SvgFeatureRenderer",
-                            "color1": "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b':get(feature,'tier')=='Likely'?'#2f7d9b':get(feature,'tier')=='Unsupported'?'#8a8f98':'#c7ccd3'"
+                            "color1": "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b':get(feature,'tier')=='Likely'?'#2f7d9b':get(feature,'tier')=='Unsupported'?'#646b75':'#a0a6ad'"
                         }
                     }
                 ]
             },
             {
                 "type": "FeatureTrack",
-                "trackId": "sacCer3-oridb_v3_elements",
-                "name": "Elements (OriDB v3)",
-                "description": "OriDB v3 origin elements: A elements in blue and all B elements (B2, B3) in brown, the colours the origin pages use; the class is in the elementClass field and the score is the motif score as a percentage of the matrix maximum",
+                "trackId": "sacCer3-ov_elements",
+                "name": "Elements (OriDB)",
+                "description": "OriDB v3 origin elements: A in blue, B2 and B3 in brown; dark confirmed, pale predicted",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -144,12 +144,26 @@
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/elements.bb"
                     }
-                }
+                },
+                "displays": [
+                    {
+                        "type": "LinearBasicDisplay",
+                        "displayId": "sacCer3-ov_elements-display",
+                        "height": 120,
+                        "renderer": {
+                            "type": "SvgFeatureRenderer",
+                            "color1": "jexl:get(feature,'elementClass')=='A'?(get(feature,'evidence')=='confirmed'?'#15467f':'#b7d0e8'):(get(feature,'evidence')=='confirmed'?'#8a4a12':'#f0cea4')",
+                            "outline": "jexl:get(feature,'elementClass')=='A'?'#15467f':'#8a4a12'",
+                            "displayMode": "compact",
+                            "showLabels": false
+                        }
+                    }
+                ]
             },
             {
                 "type": "FeatureTrack",
                 "trackId": "sacCer3-oridb_v3_refuted",
-                "name": "ARS-negative (OriDB v3)",
+                "name": "ARS-neg (OriDB)",
                 "description": "Fragments that were cloned and did not support autonomous replication; a flag on the sites inside them, never a tier",
                 "assemblyNames": [
                     "sacCer3"
@@ -1329,7 +1343,7 @@
             {
                 "type": "FeatureTrack",
                 "trackId": "ASM294v2-ov_origins",
-                "name": "Origins (OriDB v3)",
+                "name": "Origins (OriDB)",
                 "description": "OriDB v3 origin records, coloured by evidence tier: green confirmed, blue likely, grey unsupported or not assessed",
                 "assemblyNames": [
                     "ASM294v2"
@@ -1349,7 +1363,7 @@
                         "displayId": "ASM294v2-ov_origins-display",
                         "renderer": {
                             "type": "SvgFeatureRenderer",
-                            "color1": "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b':get(feature,'tier')=='Likely'?'#2f7d9b':get(feature,'tier')=='Unsupported'?'#8a8f98':'#c7ccd3'"
+                            "color1": "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b':get(feature,'tier')=='Likely'?'#2f7d9b':get(feature,'tier')=='Unsupported'?'#646b75':'#a0a6ad'"
                         }
                     }
                 ]
@@ -1578,17 +1592,7 @@
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.origins.bb"
                     }
-                },
-                "displays": [
-                    {
-                        "type": "LinearBasicDisplay",
-                        "displayId": "ASM294v2-ov_sp_init-display",
-                        "renderer": {
-                            "type": "SvgFeatureRenderer",
-                            "color1": "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b':get(feature,'tier')=='Likely'?'#2f7d9b':get(feature,'tier')=='Unsupported'?'#8a8f98':'#c7ccd3'"
-                        }
-                    }
-                ]
+                }
             },
             {
                 "type": "QuantitativeTrack",
@@ -1681,6 +1685,7 @@
             "sacCer3-sgd_protein_coding",
             "sacCer3-sgd_rna_genes",
             "sacCer3-ov_origins",
+            "sacCer3-ov_elements",
             "sacCer3-ov_mcm",
             "sacCer3-ov_init",
             "sacCer3-ov_fd",

@@ -70,12 +70,24 @@ function adapter_for(string $type, string $url): ?array
     return null;   // a type JBrowse has no adapter for is left out rather than guessed at
 }
 
-// Origin features are drawn in the tier colours the website uses, read from the
-// bigBed's own `tier` field. This is the one display rule written here: the hub
-// carries the colours as itemRgb, which JBrowse's feature renderer does not read.
+// OriDB's own features are drawn in the colours the website uses, read from fields
+// of the bigBed itself. These are the display rules written here: the hub carries
+// the colours as itemRgb, which JBrowse's feature renderer does not read. Both sets
+// must stay equal to bin/build_oridb_tracks.py, which writes the itemRgb, and so to
+// the site's BED export (tiers) and origin-page figure (elements).
+//
+// Origins by tier, from the `tier` field.
 const TIER_COLOUR_JEXL = "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b'"
     . ":get(feature,'tier')=='Likely'?'#2f7d9b'"
-    . ":get(feature,'tier')=='Unsupported'?'#8a8f98':'#c7ccd3'";
+    . ":get(feature,'tier')=='Unsupported'?'#646b75':'#a0a6ad'";
+// Elements by side and evidence, from `elementClass` and `evidence`: A blue and every
+// B element (B2, B3) brown, dark where confirmed and pale where predicted.
+const ELEMENT_COLOUR_JEXL = "jexl:get(feature,'elementClass')=='A'"
+    . "?(get(feature,'evidence')=='confirmed'?'#15467f':'#b7d0e8')"
+    . ":(get(feature,'evidence')=='confirmed'?'#8a4a12':'#f0cea4')";
+// The pale fills of predicted elements need an edge to be seen on white; the figure
+// draws the same edge, in the side's dark colour.
+const ELEMENT_EDGE_JEXL = "jexl:get(feature,'elementClass')=='A'?'#15467f':'#8a4a12'";
 
 $out = [
     'generated' => gmdate('c'),
@@ -210,12 +222,38 @@ foreach ($hub['genomes'] as $g) {
                     if ($display !== null) {
                         $byUrl[$t['url']]['displays'] = [$display];
                     }
-                    if (str_ends_with((string) $t['file'], 'origins.bb')) {
+                    // The OriDB records are recognised by where they live in the hub,
+                    // not by file name alone: another dataset may one day ship an
+                    // origins.bb of its own, which has no `tier` field to colour by.
+                    $oridb = ($ds['id'] ?? '') === 'oridb_v3';
+                    if ($oridb && $t['file'] === 'origins.bb') {
                         $byUrl[$t['url']]['displays'] = [[
                             'type' => 'LinearBasicDisplay',
                             'displayId' => $assembly . '-' . $t['track'] . '-display',
                             'renderer' => ['type' => 'SvgFeatureRenderer',
                                            'color1' => TIER_COLOUR_JEXL],
+                        ]];
+                    }
+                    // Elements are drawn compact and unlabelled, in a row tall enough
+                    // for every one of them. An origin carries up to eleven, several
+                    // at the same position (one element reported by three studies),
+                    // and with labels each takes a row of its own: at the default
+                    // height the panel then cut off the lower rows without saying so,
+                    // drawing fewer elements than the release has. Unlabelled, they
+                    // stack only where they overlap on screen - at most ten rows in
+                    // any origin page's window - and 120 px holds that. The name
+                    // (ACCESSION_CLASS) is shown on hover and click, and the element
+                    // table on the same page lists them all.
+                    if ($oridb && $t['file'] === 'elements.bb') {
+                        $byUrl[$t['url']]['displays'] = [[
+                            'type' => 'LinearBasicDisplay',
+                            'displayId' => $assembly . '-' . $t['track'] . '-display',
+                            'height' => 120,
+                            'renderer' => ['type' => 'SvgFeatureRenderer',
+                                           'color1' => ELEMENT_COLOUR_JEXL,
+                                           'outline' => ELEMENT_EDGE_JEXL,
+                                           'displayMode' => 'compact',
+                                           'showLabels' => false],
                         ]];
                     }
                 }

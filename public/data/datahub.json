@@ -1,5 +1,5 @@
 {
-    "generated": "2026-12-09T18:50:25Z",
+    "generated": "2026-12-09T19:37:51Z",
     "hub": {
         "name": "oridb_data_hub",
         "shortLabel": "OriDB data hub",
@@ -24,7 +24,7 @@
                     "assembly": "sacCer3",
                     "bin_size_bp": null,
                     "measurement": "curated origin records, not a measurement",
-                    "scale": "intervals; the score column shades by evidence tier",
+                    "scale": "intervals; origins scored and coloured by evidence tier, elements by side (A blue, B brown) and evidence (dark confirmed, pale predicted)",
                     "source": {
                         "doi": "",
                         "pubmed": "",
@@ -46,17 +46,37 @@
                             "tracks": [
                                 {
                                     "track": "ov_origins",
-                                    "shortLabel": "Origins (OriDB v3)",
+                                    "shortLabel": "Origins (OriDB)",
                                     "longLabel": "OriDB v3 origin records, coloured by evidence tier: green confirmed, blue likely, grey unsupported or not assessed",
                                     "type": "bigBed 9 +",
                                     "file": "origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bb",
-                                    "bytes": 111517,
+                                    "bytes": 111188,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
                                     "panel_default": false,
-                                    "priority": 3
+                                    "priority": 3,
+                                    "bed": "origins.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bed",
+                                    "rows": 831
+                                },
+                                {
+                                    "track": "ov_elements",
+                                    "shortLabel": "Elements (OriDB)",
+                                    "longLabel": "OriDB v3 origin elements: A in blue, B2 and B3 in brown; dark confirmed, pale predicted",
+                                    "type": "bigBed 9 +",
+                                    "file": "elements.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/elements.bb",
+                                    "bytes": 236805,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": false,
+                                    "priority": 3.5,
+                                    "bed": "elements.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/elements.bed",
+                                    "rows": 1664
                                 }
                             ]
                         },
@@ -69,35 +89,41 @@
                             "tracks": [
                                 {
                                     "track": "oridb_v3_origins",
-                                    "shortLabel": "Origins (OriDB v3)",
+                                    "shortLabel": "Origins (OriDB)",
                                     "longLabel": "OriDB v3 origin records on sacCer3, coloured by evidence tier; the name links to the OriDB page",
                                     "type": "bigBed 9 +",
                                     "file": "origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bb",
-                                    "bytes": 111517,
+                                    "bytes": 111188,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
                                     "panel_default": false,
-                                    "priority": 1
+                                    "priority": 1,
+                                    "bed": "origins.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bed",
+                                    "rows": 831
                                 },
                                 {
                                     "track": "oridb_v3_elements",
-                                    "shortLabel": "Elements (OriDB v3)",
-                                    "longLabel": "OriDB v3 origin elements: A elements in blue and all B elements (B2, B3) in brown, the colours the origin pages use; the class is in the elementClass field and the score is the motif score as a percentage of the matrix maximum",
+                                    "shortLabel": "Elements (OriDB)",
+                                    "longLabel": "OriDB v3 origin elements, named accession_class: A in blue, B2 and B3 in brown, dark where confirmed and pale where predicted, the colours of the origin-page figure; score 1000 confirmed, 500 predicted, as in the site's BED export",
                                     "type": "bigBed 9 +",
                                     "file": "elements.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/elements.bb",
-                                    "bytes": 173023,
+                                    "bytes": 236805,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
                                     "panel_default": false,
-                                    "priority": 2
+                                    "priority": 2,
+                                    "bed": "elements.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/elements.bed",
+                                    "rows": 1664
                                 },
                                 {
                                     "track": "oridb_v3_refuted",
-                                    "shortLabel": "ARS-negative (OriDB v3)",
+                                    "shortLabel": "ARS-neg (OriDB)",
                                     "longLabel": "Fragments that were cloned and did not support autonomous replication; a flag on the sites inside them, never a tier",
                                     "type": "bigBed 9 +",
                                     "file": "refuted_fragments.bb",
@@ -107,7 +133,10 @@
                                     "viewLimits": "",
                                     "graphType": "",
                                     "panel_default": false,
-                                    "priority": 3
+                                    "priority": 3,
+                                    "bed": "refuted_fragments.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/refuted_fragments.bed",
+                                    "rows": 296
                                 }
                             ]
                         }
@@ -1297,7 +1326,7 @@
                     "assembly": "ASM294v2",
                     "bin_size_bp": null,
                     "measurement": "curated origin records, not a measurement",
-                    "scale": "intervals; the score column shades by evidence tier",
+                    "scale": "intervals; origins scored and coloured by evidence tier, elements by side (A blue, B brown) and evidence (dark confirmed, pale predicted)",
                     "source": {
                         "doi": "",
                         "pubmed": "",
@@ -1319,17 +1348,20 @@
                             "tracks": [
                                 {
                                     "track": "ov_origins",
-                                    "shortLabel": "Origins (OriDB v3)",
+                                    "shortLabel": "Origins (OriDB)",
                                     "longLabel": "OriDB v3 origin records, coloured by evidence tier: green confirmed, blue likely, grey unsupported or not assessed",
                                     "type": "bigBed 9 +",
                                     "file": "origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/oridb_v3/origins.bb",
-                                    "bytes": 86634,
+                                    "bytes": 86627,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
                                     "panel_default": false,
-                                    "priority": 3
+                                    "priority": 3,
+                                    "bed": "origins.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/oridb_v3/origins.bed",
+                                    "rows": 741
                                 }
                             ]
                         },
@@ -1342,17 +1374,20 @@
                             "tracks": [
                                 {
                                     "track": "oridb_v3_origins",
-                                    "shortLabel": "Origins (OriDB v3)",
+                                    "shortLabel": "Origins (OriDB)",
                                     "longLabel": "OriDB v3 origin records on ASM294v2, drawn on UCSC's GenArk copy of that assembly (GCF_000002945.1); coloured by evidence tier",
                                     "type": "bigBed 9 +",
                                     "file": "origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/oridb_v3/origins.bb",
-                                    "bytes": 86634,
+                                    "bytes": 86627,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
                                     "panel_default": false,
-                                    "priority": 1
+                                    "priority": 1,
+                                    "bed": "origins.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/oridb_v3/origins.bed",
+                                    "rows": 741
                                 }
                             ]
                         }
@@ -1749,7 +1784,7 @@
     "counts": {
         "genomes": 2,
         "datasets": 9,
-        "tracks": 78,
-        "files": 78
+        "tracks": 79,
+        "files": 79
     }
 }
