@@ -25,6 +25,14 @@
       "source": "Müller et al. 2014 (PMID 24089142), GEO GSE42243 and GSE48212, reprocessed on sacCer3",
       "derivation": "Byte-identical to https://github.com/DNAReplicationLab/oridb-data-hub at revision 8b0a6a5: sacCer3/muller2014/syncseq.trep.peaks.bed. The peak caller (the replication-timing-nf run recorded in sacCer3/muller2014/dataset.json, pipeline_revision null) is not committed to either repository: outstanding."
     },
+    "reuter2024_chexmix_mcm4_g1_filtered.bed": {
+      "sha256": "40ae68516d50a8b923bf4e1475f0472954703d2b3f78ddf205fa31903f343295",
+      "bytes": 33050,
+      "rows": 350,
+      "status": "active",
+      "source": "Reuter et al. 2024 (PMID 39181881), GEO GSE173527: the deposited ChExMix event files for Mcm4 in G1, GSM5269283 and GSM5269284 (fetched 9 Dec 2026)",
+      "derivation": "reference/calls/derive/reuter2024_chexmix_mcm4.py reproduces this file byte for byte from the two deposited event files (GSM5269283_Mcm4wt_G1_1.bed.gz sha256 f9941aaef1ae994cf5c22b4b6acd6a51c11024d276a05553afd6e2a9fbf234d1, GSM5269284_Mcm4wt_G1_2.bed.gz sha256 598adb222fdf3108821b1401fc0f6b038ebd09a1d076cc17edc47496d0fce669), reference/calls/foss2024_mcm_sites.bed and the origins.tsv of release 3.0.0-trial.2.1 (checked 10 Dec 2026): events of both replicates pooled and merged by single linkage at 200 bp; loci kept with events in both replicates and a best score of at least 100 in each; position the median of the top-scoring events. 350 loci."
+    },
     "reuter2024_footprints.bed": {
       "sha256": "86185ce3ba0f00e4cdd2d187afb3c2ca7c6e62edfee9b66f4c5879651af30527",
       "bytes": 62996,
@@ -40,14 +48,6 @@
       "status": "active",
       "source": "OriDB curation: the positional error of each origin-mapping study, measured against curated Confirmed origins (docs/history/tier-evidence-proposal.md)",
       "derivation": "The measuring code is not committed: outstanding. The window of each registered dataset is read from err_p75_bp here."
-    },
-    "pending/reuter2024_chexmix_mcm4_g1_filtered.bed": {
-      "sha256": "40ae68516d50a8b923bf4e1475f0472954703d2b3f78ddf205fa31903f343295",
-      "bytes": 33050,
-      "rows": 350,
-      "status": "pending",
-      "source": "Reuter et al. 2024 (PMID 39181881), GEO GSE173527: the deposited ChExMix event files for Mcm4 in G1, GSM5269283 and GSM5269284 (fetched 9 Dec 2026)",
-      "derivation": "Events merged into loci by single linkage at 200 bp within and then across replicates; loci kept with events in both replicates and a best score of at least 100 in each; position the median of the top-scoring events. 350 loci. The filtering code is in the curator’s analysis notes (Dec 2026, reuter_chexmix_tables), not yet in a repository: to be committed beside this file when it is registered for 3.0.0-trial.3."
     }
   }
 }

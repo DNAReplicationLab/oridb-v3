@@ -14,14 +14,15 @@ manifest by hand, and commit both; the diff shows the change for review.
 | `muller2014_trep_peaks.bed` | `muller2014_trep` | Müller et al. 2014, GEO GSE42243 and GSE48212, reprocessed on sacCer3 | byte-identical to the hub's `sacCer3/muller2014/syncseq.trep.peaks.bed` at 8b0a6a5; the peak caller is not committed anywhere yet |
 | `reuter2024_footprints.bed` | `reuter2024_mcm`, `reuter2024_orc_nonorigin` | Reuter et al. 2024, the paper's footprint tables, indexed on the OriDB origin list | transcribed; no conversion code committed yet |
 | `study_resolution.csv` | (support windows) | OriDB curation: each study's positional error against Confirmed origins | measuring code not committed yet |
-| `pending/reuter2024_chexmix_mcm4_g1_filtered.bed` | `reuter2024_chexmix_mcm4` (pending) | Reuter et al. 2024, GEO GSE173527, deposited ChExMix events for Mcm4 in G1 (GSM5269283, GSM5269284) | filtered to 350 loci (both replicates, best score at least 100 in each, 200 bp single linkage); the filtering code is to be committed when the set is registered |
+| `reuter2024_chexmix_mcm4_g1_filtered.bed` | `reuter2024_chexmix_mcm4` | Reuter et al. 2024, GEO GSE173527, deposited ChExMix events for Mcm4 in G1 (GSM5269283, GSM5269284) | `derive/reuter2024_chexmix_mcm4.py` reproduces it byte for byte: 350 loci, both replicates, best score at least 100 in each, 200 bp single linkage |
 
-`pending/` holds call sets that are registered but kept out of every released file, and
-out of the `release.json` input manifest, until the release that uses them. The filtered
-Reuter ChExMix set was registered by curator ruling on 10 December 2026 as corroboration
-only (`tier_use` `corroborates`, `independent_of_oridb` `no`): it is called only in the
-windows the authors selected, so absence of a call is not evidence against a site. It
-enters the release with 3.0.0-trial.3.
+`pending/` is where a call set registered for a later release waits, outside every
+released file and outside the `release.json` input manifest; it is empty now. The
+filtered Reuter ChExMix set was registered by curator ruling on 10 December 2026 as
+corroboration only (`tier_use` `corroborates`, `independent_of_oridb` `no`): it was
+called only in the windows the authors selected, so absence of a call is not evidence
+against a site. It entered the release with 3.0.0-trial.3, as did the ruling that the
+Reuter footprint table (`reuter2024_mcm`) corroborates only.
 
 `derive/` holds code that derives a call set from its public deposit. It is not read by
 the build and is not a release input.
