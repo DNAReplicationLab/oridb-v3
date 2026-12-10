@@ -23,6 +23,10 @@ $cases = [
     ['origin.php', ['id' => 'ODB-SP-0001']],
     ['origin.php', ['id' => 'ODB-SP-0014']],
     ['origin.php', ['id' => '"><script>alert(1)</script>']],
+    ['origin.php', ['id' => 'ODB-SC-0123', 'from' => '"><script>alert(1)</script>']],
+    ['origin.php', ['id' => 'ODB-SC-0123', 'from' => 'ODB-SC-0831']],
+    ['origin.php', ['id' => 'ODB-SC-0093']],
+    ['origin.php', ['id' => 'ODB-SC-0004']],
     ['search.php', ['q' => 'ARS305']],
     ['search.php', ['q' => "' OR 1=1 --"]],
     ['search.php', ['region' => 'chrIV:100000-200000']],
@@ -281,6 +285,18 @@ if ($bare !== []) {
     echo "ok    assets are referenced with a content hash\n";
 }
 
+// Nothing is reached by hovering alone (Phase 12, WCAG 1.4.13): no :hover rule in the
+// stylesheet may show, hide or generate content; hover may only restyle.
+preg_match_all('/([^{}]*:hover[^{}]*)\{([^}]*)\}/', $css, $hov, PREG_SET_ORDER);
+$hoverContent = array_filter($hov, static fn (array $m): bool
+    => preg_match('/\b(display|visibility|content|opacity|clip|height|max-height)\s*:/', $m[2]) === 1);
+if ($hoverContent !== []) {
+    $failures++;
+    echo 'FAIL  a :hover rule shows or hides content: ' . trim(reset($hoverContent)[1]) . "\n";
+} else {
+    echo 'ok    ' . count($hov) . " :hover rule(s), none of which shows or hides content\n";
+}
+
 // release.json must not accumulate the same known issue twice. Build steps that
 // append to it can be rerun individually, and an unconditional append duplicates.
 $issues = $rel['known_issues'] ?? [];
@@ -481,11 +497,11 @@ foreach ([['okseq_activity_oem', 'okseq_activity', 'high'],
     }
 }
 
-// A site carried from v2 with no assay record of its own must SAY so. Showing
-// "0 experimental records" above an empty table reads as "this site is unfounded",
-// when what is missing is v2's per-origin citation and not the evidence. Checked by
-// rendering the first such site rather than by reading the template, so that losing
-// the branch is caught however it is lost.
+// An origin carried from v2 with no assay record of its own must SAY so, and must cite
+// the v2 mapping studies it rests on, in its OriDB v2 history panel. Showing "0
+// experimental records" above an empty table reads as "this origin is unfounded", when
+// what is missing is v2's per-origin citation and not the evidence. Checked by
+// rendering the first such origin rather than by reading the template.
 $evidenced = [];
 foreach ($readTsv('evidence.tsv') as $e) {
     $evidenced[$e['accession']] = true;
@@ -498,22 +514,21 @@ foreach ($origins as $o) {
     }
 }
 if ($relic === null) {
-    echo "ok    every site has an assay record; the carry-forward note is not needed\n";
+    echo "ok    every origin has an assay record; the no-assay line is not needed\n";
 } else {
     [$out, $status] = render_page($root . '/public/origin.php', ['id' => $relic]);
     if ($status !== 0) {
         $failures++;
         echo "FAIL  origin.php?id={$relic} exited with status {$status}\n";
-    } elseif (!str_contains($out, 'No ARS (plasmid) assay or 2D gel is recorded for this origin')
-        || !str_contains($out, 'carried forward from')) {
+    } elseif (!str_contains($out, 'No ARS (plasmid) assay or 2D gel is recorded for this origin')) {
         $failures++;
-        echo "FAIL  {$relic} has no assay record and its page does not say why\n";
-    } elseif (preg_match('/<th scope="col">Assayed interval/', $out)) {
+        echo "FAIL  {$relic} has no assay record and its page does not say so\n";
+    } elseif (preg_match('/<th scope="col">Fragment/', $out)) {
         $failures++;
         echo "FAIL  {$relic} shows an empty assay-record table\n";
-    } elseif (!str_contains($out, 'Earlier evidence')) {
+    } elseif (!str_contains($out, 'id="v2"') || !str_contains($out, 'Genome-wide mapping studies that listed it in OriDB v2')) {
         $failures++;
-        echo "FAIL  {$relic} rests on v2 mapping studies and does not cite them\n";
+        echo "FAIL  {$relic} rests on v2 mapping studies and does not cite them in its v2 panel\n";
     } else {
         echo "ok    {$relic} cites the v2 mapping studies it rests on\n";
     }
@@ -858,50 +873,109 @@ foreach (Data::origins() as $o) {
     $orcYes = array_filter($sup, static fn (array $r): bool => $r['measures'] === 'orc-without-mcm' && $r['supported'] === 'yes');
     $isNew = $o['legacy_id'] === '';
     $scoredSp = Data::speciesIsScored($o['species']);
+    $flagsO = array_values(array_filter(explode(';', (string) ($o['flags'] ?? ''))));
+    $isV2 = $o['status'] === 'v2 record: not supported by v3 data';
+    // Phase 12 page structure: the panels present, in the order they are printed.
+    preg_match_all('/<section class="panel" id="([a-z0-9]+)"/', $html, $pm);
+    $panelsSeen = $pm[1];
+    $fixed = $isV2 ? ['v2', 'evidence', 'activity', 'genome', 'elements', 'ids']
+        : ['evidence', 'activity', 'genome', 'elements', 'v2', 'ids'];
+    preg_match_all('/<li><a href="#([a-z0-9]+)"><span class="n" aria-hidden="true">(\d+)<\/span>/', $html, $nm);
+    preg_match_all('/<h2 id="([a-z0-9]+)-h"><span class="n" aria-hidden="true">(\d+)<\/span>/', $html, $hm);
+    // The badge row, as text, against the tier, qualifier and flag columns.
+    preg_match('/<ul class="badges"[^>]*>(.*?)<\/ul>/s', $html, $bm);
+    preg_match_all('/<li class="[^"]*">(.*?)<\/li>/s', $bm[1] ?? '', $bl);
+    $badgeText = array_map(static fn (string $x): string => trim(html_entity_decode(strip_tags($x), ENT_QUOTES, 'UTF-8')), $bl[1]);
+    $wantBadges = array_merge([$o['status']], ($o['confirmed_qualifier'] ?? '') !== '' ? [$o['confirmed_qualifier']] : [],
+        array_values(array_intersect(['contested', 'weak assay only', 'needs-curation'], $flagsO)),
+        ($o['ars_negative'] ?? 'no') === 'yes' ? ['ARS-negative'] : []);
+    // Every tip button opens a popover that exists exactly once.
+    preg_match_all('/popovertarget="([^"]+)"/', $html, $tm);
+    $tipsOk = true;
+    foreach (array_unique($tm[1]) as $tid) {
+        if (substr_count($html, 'id="' . $tid . '"') !== 1 || !str_contains($html, '<span popover id="' . $tid . '"')) {
+            $tipsOk = false;
+        }
+    }
+    preg_match('/<aside class="caveats[^"]*"[^>]*>(.*?)<\/aside>/s', $html, $cm);
+    $cav = $plain($cm[1] ?? '');
+    $verdict = preg_match('/<p class="verdict">(.*?)<\/p>/s', $html, $vm) === 1 ? $plain($vm[1]) : '';
+    $gelGroups = count(array_unique(array_map(static fn (array $e): string => $e['start'] . '-' . $e['end'] . $e['detail'], array_filter($pos,
+        static fn (array $e): bool => str_contains($e['method'], '2D gel')))));
     $rules = [
-        'says "New in OriDB v3" only for a site with no v2 record'
+        'says "New in OriDB v3" only for an origin with no v2 record'
             => str_contains($t, 'New in OriDB v3') === $isNew,
-        'says "carried forward from OriDB v2" only for a v2 site with no assay record'
-            => !str_contains($t, 'carried forward from OriDB v2') || (!$isNew && $ev === []),
         'never says "nothing has looked here"' => !str_contains($t, 'nothing has looked here'),
         'says "not yet been scored" only for an unscored species'
             => !str_contains($t, 'not yet been scored') || !$scoredSp,
         'says "Not assessed:" only on a Not assessed page'
             => !str_contains($t, 'Not assessed:') || $o['status'] === 'Not assessed',
-        'tier sentence names the page tier'
-            => str_contains($t, $o['status'] === 'Confirmed' ? 'Confirmed by ' : $o['status'] . ':'),
-        'detection count in the tier sentence matches the matrix'
-            => !$scoredSp || ($k === 0 ? str_contains($t, 'not detected by any of the ' . count($counted))
-                || str_contains($t, 'Not detected by any of the ' . count($counted))
-                : str_contains($t, 'etected by ' . $k . ' of ' . count($counted))),
-        'counts positive ARS records correctly'
-            => count($ars) === 0 || str_contains($t, 'Confirmed by ' . count($ars) . ' positive ARS'),
-        'counts 2D gel records correctly'
-            => $gel === 0 || preg_match('/' . $gel . ' 2D gel record/', $t) === 1,
-        'says "containing the whole origin" only where a negative fragment spans it'
-            => !str_contains($t, 'containing the whole origin') || array_filter($neg, static fn ($n) => $n['spans']) !== [],
-        'says "covering part of the origin" only where a negative fragment covers part'
-            => !str_contains($t, 'covering part of the origin') || array_filter($neg, static fn ($n) => !$n['spans']) !== [],
-        'never says a fragment the site "lies inside"' => !str_contains($t, 'lies inside a fragment'),
+        'has exactly one h1' => substr_count($html, '<h1') === 1,
+        'prints its panels in the fixed order, numbered 1..n in the index and the headings'
+            => $panelsSeen === array_values(array_intersect($fixed, $panelsSeen))
+                && $nm[1] === $panelsSeen && $hm[1] === $panelsSeen
+                && array_map('intval', $nm[2]) === range(1, count($panelsSeen))
+                && array_map('intval', $hm[2]) === range(1, count($panelsSeen)),
+        'always has Evidence, Genome view where served, and Identifiers panels'
+            => in_array('evidence', $panelsSeen, true) && in_array('ids', $panelsSeen, true),
+        'badge row equals the tier, qualifier and flag columns' => $badgeText === $wantBadges,
+        'every tip button opens a popover that exists exactly once' => $tipsOk,
+        'no title attribute carries content (hover-only)' => preg_match('/<(?!title)[a-z][^>]*\stitle="/i',
+            (string) preg_replace('#<svg\b.*?</svg>#s', '', $html)) !== 1,
+        'verdict leads with the tier evidence: Confirmed counts its gels and ARS assays'
+            => $o['status'] !== 'Confirmed'
+                || ((count($ars) === 0 || str_contains($verdict, count($ars) . ' positive ARS assay'))
+                    && ($gel === 0 || str_contains($verdict, 'Confirmed by ' . $gel . ' 2D gel'))),
+        'verdict names a Likely origin\'s MCM call and Ok-seq peak'
+            => $o['status'] !== 'Likely' || (str_contains($verdict, 'MCM call') && str_contains($verdict, 'Ok-seq peak')),
+        'verdict says a Dubious origin rests on one call set' => $o['status'] !== 'Dubious' || str_contains($verdict, 'One call set only'),
+        'verdict says a v2 record keeps no v3 support' => !$isV2 || str_contains($verdict, 'OriDB v2 listed an origin here'),
+        'groups identical 2D-gel records into one row each'
+            => $gel <= 1 || substr_count($html, '<th scope="row"><button type="button" class="term" popovertarget="tip-gel"') === $gelGroups,
+        'a plasmid-only Confirmed origin prints the plasmid caveat, visible'
+            => ($o['confirmed_qualifier'] ?? '') !== 'plasmid assay only' || str_contains($cav, 'Plasmid assay only.'),
+        'a contested origin prints the contested caveat, visible'
+            => !in_array('contested', $flagsO, true) || str_contains($cav, 'Contested. The same'),
+        'a weak-assay-only origin prints the weak caveat, visible'
+            => !in_array('weak assay only', $flagsO, true) || str_contains($cav, 'Weak assay only.'),
+        'an ARS-negative origin prints the flag or the contested caveat, visible'
+            => ($o['ars_negative'] ?? 'no') !== 'yes' || str_contains($cav, 'ARS-negative.') || str_contains($cav, 'Contested.'),
+        'a needs-curation origin prints the caveat, visible'
+            => !in_array('needs-curation', $flagsO, true) || str_contains($cav, 'Needs curation.'),
+        'a Dubious origin prints the calibration note, visible'
+            => $o['status'] !== 'Dubious' || str_contains($cav, 'Dubious describes the evidence, not the origin.'),
+        'no caveat box is folded' => preg_match('/<details[^>]*>(?:(?!<\/details>).)*class="caveats/s', $html) !== 1,
+        'says "a fragment overlapping part" only where a negative fragment covers part'
+            => !str_contains($t, 'overlapping part of this origin failed') || array_filter($neg, static fn ($n) => !$n['spans']) !== [],
+        'says "spans the whole origin" only where a negative fragment spans it'
+            => !str_contains($t, 'spans the whole origin') || array_filter($neg, static fn ($n) => $n['spans']) !== [],
+        'never says a fragment the origin "lies inside"' => !str_contains($t, 'lies inside a fragment'),
         'prints the ORC-without-MCM caution exactly where a footprint is within the limit'
             => str_contains($t, 'ORC footprint without MCM') === ($orcYes !== []),
         'never shows the ORC non-origin set as supporting' => !str_contains($t, 'ORC footprints annotated as non-origins'),
-        'says firing data "also detect" only on a Confirmed page the firing dataset detects'
-            => !str_contains($t, 'also detect this origin') || ($o['status'] === 'Confirmed' && $firingYes !== []),
         'gives the ARS-assay caveat only on a Confirmed page resting on ARS assays alone'
-            => !str_contains($t, 'can act as an origin on a plasmid') || ($o['status'] === 'Confirmed' && $gel === 0 && $ars !== []),
+            => !str_contains($t, 'acted as an origin on a plasmid') || ($o['status'] === 'Confirmed' && $gel === 0 && $ars !== []),
         'says no assay is recorded only where none is'
             => !str_contains($t, 'No ARS (plasmid) assay or 2D gel is recorded') || $ev === [],
-        'says "none available" for activity only where both values are empty'
-            => !str_contains($t, 'none available for this origin')
-                || (($o['okseq_activity_oem'] ?? '') === '' && ($o['median_replication_time_composite_min'] ?? '') === ''),
-        'shows an element section only for a species with element records'
-            => str_contains($html, 'id="elements"') === Data::speciesHasElements($o['species']),
+        'omits Activity and timing exactly where no value is assigned (D7)'
+            => in_array('activity', $panelsSeen, true)
+                === (($o['okseq_activity_oem'] ?? '') !== '' || ($o['median_replication_time_composite_min'] ?? '') !== ''),
+        'says "none assigned" for activity only where a value is empty'
+            => !str_contains($t, 'none assigned') || ($o['okseq_activity_oem'] ?? '') === ''
+                || ($o['median_replication_time_composite_min'] ?? '') === '',
+        'shows an element section exactly where element records lie within the origin (D7)'
+            => str_contains($html, 'id="elements"') === (Data::elementsFor($acc) !== []),
+        'shows the OriDB v2 panel exactly where a v2 record exists or links here'
+            => in_array('v2', $panelsSeen, true) === (!$isNew || Data::v2AssociationsFor($acc) !== []),
+        'shows the v2 status of its own v2 record (R015)'
+            => $isNew || ($o['v2_status'] ?? '') === '' || preg_match('/Status in OriDB v2 ?' . preg_quote($o['v2_status'], '/') . '/', $t) === 1,
+        'shows the neighbours card (R038)' => str_contains($t, $isV2 ? 'Nearest v3 origins' : 'Neighbours'),
         'every UCSC link that promises the hub carries hubUrl'
-            => preg_match_all('/<a href="([^"]*)">UCSC Genome Browser, with the OriDB data hub/', $html, $mm) === 0
+            => preg_match_all('/<a href="([^"]*)">UCSC (?:Genome Browser )?with the OriDB (?:data )?hub/', $html, $mm) === 0
                 || array_filter($mm[1], static fn (string $u): bool => !str_contains($u, 'hubUrl=')) === [],
         'no "from N assay records" count stands in for the reason' => preg_match('/from \d+ assay record/', $t) !== 1,
         'no "top N%" rank wording' => preg_match('/top \d+%/', $t) !== 1,
+        'no range-percentage motif score' => preg_match('/\d+%, \d+ bp,/', $t) !== 1,
         'no literal NULL' => preg_match('/\bNULL\b/', $t) !== 1,
     ];
     foreach ($rules as $rule => $holds) {
@@ -918,6 +992,22 @@ if ($violations !== []) {
     $failures += count($violations);
 } else {
     echo "ok    {$checked} origin page(s): every fixed sentence prints only where it is true\n";
+}
+
+// Every tip links to its entry in the Guide, which owns the definition: each anchor a tip
+// names must exist there, once.
+[$guideHtml] = render_page($root . '/public/guide.php', []);
+$missingAnchors = [];
+foreach (term_definitions() as $key => [$termTitle, $def, $anchor]) {
+    if (substr_count($guideHtml, 'id="' . $anchor . '"') !== 1) {
+        $missingAnchors[] = "{$key} -> guide.php#{$anchor}";
+    }
+}
+if ($missingAnchors !== []) {
+    $failures++;
+    echo 'FAIL  tips link to Guide anchors that do not exist once: ' . implode(', ', $missingAnchors) . "\n";
+} else {
+    echo 'ok    ' . count(term_definitions()) . " tip(s), each linked to one Guide entry\n";
 }
 
 // The origin-page panel draws OriDB's own elements by default. jbrowse.json is
@@ -983,14 +1073,23 @@ foreach ($retiredRows as [$acc, $in, $reason, $merged]) {
     [$out] = php_run('$_GET = ["id" => ' . var_export($acc, true) . '];'
         . 'register_shutdown_function(function () { echo "\nHTTP_STATUS:" . http_response_code(); });'
         . 'require ' . var_export($root . '/public/origin.php', true) . ';');
-    if (!str_contains($out, 'HTTP_STATUS:410')) {
-        $tomb[] = "{$acc} does not answer 410";
+    // D5 (10 Dec 2026): a merged accession redirects (301) to the origin holding its
+    // records, which prints a notice; a plain withdrawal answers 410.
+    $want = $merged !== '' ? '301' : '410';
+    if (!str_contains($out, 'HTTP_STATUS:' . $want)) {
+        $tomb[] = "{$acc} does not answer {$want}";
     }
     if (!str_contains($out, htmlspecialchars($reason, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))) {
         $tomb[] = "{$acc} does not print its reason";
     }
-    if ($merged !== '' && !str_contains($out, 'origin.php?id=' . $merged)) {
-        $tomb[] = "{$acc} does not link to {$merged}";
+    if ($merged !== '' && !str_contains($out, 'origin.php?id=' . $merged . '&amp;from=' . $acc)) {
+        $tomb[] = "{$acc} does not redirect to {$merged}";
+    }
+    if ($merged !== '') {
+        [$target] = render_page($root . '/public/origin.php', ['id' => $merged, 'from' => $acc]);
+        if (!str_contains($target, 'class="redirnote"') || !str_contains($target, 'You followed ' . $acc)) {
+            $tomb[] = "{$merged} does not say that {$acc} was merged into it";
+        }
     }
     if (!str_contains($notes, 'origin.php?id=' . $acc)) {
         $tomb[] = "release notes do not link {$acc}";
@@ -1015,7 +1114,7 @@ if ($tomb !== []) {
     $failures++;
     echo 'FAIL  tombstones: ' . implode('; ', $tomb) . "\n";
 } else {
-    echo 'ok    ' . count($retiredRows) . " withdrawn accession(s) answer 410 with their reason and merge link, and are listed\n";
+    echo 'ok    ' . count($retiredRows) . " withdrawn accession(s): merged ones redirect with a notice, the rest answer 410, all with their reason, and are listed\n";
 }
 
 // Generated prose (code review D1, D2): the pages print the tier definitions, the tier

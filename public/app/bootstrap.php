@@ -82,15 +82,56 @@ function send_410(array $r): never
     http_response_code(410);
     $title = 'Withdrawn: ' . $r['accession'];
     require ORIDB_APP_DIR . '/header.php';
-    echo '<h1>' . h($r['accession']) . ' has been withdrawn</h1>';
-    echo '<p class="lede">This accession was withdrawn in release ' . h($r['retired_in'])
-        . ' and is not reused. Reason: ' . h($r['reason']) . '.</p>';
+    echo '<div class="tomb" role="region" aria-labelledby="t-h">'
+        . '<p class="muted">HTTP 410 Gone &middot; accession withdrawn</p>'
+        . '<h1 id="t-h">' . h($r['accession']) . ' has been withdrawn</h1>'
+        . '<dl class="glance">'
+        . '<div><dt>Withdrawn in</dt><dd>' . h($r['retired_in']) . '</dd></div>';
     if (($r['merged_into'] ?? '') !== '') {
-        echo '<p>It was merged into <a class="mono" href="' . h(u('origin.php', ['id' => $r['merged_into']]))
-            . '">' . h($r['merged_into']) . '</a>, which now holds its records.</p>';
+        echo '<div><dt>Merged into</dt><dd><a class="mono" href="' . h(u('origin.php', ['id' => $r['merged_into']]))
+            . '">' . h($r['merged_into']) . '</a>, which now holds its records</dd></div>';
     }
-    echo '<p>Every withdrawn accession is listed in the <a href="release-notes.php#retired">release notes</a>'
-        . ' and in the release file <span class="mono">retired.tsv</span>.</p>';
+    echo '<div class="wide"><dt>Reason</dt><dd>' . h($r['reason']) . '</dd></div></dl>'
+        . '<p class="small">This accession is not reused. Every withdrawn accession is listed in the '
+        . '<a href="release-notes.php#retired">release notes</a> and in the release file '
+        . '<span class="mono">retired.tsv</span>.</p></div>';
+    require ORIDB_APP_DIR . '/footer.php';
+    exit;
+}
+
+/**
+ * A merged accession (decision D5 of 10 December 2026): answer 301 with the origin
+ * that holds its records, which prints a notice saying why. The body is the same
+ * notice as a page, for clients that do not follow redirects, and for the static
+ * mirror, which cannot send a status and refreshes to the target instead.
+ *
+ * @param array<string,string> $r a row of retired.tsv with merged_into set
+ */
+function send_merged(array $r): never
+{
+    $target = Data::origin($r['merged_into']);
+    $url = u('origin.php', ['id' => $r['merged_into'], 'from' => $r['accession']]);
+    http_response_code(301);
+    if (!headers_sent()) {
+        header('Location: ' . $url);
+    }
+    $title = $r['accession'] . ' was merged into ' . ($target !== null ? origin_display_name($target) : $r['merged_into']);
+    $metaRefresh = $url;
+    require ORIDB_APP_DIR . '/header.php';
+    $name = $target !== null ? origin_display_name($target) : $r['merged_into'];
+    echo '<div class="tomb" role="region" aria-labelledby="t-h">'
+        . '<p class="muted">Accession withdrawn &middot; merged</p>'
+        . '<h1 id="t-h">' . h($r['accession']) . ' was merged into ' . h($name) . '</h1>'
+        . '<p><a class="go" href="' . h($url) . '">Go to ' . h($name)
+        . ($name !== $r['merged_into'] ? ' (' . h($r['merged_into']) . ')' : '') . '</a></p>'
+        . '<dl class="glance">'
+        . '<div><dt>Withdrawn in</dt><dd>' . h($r['retired_in']) . '</dd></div>'
+        . '<div><dt>Merged into</dt><dd><a class="mono" href="' . h($url) . '">' . h($r['merged_into']) . '</a>, which holds its records</dd></div>'
+        . '<div class="wide"><dt>Reason</dt><dd>' . h($r['reason']) . '</dd></div>'
+        . '</dl>'
+        . '<p class="small">An accession is never reused. Every withdrawn accession is listed in the '
+        . '<a href="release-notes.php#retired">release notes</a> and in the release file <span class="mono">retired.tsv</span>.</p>'
+        . '</div>';
     require ORIDB_APP_DIR . '/footer.php';
     exit;
 }

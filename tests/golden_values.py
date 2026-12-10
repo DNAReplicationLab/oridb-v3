@@ -24,6 +24,10 @@ Release-pinned layer: tests/golden/release_pinned.json.
 
 --pages also renders the exports and the API through PHP: every BED export must be
 accepted by UCSC bedToBigBed, and each API endpoint must answer with a known field.
+It also renders the seven origin pages of the Phase 12 brief and compares what a reader
+sees first (status, heading, badges, verdict, caveats, cards, panels and their result
+lines) with tests/golden/pages_pinned.json, pinned for one release like the layer above
+and changed only by a reviewed diff (--write-pages). Wording is pinned, layout is not.
 """
 from __future__ import annotations
 
@@ -40,6 +44,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / 'tests' / 'golden'
 STABLE, PINNED = GOLDEN / 'release_stable.json', GOLDEN / 'release_pinned.json'
+PAGES = GOLDEN / 'pages_pinned.json'
+# The seven examples of Dec_26/origin_page_redesign/origin_page_brief.md: Confirmed with
+# chromosomal activity, Confirmed plasmid-only contested weak ARS-negative, Likely,
+# Dubious, a v2 record, S. pombe, a merged accession; plus a plain withdrawal.
+PAGE_EXAMPLES = ('ODB-SC-0093', 'ODB-SC-0011', 'ODB-SC-0766', 'ODB-SC-0016', 'ODB-SC-0004',
+                 'ODB-SP-0329', 'ODB-SC-0831', 'ODB-SC-0830')
 GENOMES = ROOT / 'reference' / 'genomes'
 PINNED_ORIGINS = (
     'ODB-SC-0001', 'ODB-SC-0009', 'ODB-SC-0011', 'ODB-SC-0041', 'ODB-SC-0063',
@@ -428,11 +438,59 @@ def pages(data: Path, t: dict[str, list[dict[str, str]]]) -> None:
     check(status == 404, f'pages: api/origin.php for an unknown accession answered {status}')
 
 
+def _plain(fragment: str) -> str:
+    import html as _html
+    import re as _re
+    t = _re.sub(r'<(script|style)\b.*?</\1>', '', fragment, flags=_re.S)
+    t = _html.unescape(_re.sub(r'<[^>]+>', ' ', t))
+    return _re.sub(r'\s+', ' ', t).strip()
+
+
+def page_facts(acc: str) -> dict:
+    """What a reader sees first on an origin page, as text."""
+    import re as _re
+    out, status = php_page('origin.php', {'id': acc}, ROOT / 'public' / 'data')
+    f: dict = {'status': status, 'h1': _plain((_re.findall(r'<h1[^>]*>(.*?)</h1>', out, _re.S) or [''])[0])}
+    if status == 301:
+        m = _re.search(r'<a class="go" href="([^"]+)"', out)
+        f['redirect'] = m.group(1).replace('&amp;', '&') if m else ''
+        return f
+    if status != 200:
+        return f
+    m = _re.search(r'<ul class="badges"[^>]*>(.*?)</ul>', out, _re.S)
+    f['badges'] = [_plain(x) for x in _re.findall(r'<li[^>]*>(.*?)</li>', m.group(1), _re.S)] if m else []
+    m = _re.search(r'<p class="verdict">(.*?)</p>', out, _re.S)
+    f['verdict'] = _plain(m.group(1)) if m else ''
+    m = _re.search(r'<aside class="caveats[^"]*"[^>]*>(.*?)</aside>', out, _re.S)
+    f['caveats'] = [_plain(x) for x in _re.findall(r'<li>(.*?)</li>', m.group(1), _re.S)] if m else []
+    m = _re.search(r'<dl class="glance">(.*?)</dl>', out, _re.S)
+    f['cards'] = [[_plain(k), _plain(v)] for k, v in _re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>', m.group(1), _re.S)] if m else []
+    f['panels'] = [[_plain(t), _plain(r)] for t, r in _re.findall(
+        r'<section class="panel"[^>]*>\s*<header>\s*<h2[^>]*>(.*?)</h2>\s*(?:<p class="result">(.*?)</p>)?', out, _re.S)]
+    return f
+
+
+def origin_pages(write: bool = False) -> None:
+    have = {a: page_facts(a) for a in PAGE_EXAMPLES}
+    if write:
+        PAGES.write_text(json.dumps({'release': json.loads((ROOT / 'public' / 'data' / 'release.json').read_text())['release'],
+                                     'pages': have}, indent=1, ensure_ascii=False) + '\n')
+        print(f'wrote {PAGES.relative_to(ROOT)}: review the diff before committing it')
+        return
+    golden = json.loads(PAGES.read_text())
+    for a, g in golden['pages'].items():
+        h = have.get(a) or page_facts(a)
+        for k in g:
+            check(g[k] == h.get(k), f'pages: origin.php?id={a} {k} is {h.get(k)!r}, pinned {g[k]!r}')
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data-dir', type=Path, default=ROOT / 'public' / 'data')
     ap.add_argument('--pages', action='store_true', help='also check exports and the API')
+    ap.add_argument('--write-pages', action='store_true',
+                    help='rewrite tests/golden/pages_pinned.json from the rendered pages, for review')
     ap.add_argument('--write-pinned', action='store_true',
                     help='rewrite tests/golden/release_pinned.json from this release, for review')
     args = ap.parse_args()
@@ -443,6 +501,9 @@ def main() -> None:
                                               'studies.tsv', 'v2_sources.tsv', 'calls.tsv',
                                               'v2_associations.tsv')
          if (data / n).exists()}
+    if args.write_pages:
+        origin_pages(write=True)
+        return
     if args.write_pinned:
         PINNED.write_text(json.dumps(pinned_snapshot(t, rel), indent=1, ensure_ascii=False) + '\n')
         print(f'wrote {PINNED.relative_to(ROOT)}: review the diff before committing it')
@@ -451,6 +512,8 @@ def main() -> None:
     pinned(t, rel)
     if args.pages:
         pages(data, t)
+        if data.resolve() == (ROOT / 'public' / 'data').resolve():
+            origin_pages()
     for f in failures[:25]:
         print('FAIL  ' + f)
     if len(failures) > 25:

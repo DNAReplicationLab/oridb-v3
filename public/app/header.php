@@ -30,6 +30,10 @@ $menu = [
    them. In the template, so the static mirror carries it too (code review T9). */ ?>
 <meta name="robots" content="noindex, nofollow">
 <?php endif; ?>
+<?php if (isset($metaRefresh) && defined('ORIDB_STATIC')): ?>
+<?php /* A merged accession on the static mirror, which cannot send a redirect (D5). */ ?>
+<meta http-equiv="refresh" content="0; url=<?= h($metaRefresh) ?>">
+<?php endif; ?>
 <title><?= h($title) ?> &middot; OriDB</title>
 <link rel="stylesheet" href="<?= h(Data::asset('assets/style.css')) ?>">
 </head>
@@ -57,9 +61,9 @@ foreach ($builds as $build => $meta) {
 ?>
 <div class="banner wrap" role="note">
   Trial release <strong><?= h($release['release']) ?></strong>: <em>S.&nbsp;cerevisiae</em>
-  sites are now built from genome-wide calls and assays, and OriDB v2 records that no site
-  matches keep their accessions as a class of their own; <em>S.&nbsp;pombe</em> sites are not
-  yet assessed against genome-wide data. Tiers, accessions of sites that are not Confirmed,
+  origins are now built from genome-wide calls and assays, and OriDB v2 records that no origin
+  matches keep their accessions as a class of their own; <em>S.&nbsp;pombe</em> origins are not
+  yet assessed against genome-wide data. Tiers, accessions of origins that are not Confirmed,
   wording and URLs may change. Coordinates: <?= implode(', ', $assembly_summary) ?>.
   <a href="release-notes.php">Release notes and known issues</a>.
 </div>

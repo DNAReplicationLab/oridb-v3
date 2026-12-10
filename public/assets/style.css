@@ -114,7 +114,7 @@ table.aln tr.conf .lbl { color: var(--ink); }
 table.aln tr.conf td.x { color: #65707c; }
 .ev { font-weight: 600; }
 table.aln tr.conf td.sc .ev { color: var(--confirmed); }
-table.aln td.sc { width: 150px; }
+table.aln td.sc { width: 17rem; white-space: normal; }
 tr.conf td.mono { font-weight: 700; }
 
 /* Element overview figure. The SVG carries a viewBox and scales to the column. */
@@ -122,10 +122,6 @@ figure.elfig-wrap { margin: 1rem 0 .4rem; }
 svg.elfig { display: block; width: 100%; height: auto; max-width: 54rem; }
 figure.elfig-wrap figcaption { max-width: 54rem; margin-top: .3rem; }
 
-/* The summary block at the top of an origin page: the same grid as a facts list,
-   boxed so that it reads as a header rather than as the first section. */
-dl.facts.summary { background: #f7f8fa; border: 1px solid #e3e6ea; border-radius: .4rem;
-  padding: .8rem 1rem; gap: .3rem 1rem; }
 
 /* In-page navigation. Anchors, not tabs: every section stays in the document, so
    find-in-page, printing and deep links all keep working. */
@@ -145,7 +141,7 @@ nav.sectionnav a.top { margin-left: auto; color: var(--muted); }
    offset is the strip's height plus a line. Marking the heading on :target is
    the one thing a strip with no JavaScript can say about where the reader is:
    it marks the section they asked for. */
-main h2[id] { scroll-margin-top: 3.25rem; }
+main h2[id], main section[id] { scroll-margin-top: 3.5rem; }
 main h2[id]:target { background: var(--panel); border-radius: .15rem;
   box-shadow: -.5rem 0 0 var(--panel), .5rem 0 0 var(--panel); }
 
@@ -255,3 +251,138 @@ input, select { border-color: #8b96a1; }
   /* Tables not already in a scrolling wrapper scroll on their own. */
   main table:not(.aln) { display: block; overflow-x: auto; }
 }
+
+/* ---- Origin pages, Phase 12 (Dec_26/origin_page_redesign) --------------------
+   Header, caveats that are never folded, "at a glance" cards, a numbered on-page
+   index and numbered section panels. Every colour pair is WCAG 2.1 AA (measured
+   in phase12_presentation.md). Colour is never the only cue: each tier, label and
+   flag is a word, flags carry a warning glyph, panels have a border and a heading. */
+:root { --soft: #3d4650; --likely: #2f7d9b; --dubious: #8a5a1f; --v2: #4b525b;
+        --warn: #9a3b1f; --warn-bg: #fdf1ec; }
+
+.ohead { margin: .4rem 0 .9rem; }
+.ohead h1 { font-size: 1.85rem; margin: .2rem 0 .1rem; line-height: 1.2; }
+.ohead h1 .acc { font: 600 .95rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+  margin-left: .35rem; vertical-align: .2rem; }
+.ohead .aka { color: var(--soft); margin: 0 0 .5rem; }
+.badges { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0 .6rem; padding: 0; list-style: none; }
+.badges li { display: inline-flex; align-items: center; font-size: .85rem; font-weight: 700;
+  border-radius: .35rem; padding: .12rem .5rem; border: 1px solid transparent; }
+.badges li button.term { color: inherit; font-weight: 700; border-bottom-color: currentColor; }
+.b-tier.confirmed { background: var(--confirmed); color: #fff; }
+.b-tier.likely { background: var(--likely); color: #fff; }
+.b-tier.dubious { background: var(--dubious); color: #fff; }
+.b-tier.v2record { background: #fff; color: var(--v2); border: 1px dashed var(--v2); }
+.b-tier.unassessed { background: #fff; color: var(--v2); border: 1px solid #8b96a1; }
+.b-tier.unsupported { background: #646b75; color: #fff; }
+.b-label { background: #fff; color: var(--soft); border-color: #8b96a1 !important; }
+.b-flag { background: var(--warn-bg); color: var(--warn); border-color: #d79a86 !important; }
+.b-flag::before { content: "\26A0\FE0E"; margin-right: .3rem; font-weight: 400; }
+.verdict { font-size: 1.05rem; max-width: 48rem; margin: .2rem 0 .8rem; }
+.redirnote { border: 1px solid #9cc3e6; background: #eef5fb; border-radius: .45rem; padding: .5rem .8rem;
+  max-width: 46rem; margin: .6rem 0; }
+
+.glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: .6rem;
+  margin: .6rem 0 1rem; padding: 0; }
+.glance > div { background: var(--panel); border: 1px solid #e3e6ea; border-radius: .45rem;
+  padding: .55rem .8rem; min-width: 0; }
+.glance dt { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.glance dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.glance .big { font-size: 1.15rem; font-weight: 700; }
+.glance .sub { display: block; font-size: .85rem; color: var(--soft); }
+.glance .wide { grid-column: 1 / -1; }
+.linkrow { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+
+.caveats { border: 1px solid #d79a86; border-left: 5px solid var(--warn); background: #fffaf8;
+  border-radius: .45rem; padding: .6rem .9rem; margin: 0 0 1rem; max-width: 52rem; }
+main .caveats h2 { font-size: .95rem; margin: 0 0 .3rem; border: 0; padding: 0; color: var(--warn); }
+.caveats ul { margin: 0; padding-left: 1.1rem; }
+.caveats li { margin: .2rem 0; max-width: none; }
+.caveats.neutral { border-color: #b9c3cd; border-left-color: var(--v2); background: #fafbfc; }
+main .caveats.neutral h2 { color: var(--ink); }
+
+nav.onpage { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e3e6ea;
+  padding: .45rem 0; margin: 0 0 1rem; }
+nav.onpage ol { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; }
+nav.onpage a { display: inline-block; text-decoration: none; font-size: .9rem; padding: .2rem .6rem;
+  border: 1px solid #c9d3dd; border-radius: 1rem; color: var(--accent); background: #fff; }
+nav.onpage a .n { color: var(--muted); font-weight: 600; }
+
+section.panel { border: 1px solid #dfe4ea; border-radius: .55rem; margin: 0 0 1.25rem; background: #fff; }
+section.panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem;
+  background: var(--panel); border-bottom: 1px solid #dfe4ea; border-radius: .55rem .55rem 0 0; padding: .5rem .95rem; }
+main section.panel > header h2 { font-size: 1.15rem; margin: 0; border: 0; padding: 0; }
+section.panel > header h2 .n { display: inline-block; min-width: 1.45rem; height: 1.45rem; line-height: 1.4rem;
+  text-align: center; margin-right: .3rem; border-radius: 50%; background: #fff; border: 1px solid #b9c3cd;
+  color: var(--soft); font-size: .8rem; vertical-align: .1rem; }
+section.panel > header .result { color: var(--soft); font-size: .95rem; margin: 0; }
+section.panel > .body { padding: .3rem .95rem .8rem; }
+section.panel:target { box-shadow: 0 0 0 3px #9cc3e6; }
+section.panel h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.lead { margin: .5rem 0; }
+.caution-inline { color: var(--warn); }
+p.caution { border-left: 3px solid #d79a86; padding-left: .6rem; }
+ul.v2links { padding-left: 1.1rem; }
+
+thead th { border-bottom: 2px solid var(--line); }
+tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: .92rem; color: var(--ink);
+  background: none; font-weight: 600; }
+tbody th[scope="rowgroup"] { background: #eef1f4; color: var(--ink); font-size: .85rem; text-transform: none;
+  letter-spacing: 0; padding: .35rem .55rem; }
+.rg-note { font-weight: 400; color: var(--soft); }
+.yes { font-weight: 700; color: #14532d; }
+.no { color: var(--soft); }
+.unit.wrap { white-space: normal; }
+td.seq { font-size: .78rem; word-break: break-all; min-width: 12rem; }
+td.num { white-space: nowrap; }
+
+/* Tips. A term is a button that opens a popover: declarative HTML, so no script; it
+   opens on click, tap, Enter or Space; Esc or a click elsewhere closes it. Where
+   popover is unsupported the definitions show as a list at the end of the page. */
+button.term { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dotted var(--accent);
+  border-radius: 0; padding: 0 0 0 0; cursor: help; text-align: inherit; }
+button.term::after { content: "?"; display: inline-block; font-size: .68rem; font-weight: 700; line-height: 1;
+  color: #fff; background: var(--accent); border-radius: 50%; width: .95rem; height: .95rem; text-align: center;
+  padding-top: .14rem; margin-left: .18rem; vertical-align: .12rem; }
+th button.term, td button.term { min-height: 24px; }
+[popover].tipbox { max-width: min(26rem, 92vw); border: 1px solid #b9c3cd; border-radius: .45rem;
+  padding: .7rem .9rem; box-shadow: 0 6px 24px rgba(0,0,0,.18); font-size: .92rem; line-height: 1.45;
+  color: var(--ink); background: #fff; }
+[popover].tipbox strong:first-child { display: block; margin-bottom: .2rem; }
+.print-only { display: none; }
+
+/* Genome view and tombstones. */
+.jb { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-bottom: .3rem; }
+figure.jbpanel { border: 0; padding: 0; margin: .5rem 0; }
+.tomb { border: 1px solid #b9c3cd; border-left: 5px solid var(--v2); border-radius: .55rem; padding: 1rem 1.2rem;
+  max-width: 46rem; margin: 1rem 0; }
+.tomb h1 { font-size: 1.5rem; margin: .1rem 0 .4rem; }
+.tomb .go { display: inline-block; margin: .4rem 0 .6rem; padding: .45rem .9rem; border-radius: .35rem;
+  background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+.muted { color: var(--muted); }
+table.aln td.x { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .ohead h1 { font-size: 1.5rem; }
+  .ohead h1 .acc { display: block; margin: .1rem 0 0; }
+  .glance { grid-template-columns: 1fr 1fr; }
+  .glance .wide, .glance .pos { grid-column: 1 / -1; }
+  nav.onpage { position: static; }
+  nav.onpage ol { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
+  nav.onpage a { white-space: nowrap; }
+  section.panel > .body { padding: .2rem .65rem .7rem; }
+  section.panel > header { padding: .45rem .65rem; }
+}
+
+@media print {
+  nav.onpage, .jb button, .jb-load { display: none !important; }
+  section.panel { break-inside: auto; border-color: #999; }
+  details::details-content { content-visibility: visible; display: block; }
+  button.term::after { content: ""; }
+  button.term { border: 0; }
+  .print-only { display: block; font-size: 1rem; margin-top: 1.5rem; }
+  section.defs [popover].tipbox { display: block !important; position: static !important; inset: auto;
+    margin: .3rem 0; border: 0; box-shadow: none; padding: 0; max-width: none; }
+  main a[href^="http"]::after { content: " <" attr(href) ">"; font-size: .75em; word-break: break-all; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

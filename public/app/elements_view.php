@@ -161,6 +161,8 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
   <div class="alnbox" style="--colw: <?= h((string) $colw) ?>px; --padl: <?= h((string) $padl) ?>px">
     <img src="<?= h(Data::asset((string) $motif['logo'])) ?>" alt="<?= h($logoAlt) ?>" class="logo">
     <table class="aln">
+      <caption class="vh"><?= h($logoAlt) ?>: the consensus, the marked regions and one row per element
+        record; in the grid a base that differs from the consensus is in lower case and underlined.</caption>
       <tbody>
         <tr class="cons">
           <th scope="row" class="lbl">consensus</th>
@@ -197,9 +199,15 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
         </tr>
         <?php foreach ($elements as $e):
             $confirmed = $e['element_type'] === 'confirmed';
-            $window = (string) $e['motif_window']; ?>
+            $window = (string) $e['motif_window'];
+            $mismatches = 0;
+            for ($c = 1; $c <= $width; $c++) {
+                if (!str_contains(motif_code_bases($consensus[$c - 1]), $window[$c - 1] ?? ' ')) {
+                    $mismatches++;
+                }
+            } ?>
           <tr class="<?= $confirmed ? 'conf' : 'pred' ?>">
-            <th scope="row" class="lbl mono"><?= h($e['accession']) ?><span class="vh">: <?= h($e['element_type']) ?> element, window sequence <?= h($window) ?>, score <?= h($e['motif_score']) ?> bits</span></th>
+            <th scope="row" class="lbl mono"><?= h($e['accession']) ?><span class="vh">: <?= h(element_basis($e['element_type'])) ?> element, window sequence <?= h($window) ?>, <?= h((string) $mismatches) ?> of <?= h((string) $width) ?> bases differ from the consensus, score <?= h($e['motif_score']) ?> bits</span></th>
             <?php for ($c = 1; $c <= $width; $c++):
                 $base = $window[$c - 1] ?? ' ';
                 $ok = str_contains(motif_code_bases($consensus[$c - 1]), $base);
@@ -209,11 +217,12 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
                      . ($key !== '' ? ' ' . $key : '')
                      . (($key !== '' && ($colClass[$c - 1] ?? '') !== $key) ? ' cs' : '')
                      . (($key !== '' && ($colClass[$c + 1] ?? '') !== $key) ? ' ce' : ''); ?>
-              <td class="<?= h($cls) ?>"><?= h($base) ?></td>
+              <td class="<?= h($cls) ?>" aria-hidden="true"><?= h($ok ? $base : strtolower($base)) ?></td>
             <?php endfor; ?>
+            <?php $scoreText = motif_score_text($e); ?>
             <td class="sc"><?= h($e['motif_score']) ?> bits<br>
-              <span class="small"><?= h($e['motif_score_pct']) ?>%, <?= h($e['length']) ?> bp,
-              <span class="ev"><?= h($e['element_type']) ?></span></span></td>
+              <span class="small"><?= $scoreText !== '' ? $scoreText . ', ' : '' ?><?= h($e['length']) ?> bp,
+              <span class="ev"><?= h(element_basis($e['element_type'])) ?></span></span></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
@@ -364,7 +373,7 @@ function element_overview_svg(array $origin, array $elements, string $domId): st
         $n = $conf + $pred;
         if ($n > 0) {
             $parts[] = $n . ' ' . $class . ' element' . ($n === 1 ? '' : 's')
-                . ' (' . $conf . ' confirmed, ' . $pred . ' predicted)';
+                . ' (' . $conf . ' experimentally defined, ' . $pred . ' predicted)';
         }
     }
     $title = 'Positions of the elements in ' . ($origin['name'] !== '' ? $origin['name'] : $origin['accession']);
@@ -426,7 +435,7 @@ function element_overview_svg(array $origin, array $elements, string $domId): st
                 $colour = element_colours($class);
                 $type = $e['element_type'] === 'confirmed' ? 'confirmed' : 'predicted';
                 $w = $m['x2'] - $m['x1'];
-                $tip = $e['accession'] . ': ' . $class . ' element, ' . $type . ', '
+                $tip = $e['accession'] . ': ' . $class . ' element, ' . element_basis($type) . ', '
                      . $e['chromosome'] . ':' . bp($e['start']) . '-' . bp($e['end'])
                      . ' (' . $e['length'] . ' bp, ' . ($e['strand'] !== '' ? $e['strand'] : '?') . ' strand)';
                 // A pointed end shows the strand when there is room for one.
@@ -543,9 +552,9 @@ function element_overview_svg(array $origin, array $elements, string $domId): st
                 $colour['edge'],
                 $lx + 19.0,
                 $legendY,
-                h($class . ' ' . $type)
+                h($class . ' ' . element_basis($type))
             );
-            $lx += 19.0 + 6.6 * strlen($class . ' ' . $type) + 16.0;
+            $lx += 19.0 + 6.6 * strlen($class . ' ' . element_basis($type)) + 16.0;
         }
     }
     $svg[] = sprintf(

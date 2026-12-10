@@ -70,7 +70,8 @@ function dataset_label(array $d): string
 function measures_label(string $kind): string
 {
     return [
-        'licensing' => 'MCM loading',
+        // MCM2-7 occupancy, used as an indicator of licensing (review R049).
+        'licensing' => 'MCM occupancy',
         'firing' => 'origin firing',
         'timing' => 'replication timing',
         'orc-without-mcm' => 'ORC without MCM',
@@ -208,136 +209,6 @@ function rule_html(string $s): string
 }
 
 /**
- * Why this origin holds its tier, in one paragraph built from four clauses: the
- * tier clause, a negative-assay clause, a dataset clause on Confirmed pages and a
- * no-assay clause elsewhere. Every clause is chosen by the record it describes.
- *
- * @param list<array<string,string>> $evidence evidence.tsv rows for this origin
- * @param list<array<string,string>> $support  evidence_matrix.tsv rows for this origin
- */
-function tier_reason(array $origin, array $evidence, array $support): string
-{
-    $status = $origin['status'];
-    $ars = 0;
-    $gel = 0;
-    foreach ($evidence as $e) {
-        if (Data::isNegativeAssay($e)) {
-            continue;
-        }
-        if (str_contains($e['method'], '2D gel')) {
-            $gel++;
-        } else {
-            $ars++;
-        }
-    }
-    $negatives = Data::negativeAssaysFor($origin);
-    $spanning = count(array_filter($negatives, static fn (array $n): bool => $n['spans']));
-    $partial = count($negatives) - $spanning;
-    $flagged = ($origin['ars_negative'] ?? 'no') === 'yes';
-
-    $counted = array_values(array_filter($support,
-        static fn (array $r): bool => $r['counts_towards_tier'] === 'yes'));
-    $yes = array_values(array_filter($counted, static fn (array $r): bool => $r['supported'] === 'yes'));
-    $kinds = array_values(array_unique(array_map(
-        static fn (array $r): string => measures_label($r['measures']), $yes)));
-    $n = count($counted);
-    $k = count($yes);
-    $abbrev = '<em>' . h(species_abbrev($origin['species'])) . '</em>';
-    $rule = 'Likely needs both an MCM call and an Ok-seq peak.';
-    $which = ' genome-wide datasets that build sites';
-
-    $parts = [];
-    if (($origin['legacy_id'] ?? '') === '') {
-        $parts[] = '<strong>New in OriDB v3.</strong>';
-    }
-
-    if ($status === 'Confirmed') {
-        $how = [];
-        if ($ars > 0) {
-            $how[] = n_of($ars, 'positive ARS (plasmid) assay record');
-        }
-        if ($gel > 0) {
-            $how[] = n_of($gel, '2D gel record');
-        }
-        $parts[] = 'Confirmed by ' . h(implode(' and ', $how)) . '.';
-        if (($origin['confirmed_qualifier'] ?? '') !== '') {
-            $parts[] = h(ucfirst($origin['confirmed_qualifier'])) . '.';
-        }
-    } elseif ($status === 'Likely') {
-        $parts[] = 'Likely: detected by ' . h($k . ' of ' . $n) . $which . ' ('
-            . h(implode(', ', $kinds)) . ').';
-    } elseif ($status === 'Dubious') {
-        $parts[] = 'Dubious: detected by ' . h($k . ' of ' . $n) . $which . ' ('
-            . h(implode(', ', $kinds)) . '). ' . $rule;
-    } elseif ($status === 'v2 record: not supported by v3 data') {
-        $parts[] = 'v2 record: not supported by v3 data: no v3 site lies within this OriDB v2 '
-            . 'record or within the support limit of it, and it is not detected by any of the '
-            . h((string) $n) . $which . '. It keeps its accession; OriDB v2 called it '
-            . h($origin['v2_status'] !== '' ? $origin['v2_status'] : 'unclassified') . '.';
-    } elseif ($status === 'Unsupported') {
-        $parts[] = 'Unsupported: detected by ' . h($k . ' of ' . $n) . ' genome-wide datasets.';
-    } elseif ($status === 'Not assessed') {
-        $parts[] = 'Not assessed: genome-wide datasets have not yet been scored for ' . $abbrev . '.';
-    } else {
-        $parts[] = h($status) . '.';
-    }
-
-    if ($negatives !== []) {
-        $neg = [];
-        if ($spanning > 0) {
-            $neg[] = n_of($spanning, 'ARS assay') . ' of a fragment containing the whole origin';
-        }
-        if ($partial > 0) {
-            $neg[] = n_of($partial, 'ARS assay') . ' of a fragment covering part of the origin';
-        }
-        $sentence = ucfirst(implode(', and ', $neg)) . ' found no activity.';
-        if ($flagged && $spanning === 0) {
-            $sentence .= ' Together, the negative fragments span the whole site.';
-        }
-        $parts[] = ($status === 'Confirmed' ? 'Conflicting result: ' . lcfirst($sentence) : $sentence);
-    }
-
-    if ($status === 'Confirmed') {
-        if ($counted !== [] && $k === 0) {
-            $parts[] = 'Not detected by any of the ' . h((string) $n) . $which . '.';
-        } elseif ($counted !== []) {
-            $parts[] = 'Detected by ' . h($k . ' of ' . $n) . $which . '.';
-        } else {
-            $parts[] = 'Genome-wide datasets have not yet been scored for ' . $abbrev . '.';
-        }
-    } elseif ($ars === 0 && $gel === 0) {
-        $parts[] = $negatives === []
-            ? 'No ARS (plasmid) assay or 2D gel is recorded for this origin.'
-            : 'No positive ARS assay or 2D gel is recorded for it.';
-    }
-
-    return implode(' ', $parts);
-}
-
-/**
- * How a row of origins.tsv was made, in one sentence (Phase 10 brief 1.2 and 1.4: an
- * assay-only site's page says that its position is its fragment's).
- */
-function site_basis_sentence(array $origin): string
-{
-    $pos = '<span class="mono">' . h($origin['chromosome']) . ':' . h(bp($origin['position'] ?? '')) . '</span>';
-    return match ($origin['site_basis'] ?? '') {
-        'mcm_locus' => 'An MCM locus: Foss 2024 MCM calls merged at 1,160&nbsp;bp, positioned at '
-            . 'its best-ranked call (' . $pos . '); the interval runs from its first call to its last.',
-        'okseq_only' => 'An Ok-seq-only site: an Ok-seq initiation peak with no MCM locus within '
-            . 'reach, positioned at the peak (' . $pos . '); the interval is the peak '
-            . '&plusmn;&nbsp;1,160&nbsp;bp, the Ok-seq positional error.',
-        'assay_only' => 'An assay-only site: a positive assay that lies at no MCM locus or Ok-seq '
-            . 'peak. Its interval is the assayed fragment and its position (' . $pos . ') is the '
-            . 'midpoint of that fragment, not a measured origin position.',
-        'v2_record' => ($origin['species'] ?? '') === 'Saccharomyces cerevisiae'
-            ? 'An OriDB v2 record that no v3 site matches, shown at its v2 interval.'
-            : 'An OriDB v2 origin, carried at its v2 interval until the S. pombe sites are rebuilt.',
-        default => '',
-    };
-}
-
-/**
  * The tokens for an empty value, one meaning each. The Guide states the
  * convention; every page uses these rather than its own word.
  */
@@ -349,7 +220,8 @@ function empty_mark(string $kind): string
         // Something looked and found nothing.
         'none' => '<span class="empty">none</span>',
         // The column does not apply to this row.
-        default => '<span class="empty" title="not applicable" aria-label="not applicable">&ndash;</span>',
+        // The meaning is in the text, not in a title attribute that only a mouse reaches.
+        default => '<span class="empty"><span aria-hidden="true">&ndash;</span><span class="vh">not applicable</span></span>',
     };
 }
 
@@ -357,4 +229,492 @@ function empty_mark(string $kind): string
 function is_unrecorded(?string $v): bool
 {
     return $v === null || trim($v) === '' || strtoupper(trim($v)) === 'NULL';
+}
+
+/* ---------------------------------------------------------------------------
+ * Terms, tips and the origin-page verdict (Phase 12, origin-page brief).
+ *
+ * A term on a page is a button that opens its definition (a popover: declarative
+ * HTML, so it needs no script and opens on click, tap, Enter or Space, and Esc
+ * closes it). The definitions are written here once; the Guide's glossary prints
+ * the same text, so a tip and the Guide cannot disagree. A tip may DEFINE a term,
+ * never qualify a result: anything that changes how a result should be read is
+ * printed in visible text on the page.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Every term that can carry a tip: key => [title, definition as HTML, Guide anchor].
+ *
+ * @return array<string, array{0:string, 1:string, 2:string}>
+ */
+function term_definitions(): array
+{
+    static $defs = null;
+    if ($defs !== null) {
+        return $defs;
+    }
+    $rel = Data::release();
+    $tierText = $rel['tiers']['definitions'] ?? [];
+    $flags = $rel['tiers']['labels']['flags'] ?? [];
+    $foss = dataset_by_id('foss2024_mcm') ?? [];
+    $okseq = dataset_by_id('mcguffee2013_okseq') ?? [];
+    $rankMax = (string) ($foss['rank_max'] ?? '');
+    $okWindow = (int) ($okseq['support_window_bp'] ?? 0);
+    $flag = static fn (string $f): string => h(ucfirst((string) ($flags[$f] ?? $f))) . '.';
+    $trepUnits = (string) ($rel['per_origin_values']['columns']['median_replication_time_composite_min']['units']
+        ?? 'minutes after release from G1 arrest');
+
+    return $defs = [
+        'ars' => ['ARS (plasmid) assay',
+            'A DNA fragment is cloned into a plasmid that lacks an origin; if the plasmid replicates '
+            . 'autonomously in yeast, the fragment can act as an origin. A positive result does not '
+            . 'show that the same DNA fires in its normal chromosomal context.', 'g-ars'],
+        'gel' => ['2D gel',
+            'Two-dimensional gel electrophoresis of a restriction fragment, which separates '
+            . 'replication intermediates by shape. A bubble-shaped intermediate shows that '
+            . 'replication initiates within the fragment at its chromosomal locus.', 'g-2d-gel'],
+        'mcm' => ['MCM call (Foss et al. 2024)',
+            'A ranked MCM binding site from MCM ChEC-seq. Calls of rank ' . h($rankMax !== '' ? bp((int) $rankMax) : '')
+            . ' or better build origins. MCM occupancy is used as an indicator of licensing (helicase '
+            . 'loading in G1), not of firing.', 'g-mcm-call'],
+        'okseq' => ['Ok-seq peak (McGuffee et al. 2013)',
+            'An initiation zone from Okazaki-fragment sequencing: evidence that an origin fires here '
+            . 'in the chromosome. Each peak belongs to one origin: the nearest MCM-built origin when '
+            . 'the peak &plusmn;&nbsp;' . h(bp($okWindow)) . '&nbsp;bp overlaps it, otherwise an '
+            . 'Ok-seq-only origin at the peak.', 'g-okseq-peak'],
+        'oem' => ['Ok-seq OEM (raw)',
+            'Origin efficiency metric from Ok-seq: the difference in Okazaki-fragment strand bias '
+            . 'between the two sides of the origin, from 0 to 1. Higher means the origin fires in '
+            . 'more cells, but the value is not the fraction of cells that fire it. OriDB shows the '
+            . 'raw metric, without the correction the original study applied, so values close to a '
+            . 'termination zone are under-estimates.', 'g-oem'],
+        'trep' => ['Median replication time',
+            'The time (' . h($trepUnits) . ') at which half the cells have replicated the DNA at the '
+            . 'timing peak assigned to this origin. It is a composite: the DNA may be replicated by '
+            . 'this origin or by a fork from a neighbour, so it is not a firing time.', 'g-replication-time'],
+        'corr' => ['Corroboration only',
+            'The Reuter et al. 2024 MCM sets are shown wherever they cover an origin but never create '
+            . 'an origin or change its tier: the footprint table was indexed on the OriDB origin list, '
+            . 'and the ChExMix calls were made only inside windows the authors selected.', 'g-corroborates'],
+        'arsneg' => ['ARS-negative', ars_negative_definition(), 'g-ars-negative'],
+        'contested' => ['Contested', $flag('contested')
+            . ' Both results are recorded and the tier is unchanged.', 'g-contested'],
+        'weak' => ['Weak assay only', $flag('weak assay only')
+            . ' The flag never changes the tier.', 'g-weak'],
+        'curation' => ['Needs curation', $flag('needs-curation')
+            . ' The flag never changes the tier.', 'g-needs-curation'],
+        'plasmid' => ['Plasmid assay only',
+            'A Confirmed origin whose only positive evidence is a plasmid (ARS) assay: no 2D gel and '
+            . 'no assigned Ok-seq peak shows it firing in the chromosome.', 'g-plasmid-only'],
+        'chromo' => ['Chromosomal activity observed',
+            'A Confirmed origin at which a 2D gel or an assigned Ok-seq peak shows origin firing in '
+            . 'the chromosome.', 'g-chromosomal'],
+        'Confirmed' => ['Confirmed', rule_html((string) ($tierText['Confirmed'] ?? '')), 'g-confirmed'],
+        'Likely' => ['Likely', rule_html((string) ($tierText['Likely'] ?? '')), 'g-likely'],
+        'Dubious' => ['Dubious', rule_html((string) ($tierText['Dubious'] ?? '')), 'g-dubious'],
+        'v2 record: not supported by v3 data' => ['v2 record: not supported by v3 data',
+            rule_html((string) ($tierText['v2 record: not supported by v3 data'] ?? '')), 'g-v2-record'],
+        'Not assessed' => ['Not assessed', rule_html((string) ($tierText['Not assessed'] ?? '')), 'g-not-assessed'],
+    ];
+}
+
+/**
+ * A term that opens its definition. Registers the term so that tip_popovers() prints
+ * its popover once, at the end of the page. Without popover support the attribute is
+ * ignored and the definitions read as a list at the end of the page.
+ */
+function term(string $key, ?string $textHtml = null): string
+{
+    $d = term_definitions()[$key] ?? null;
+    if ($d === null) {
+        return $textHtml ?? h($key);
+    }
+    $id = tip_id($key);
+    tips_used($key);
+
+    return '<button type="button" class="term" popovertarget="' . h($id) . '" aria-describedby="'
+        . h($id) . '">' . ($textHtml ?? h($d[0])) . '</button>';
+}
+
+function tip_id(string $key): string
+{
+    return 'tip-' . strtolower(trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', $key), '-'));
+}
+
+/** @return list<string> the keys used so far (and records $add) */
+function tips_used(?string $add = null): array
+{
+    static $used = [];
+    if ($add !== null) {
+        $used[$add] = true;
+    }
+
+    return array_keys($used);
+}
+
+/** The popovers for every term used on the page, once each, plus a printed list. */
+function tip_popovers(): string
+{
+    $keys = tips_used();
+    if ($keys === []) {
+        return '';
+    }
+    $out = '';
+    foreach ($keys as $k) {
+        [$title, $def, $anchor] = term_definitions()[$k];
+        $out .= '<span popover id="' . h(tip_id($k)) . '" class="tipbox"><strong>' . h($title) . '</strong> '
+            . $def . ' <a href="guide.php#' . h($anchor) . '">More in the Guide</a></span>';
+    }
+
+    return '<section class="defs" aria-label="Definitions of the terms on this page">'
+        . '<h2 class="print-only">Definitions</h2>' . $out . '</section>';
+}
+
+/** "8.5 kb" or "640 bp": a distance as a reader scans it. */
+function distance_label(int $bp): string
+{
+    return $bp >= 1000 ? number_format($bp / 1000, 1) . '&nbsp;kb' : bp($bp) . '&nbsp;bp';
+}
+
+/** The name an origin is shown by: its name, or its accession. */
+function origin_display_name(array $o): string
+{
+    return $o['name'] !== '' ? $o['name'] : $o['accession'];
+}
+
+/** The rank of a Foss 2024 MCM call: its number in the deposited ranking. */
+function mcm_rank(string $call): ?int
+{
+    return preg_match('/^Foss2024_MCM_0*(\d+)$/', $call, $m) === 1 ? (int) $m[1] : null;
+}
+
+/**
+ * Assay records grouped for display: records of the same method and result on an
+ * identical fragment share one row, which lists every reference (decision D6). No
+ * record is lost: the per-record view is in the JSON record and evidence.tsv.
+ *
+ * @param list<array<string,string>> $evidence
+ * @return list<array{records: list<array<string,string>>, negative: bool, gel: bool}>
+ */
+function assay_groups(array $evidence): array
+{
+    $groups = [];
+    foreach ($evidence as $e) {
+        $neg = Data::isNegativeAssay($e);
+        $key = implode('|', [$e['method'], $neg ? 'neg' : 'pos', $e['chromosome'], $e['start'], $e['end'],
+            is_unrecorded($e['detail']) ? '' : $e['detail'], $e['strength'] ?? '']);
+        $groups[$key] ??= ['records' => [], 'negative' => $neg, 'gel' => str_contains($e['method'], '2D gel')];
+        $groups[$key]['records'][] = $e;
+    }
+    $out = array_values($groups);
+    // Positive records first, gels before ARS assays, then by position.
+    usort($out, static fn (array $a, array $b): int
+        => [$a['negative'], !$a['gel'], (int) $a['records'][0]['start']]
+           <=> [$b['negative'], !$b['gel'], (int) $b['records'][0]['start']]);
+
+    return $out;
+}
+
+/**
+ * The growth grade of a positive ARS assay as the study reported it (review R047).
+ * Xu et al. 2006 graded positives "+", "weak" and "very weak"; OriDB stores its
+ * ungraded "+" as "strong" (reference/README.md), so the page shows "+" and says so.
+ */
+function strength_as_reported(array $e): string
+{
+    $s = (string) ($e['strength'] ?? '');
+    if (is_unrecorded($s)) {
+        return 'grade not recorded';
+    }
+    if ($s === 'strong' && (string) $e['pmid'] === '17067396') {
+        return '&ldquo;+&rdquo; as reported (an ungraded positive; stored as strong)';
+    }
+
+    return h($s);
+}
+
+/**
+ * The negative assays that re-tested exactly the fragment of a positive assay on the
+ * same row: what the "contested" flag records.
+ *
+ * @param list<array<string,string>> $evidence
+ * @return list<array<string,string>>
+ */
+function contesting_negatives(array $evidence): array
+{
+    $pos = [];
+    foreach ($evidence as $e) {
+        if (!Data::isNegativeAssay($e) && !str_contains($e['method'], '2D gel')) {
+            $pos[$e['chromosome'] . ':' . $e['start'] . '-' . $e['end']] = true;
+        }
+    }
+
+    return array_values(array_filter($evidence, static fn (array $e): bool
+        => Data::isNegativeAssay($e) && isset($pos[$e['chromosome'] . ':' . $e['start'] . '-' . $e['end']])));
+}
+
+/** "Liachko et al. 2013; Xu et al. 2006", from the records' PubMed IDs, once each. */
+function studies_of(array $records): string
+{
+    $who = [];
+    foreach ($records as $r) {
+        $s = study_short((string) ($r['pmid'] ?? $r['study_pmid'] ?? ''));
+        if ($s !== '') {
+            $who[$s] = true;
+        }
+    }
+
+    return implode('; ', array_keys($who));
+}
+
+/**
+ * The one-sentence verdict under an origin's badges: why it has its tier, from the
+ * same records the tier rule read. Terms carry tips.
+ *
+ * @param list<array<string,string>> $evidence
+ * @param list<array<string,string>> $support
+ */
+function origin_verdict(array $origin, array $evidence, array $support): string
+{
+    $status = $origin['status'];
+    $positives = array_values(array_filter($evidence, static fn (array $e): bool => !Data::isNegativeAssay($e)));
+    $gels = count(array_filter($positives, static fn (array $e): bool => str_contains($e['method'], '2D gel')));
+    $ars = count($positives) - $gels;
+    $flags = array_filter(explode(';', (string) ($origin['flags'] ?? '')));
+    $yes = static function (string $measures) use ($support): ?array {
+        foreach ($support as $r) {
+            if ($r['counts_towards_tier'] === 'yes' && $r['measures'] === $measures && $r['supported'] === 'yes') {
+                return $r;
+            }
+        }
+
+        return null;
+    };
+    $mcm = $yes('licensing');
+    $fire = $yes('firing');
+    $scored = Data::speciesIsScored($origin['species']);
+    $abbrev = '<em>' . h(species_abbrev($origin['species'])) . '</em>';
+    $rank = $mcm !== null ? mcm_rank($mcm['call']) : null;
+    $mcmText = term('mcm', 'MCM call') . ($rank !== null ? ' (Foss rank ' . h(bp($rank)) . ')' : '');
+    $oem = (string) ($origin['okseq_activity_oem'] ?? '');
+    $fireText = term('okseq', 'Ok-seq peak') . ($oem !== '' ? ' (OEM ' . h(number_format((float) $oem, 2)) . ')' : '');
+    $noAssay = $positives === []
+        ? ($evidence === [] ? 'No ARS assay or 2D gel is recorded.' : 'No positive ARS assay or 2D gel is recorded.')
+        : '';
+
+    $parts = [];
+    if (($origin['legacy_id'] ?? '') === '') {
+        $parts[] = '<strong>New in OriDB v3.</strong>';
+    }
+    if ($status === 'Confirmed') {
+        $how = [];
+        if ($gels > 0) {
+            $how[] = h(bp($gels)) . ' ' . term('gel', $gels === 1 ? '2D gel' : '2D gels');
+        }
+        if ($ars > 0) {
+            $how[] = h(bp($ars)) . ' positive ' . term('ars', $ars === 1 ? 'ARS assay' : 'ARS assays');
+        }
+        $s = 'Confirmed by ' . implode(' and ', $how);
+        if (in_array('weak assay only', $flags, true)) {
+            $s .= ', graded very weak';
+        }
+        if (in_array('contested', $flags, true)) {
+            $s .= '; the same fragment failed a later ARS re-test';
+        }
+        $parts[] = $s . '.';
+        if (!$scored) {
+            $parts[] = 'Genome-wide call sets have not yet been scored for ' . $abbrev . '.';
+        } elseif ($mcm !== null && $fire !== null) {
+            $parts[] = 'An ' . $mcmText . ' and an ' . $fireText . ' lie at the origin.';
+        } elseif ($mcm !== null) {
+            $parts[] = 'An ' . $mcmText . ' lies at the origin; no Ok-seq peak is assigned to it.';
+        } elseif ($fire !== null) {
+            $parts[] = 'An ' . $fireText . ' lies at the origin; no MCM call is assigned to it.';
+        } else {
+            $parts[] = 'No MCM call or Ok-seq peak is assigned to it.';
+        }
+    } elseif ($status === 'Likely') {
+        $parts[] = 'An ' . $mcmText . ' and an ' . $fireText . ' lie at the origin. ' . $noAssay;
+    } elseif ($status === 'Dubious') {
+        $parts[] = $mcm !== null
+            ? 'One call set only: an ' . $mcmText . '. No Ok-seq peak is assigned. ' . $noAssay
+            : 'One call set only: an ' . $fireText . '. No MCM call is assigned. ' . $noAssay;
+    } elseif ($status === 'v2 record: not supported by v3 data') {
+        $parts[] = 'OriDB v2 listed an origin here (' . h($origin['v2_status'] !== '' ? $origin['v2_status'] : 'status not recorded')
+            . ' in v2). No MCM locus, Ok-seq peak or positive assay of this release lies inside the record '
+            . 'or within its support limit.';
+    } elseif ($status === 'Not assessed') {
+        $parts[] = 'Not assessed: genome-wide call sets have not yet been scored for ' . $abbrev . '. ' . $noAssay;
+    } else {
+        $parts[] = h($status) . '.';
+    }
+
+    return trim(implode(' ', $parts));
+}
+
+/**
+ * The caveats that change how an origin should be used. They are printed in a box
+ * that is never folded (brief, section 5.2): plasmid assay only, contested, weak
+ * assay only, ARS-negative, a failed fragment that covers part of the origin,
+ * needs-curation and, as a neutral note, Dubious.
+ *
+ * @param list<array<string,string>> $evidence
+ * @return array{warn: list<string>, note: list<string>}
+ */
+function origin_caveats(array $origin, array $evidence): array
+{
+    $status = $origin['status'];
+    $flags = array_filter(explode(';', (string) ($origin['flags'] ?? '')));
+    $scored = Data::speciesIsScored($origin['species']);
+    $warn = [];
+    $note = [];
+    if ($status === 'Confirmed' && ($origin['confirmed_qualifier'] ?? '') === 'plasmid assay only') {
+        $warn[] = '<strong>Plasmid assay only.</strong> The cloned fragment acted as an origin on a plasmid; '
+            . 'this does not show that the origin fires in the chromosome. '
+            . ($scored ? 'No Ok-seq peak is assigned here; firing data can miss an origin that fires in few cells.'
+                : 'Genome-wide firing data have not yet been scored for <em>'
+                  . h(species_abbrev($origin['species'])) . '</em>.');
+    }
+    $contesting = contesting_negatives($evidence);
+    if (in_array('contested', $flags, true)) {
+        $sizes = array_unique(array_map(static fn (array $e): string
+            => bp((int) $e['end'] - (int) $e['start'] + 1), $contesting));
+        $warn[] = '<strong>Contested.</strong> The same '
+            . ($sizes !== [] ? h(implode(' and ', $sizes)) . '&nbsp;bp ' : '')
+            . 'fragment failed a later ARS re-test' . ($contesting !== [] ? ' (' . h(studies_of($contesting)) . ')' : '')
+            . '. Both results are recorded; the origin stays Confirmed. '
+            . '<a href="guide.php#g-contested">What contested means</a>.';
+    }
+    if (in_array('weak assay only', $flags, true)) {
+        $pos = array_values(array_filter($evidence, static fn (array $e): bool => !Data::isNegativeAssay($e)));
+        $warn[] = '<strong>Weak assay only.</strong> '
+            . (count($pos) === 1 ? 'The only positive assay was graded very weak'
+                : 'Every positive assay recorded here was graded very weak')
+            . ' (' . h(studies_of($pos)) . ').';
+    }
+    $negatives = Data::negativeAssaysFor($origin);
+    if (($origin['ars_negative'] ?? 'no') === 'yes' && !in_array('contested', $flags, true)) {
+        $warn[] = '<strong>ARS-negative.</strong> ' . ars_negative_definition();
+    }
+    $partial = array_filter($negatives, static fn (array $n): bool => !$n['spans']);
+    if ($partial !== [] && ($origin['ars_negative'] ?? 'no') !== 'yes') {
+        $warn[] = '<strong>' . (count($partial) === 1 ? 'A fragment overlapping part of this origin failed.'
+            : h(bp(count($partial))) . ' fragments overlapping part of this origin failed.') . '</strong> '
+            . 'A negative ARS assay of part of an origin does not show that the origin lacks activity; '
+            . 'the fragments are in the assay table.';
+    }
+    if (in_array('needs-curation', $flags, true)) {
+        $warn[] = '<strong>Needs curation.</strong> '
+            . h(ucfirst((string) (Data::release()['tiers']['labels']['flags']['needs-curation'] ?? ''))) . '.';
+    }
+    if ($status === 'Dubious') {
+        $c = Data::confirmedCalibration()[$origin['species']] ?? null;
+        $share = $c !== null && $c['confirmed'] > 0
+            ? h((string) round(100 * $c['fail'] / $c['confirmed'])) . '% of Confirmed origins ('
+              . h(bp($c['fail'])) . ' of ' . h(bp($c['confirmed'])) . ')'
+            : 'Many Confirmed origins';
+        $note[] = 'Dubious describes the evidence, not the origin. ' . $share . ' would also fail the '
+            . 'test for Likely, so a missing second call set is weak evidence that no origin is here.';
+    }
+
+    return ['warn' => $warn, 'note' => $note];
+}
+
+/**
+ * A motif score as a reader can use it (review R026): the score in bits, and, for an
+ * A element, the share of the experimentally defined A elements that score lower. A
+ * score below 0 bits is no better than the genome background and is said so in
+ * words. The range percentage the build stores (motif_score_pct) is not shown.
+ */
+function motif_score_text(array $e): string
+{
+    $score = (string) ($e['motif_score'] ?? '');
+    if ($score === '') {
+        return '';
+    }
+    $v = (float) $score;
+    if ($v < 0) {
+        return 'below 0 bits: no better than background';
+    }
+    static $ref = null;
+    if ($ref === null) {
+        $ref = [];
+        foreach (Data::elements() as $x) {
+            if ($x['element_type'] === 'confirmed' && $x['motif_score'] !== '') {
+                $ref[$x['element_class']][] = (float) $x['motif_score'];
+            }
+        }
+    }
+    $pool = $ref[$e['element_class']] ?? [];
+    if (count($pool) < 10) {
+        return '';
+    }
+    $below = count(array_filter($pool, static fn (float $s): bool => $s < $v));
+
+    return 'higher than ' . (int) round(100 * $below / count($pool)) . '% of experimentally defined '
+        . h($e['element_class']) . ' elements';
+}
+
+/** The basis of an element record in words: "experimentally defined" or "predicted" (R031). */
+function element_basis(string $type): string
+{
+    return $type === 'confirmed' ? 'experimentally defined' : ($type === '' ? 'not recorded' : $type);
+}
+
+/**
+ * Element records grouped into loci (review R017): records of one class whose
+ * intervals overlap are one locus, however many studies reported it.
+ *
+ * @param list<array<string,string>> $elements placed and unplaced element records
+ * @return list<array{class:string, start:int, end:int, chromosome:string, records: list<array<string,string>>}>
+ */
+function element_loci(array $elements): array
+{
+    $placed = array_values(array_filter($elements, static fn (array $e): bool => $e['start'] !== ''));
+    usort($placed, static fn (array $a, array $b): int
+        => [$a['element_class'], (int) $a['start']] <=> [$b['element_class'], (int) $b['start']]);
+    $loci = [];
+    foreach ($placed as $e) {
+        $n = count($loci) - 1;
+        if ($n >= 0 && $loci[$n]['class'] === $e['element_class'] && (int) $e['start'] <= $loci[$n]['end']) {
+            $loci[$n]['end'] = max($loci[$n]['end'], (int) $e['end']);
+            $loci[$n]['records'][] = $e;
+            continue;
+        }
+        $loci[] = ['class' => $e['element_class'], 'chromosome' => $e['chromosome'],
+                   'start' => (int) $e['start'], 'end' => (int) $e['end'], 'records' => [$e]];
+    }
+
+    return $loci;
+}
+
+/**
+ * What kind of evidence an OriDB v2 mapping study is (review R025): most are
+ * independent measurements; two took their positions from the OriDB list, and one is
+ * a prediction from sequence. The two "derived" readings are the site review's
+ * (R025, with reference/calls/study_resolution.csv for Crabbe 2010).
+ */
+function v2_study_kind(string $study): string
+{
+    return [
+        'Szilard2010_ori' => 'derived from the OriDB list: OriDB (2007) loci, positions refined by MCM ChIP-chip; not independent',
+        'Crabbe2010_ori' => 'derived from the OriDB list: coordinates curated onto it; not independent',
+        'Segurado2003_ori' => 'sequence prediction (A+T-rich islands), not an experiment',
+    ][$study] ?? 'independent measurement';
+}
+
+/**
+ * The Name cell of Browse and Search (review R087): the name where there is one, else
+ * the systematic name, never a bare "unnamed"; other names in small text beneath.
+ */
+function origin_name_cell(array $o): string
+{
+    $out = $o['name'] !== '' ? h($o['name'])
+        : '<span class="mono">' . h($o['systematic']) . '</span> <span class="unit">systematic</span>';
+    if ($o['name'] !== '' && $o['systematic'] !== '' && $o['systematic'] !== $o['name']) {
+        $out .= ' <span class="unit mono">' . h($o['systematic']) . '</span>';
+    }
+    $aka = array_values(array_filter(array_map('trim', explode(',', (string) $o['other_names']))));
+
+    return $out . ($aka !== [] ? '<br><span class="small">also ' . h(implode(', ', $aka)) . '</span>' : '');
 }

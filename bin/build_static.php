@@ -109,6 +109,12 @@ foreach (Data::origins() as $o) {
 // and the mirror, which cannot send a status, serves the same tombstone.
 foreach (Data::retiredAll() as $r) {
     $targets[] = ['origin.php', ['id' => $r['accession']]];
+    // A merged accession redirects to its origin with a notice (D5): the mirror cannot
+    // send a 301, so the accession's page refreshes to a copy of the target that
+    // carries the notice.
+    if (($r['merged_into'] ?? '') !== '' && Data::origin($r['merged_into']) !== null) {
+        $targets[] = ['origin.php', ['id' => $r['merged_into'], 'from' => $r['accession']]];
+    }
 }
 
 // Dynamic endpoints with no PHP in a static mirror: alias them to pre-rendered files.
@@ -177,6 +183,21 @@ foreach ($targets as [$page, $query]) {
             $file = $map[$key] ?? static_name($m[2], $query);
 
             return $m[1] . $file . ($m[4] ?? '') . $m[5];
+        },
+        $html
+    );
+
+    // The refresh of a merged accession's page names a dynamic URL too.
+    $html = preg_replace_callback(
+        '/(<meta http-equiv="refresh" content="0; url=)([a-z0-9_\/-]+\.php)(\?[^"#]*)?(")/i',
+        static function (array $m) use ($map): string {
+            $query = [];
+            if (($m[3] ?? '') !== '') {
+                parse_str(html_entity_decode(ltrim($m[3], '?'), ENT_QUOTES, 'UTF-8'), $query);
+            }
+            $key = $m[2] . '?' . http_build_query($query);
+
+            return $m[1] . ($map[$key] ?? static_name($m[2], $query)) . $m[4];
         },
         $html
     );

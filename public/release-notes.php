@@ -33,7 +33,7 @@ require ORIDB_APP_DIR . '/header.php';
 <h1>Release notes</h1>
 <p class="lede">
   Release <strong><?= h($release['release']) ?></strong>, generated <?= h($release['generated']) ?>.
-  This is a trial: tiers, wording and URLs may change, and the site is published so that it can be
+  This is a trial: tiers, wording and URLs may change, and the website is published so that it can be
   checked and argued with.
 </p>
 
@@ -55,7 +55,7 @@ require ORIDB_APP_DIR . '/header.php';
       datasets.</li>
   <?php endif; ?>
   <?php if ($unscored !== []): ?>
-  <li>No genome-wide dataset is yet scored for <?= species_list_html($unscored) ?>, so its origins
+  <li>No genome-wide call set is yet scored for <?= species_list_html($unscored) ?>, so its origins
       are either Confirmed by an assay or Not assessed. Profiles for that species are served in the
       <a href="datahub.php">data hub</a> but are not yet converted into scored calls.</li>
   <?php endif; ?>
@@ -111,10 +111,10 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="changes">Changes since OriDB v2</h2>
 <ul>
   <li><strong>Since 3.0.0-trial.3 the <em>S.&nbsp;cerevisiae</em> catalogue is built v3-first.</strong>
-      Sites are made from genome-wide calls (MCM ChEC of Foss <em>et al.</em> 2024 and Ok-seq of
+      Origins are made from genome-wide calls (MCM ChEC of Foss <em>et al.</em> 2024 and Ok-seq of
       McGuffee <em>et al.</em> 2013) and from positive assays, and each OriDB v2 record is then
-      linked to the site it matches. Tiers are Confirmed, Likely and Dubious, computed as
-      described on <a href="methods.php#tier-rule">Methods</a>; a v2 record that no site
+      linked to the origin it matches. Tiers are Confirmed, Likely and Dubious, computed as
+      described on <a href="methods.php#tier-rule">Methods</a>; a v2 record that no origin
       matches keeps its accession as &ldquo;v2 record: not supported by v3 data&rdquo;, with its
       v2 tier shown as history. The Reuter <em>et al.</em> 2024 sets corroborate only. The
       CHANGELOG gives the counts and the v2-to-v3 crosswalk is
@@ -122,15 +122,15 @@ require ORIDB_APP_DIR . '/header.php';
   <?php $cal = $release['calibration']['sensitivity_on_confirmed'] ?? null; ?>
   <?php if ($cal !== null): ?>
   <li>Calibration: <?= h(bp((int) $cal['meet_likely'])) ?> of the
-      <?= h(bp((int) $cal['n_confirmed_sites'])) ?> Confirmed <em>S.&nbsp;cerevisiae</em> sites
-      meet the test for Likely (<?= h((string) $cal['pct']) ?>%), so a Dubious site or an
+      <?= h(bp((int) $cal['n_confirmed_sites'])) ?> Confirmed <em>S.&nbsp;cerevisiae</em> origins
+      meet the test for Likely (<?= h((string) $cal['pct']) ?>%), so a Dubious origin or an
       unsupported v2 record is not shown to be absent. The rank cut was tuned on Confirmed
-      sites. <a href="methods.php#calibration">Calibration</a>.</li>
+      origins. <a href="methods.php#calibration">Calibration</a>.</li>
   <?php endif; ?>
-  <li>Confirmed sites carry a qualifier (chromosomal activity observed, or plasmid assay only)
+  <li>Confirmed origins carry a qualifier (chromosomal activity observed, or plasmid assay only)
       and may carry the flags <em>contested</em>, <em>weak assay only</em> or
       <em>needs-curation</em>; they are never demoted. <a href="guide.php#flags">Labels and flags</a>.</li>
-  <li><?= h(n_of((int) ($release['tiers']['novel_sites']['n'] ?? 0), 'site')) ?> with no OriDB v2 record:
+  <li><?= h(n_of((int) ($release['tiers']['novel_sites']['n'] ?? 0), 'origin')) ?> with no OriDB v2 record:
       <?php foreach ($release['tiers']['novel_sites']['accessions'] ?? [] as $i => $acc): ?><?= $i > 0 ? ', ' : '' ?><a class="mono" href="<?= h(u('origin.php', ['id' => $acc])) ?>"><?= h($acc) ?></a><?php endforeach; ?>.</li>
   <li>ARS assays published since OriDB v2 were curated:
       <?= h(n_of((int) ($release['curated_assays']['n'] ?? 0), 'record')) ?>
@@ -140,7 +140,7 @@ require ORIDB_APP_DIR . '/header.php';
       against the sequence; each record keeps its original coordinates.</li>
   <li>Origin elements are placed by their sequence rather than by the coordinates v2 stored.</li>
 </ul>
-<p>How the OriDB v2 status of each record maps to the tier or class of the row that carries its accession in this release (records merged into another site are listed under <a href="#retired">Withdrawn accessions</a>):</p>
+<p>How the OriDB v2 status of each record maps to the tier or class of the row that carries its accession in this release (records merged into another origin are listed under <a href="#retired">Withdrawn accessions</a>):</p>
 <?php foreach ($cross as $sp => $rows):
     $v2Order = ['Confirmed' => 0, 'Likely' => 1, 'Dubious' => 2, 'not recorded' => 3, 'not in v2' => 4];
     uksort($rows, static fn (string $a, string $b): int => ($v2Order[$a] ?? 5) <=> ($v2Order[$b] ?? 5)); ?>
@@ -162,9 +162,9 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="retired">Withdrawn accessions</h2>
 <?php $retired = Data::retiredAll(); ?>
 <p>
-  An accession is never reused. A withdrawn one still resolves: its page answers
-  <em>410 Gone</em> with the reason and, where the origin was merged into another, a link to
-  it. <?= h(ucfirst(n_of(count($retired), 'accession'))) ?> <?= count($retired) === 1 ? 'is' : 'are' ?>
+  An accession is never reused. A withdrawn one still resolves: where the origin was merged into
+  another, its address redirects to that origin, which says why; otherwise its page answers
+  <em>410 Gone</em> with the reason. <?= h(ucfirst(n_of(count($retired), 'accession'))) ?> <?= count($retired) === 1 ? 'is' : 'are' ?>
   withdrawn; the list is also published as <span class="mono">retired.tsv</span> on
   <a href="downloads.php">Downloads</a>.
 </p>

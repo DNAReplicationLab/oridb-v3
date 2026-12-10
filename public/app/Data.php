@@ -95,6 +95,67 @@ final class Data
         return self::table('retired');
     }
 
+    /**
+     * The calls of calls.tsv that a row created, joined, is corroborated by or carries
+     * as context: the released record of which call belongs where, so the page and the
+     * download cannot disagree (origin-page brief, section 9).
+     *
+     * @return list<array<string,string>>
+     */
+    public static function callsFor(string $accession): array
+    {
+        return array_values(array_filter(
+            self::indexBy('calls', 'site')[$accession] ?? [],
+            static fn (array $c): bool => $c['assignment'] !== 'unassigned'
+        ));
+    }
+
+    /**
+     * The nearest catalogued origin on each side of a row, on the same chromosome,
+     * with the edge-to-edge distance in bp (0 when they overlap). OriDB v2 records that
+     * no v3 origin matches are not neighbours of anything: they are history, not
+     * origins (review R038). Computed from origins.tsv, so it moves with the data.
+     *
+     * @return array{left: ?array{origin: array<string,string>, distance: int},
+     *               right: ?array{origin: array<string,string>, distance: int}}
+     */
+    public static function neighbours(array $origin): array
+    {
+        static $byChrom = null;
+        if ($byChrom === null) {
+            $byChrom = [];
+            foreach (self::origins() as $o) {
+                if ($o['status'] === 'v2 record: not supported by v3 data') {
+                    continue;
+                }
+                $byChrom[$o['species'] . '|' . $o['chromosome']][] = $o;
+            }
+        }
+        $s = (int) $origin['start'];
+        $e = (int) $origin['end'];
+        $left = null;
+        $right = null;
+        foreach ($byChrom[$origin['species'] . '|' . $origin['chromosome']] ?? [] as $o) {
+            if ($o['accession'] === $origin['accession']) {
+                continue;
+            }
+            $os = (int) $o['start'];
+            $oe = (int) $o['end'];
+            $mid = ($os + $oe) / 2;
+            $gap = max(0, max($os - $e, $s - $oe));
+            // Which side: by midpoint, so an overlapping neighbour still has a side.
+            if ($mid < ($s + $e) / 2 || ($mid === ($s + $e) / 2 && $o['accession'] < $origin['accession'])) {
+                if ($left === null || $gap < $left['distance']) {
+                    $left = ['origin' => $o, 'distance' => $gap];
+                }
+            } elseif ($right === null || $gap < $right['distance']) {
+                $right = ['origin' => $o, 'distance' => $gap];
+            }
+        }
+
+        return ['left' => $left, 'right' => $right];
+    }
+
     /** @return list<array<string,string>> */
     public static function evidenceFor(string $accession): array
     {
