@@ -105,7 +105,7 @@ require ORIDB_APP_DIR . '/header.php';
       gel, positive or negative.</li>
   <li><strong>Elements</strong>: A, B2 or B3 element records this study defined or predicted. One
       element reported by two studies is one record each.</li>
-  <li><strong>Datasets</strong>: registered genome-wide datasets from this study, scored against
+  <li><strong>Call sets</strong>: registered genome-wide call sets from this study, scored against
       every origin of the species (<a href="methods.php#datasets">Methods</a>).</li>
   <li><strong>v2 mapping</strong>: origins OriDB v2 listed from this genome-wide mapping study,
       linked by overlap (<a href="methods.php#v2-studies">Methods</a>). These do not count towards
@@ -132,7 +132,7 @@ $table = static function (array $rows, bool $withElements, ?string $sp) use ($co
 <table>
   <thead><tr><th scope="col">Reference</th><th scope="col">Title</th><th scope="col">Journal</th><th scope="col" class="num">Origins assayed</th>
              <?php if ($withElements): ?><th scope="col" class="num">Elements</th><?php endif; ?>
-             <th scope="col" class="num">Datasets</th><th scope="col" class="num">v2 mapping</th></tr></thead>
+             <th scope="col" class="num">Call sets</th><th scope="col" class="num">v2 mapping</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $s): ?>
     <tr>
@@ -192,7 +192,7 @@ foreach (Data::elements() as $el) {
 <h2 id="unplaced">Species not established</h2>
 <p class="small">
   These publications are cited by a record whose species could not be read from the origins,
-  elements or datasets they contribute. That is a curation gap, not a property of the paper.
+  elements or call sets they contribute. That is a curation gap, not a property of the paper.
 </p>
 <?php $table($unplaced, true, null); ?>
 <?php endif; ?>

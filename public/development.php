@@ -7,7 +7,7 @@ require ORIDB_APP_DIR . '/header.php';
 ?>
 <h1>Development</h1>
 <p class="lede">
-  How this site is built, for contributors. What the database contains and how to read it is in
+  How this website is built, for contributors. What the database contains and how to read it is in
   the <a href="guide.php">Guide</a>; how values are derived is on <a href="methods.php">Methods</a>.
 </p>
 <p id="known-issues">
@@ -20,7 +20,7 @@ require ORIDB_APP_DIR . '/header.php';
   <a href="https://github.com/DNAReplicationLab/oridb-v3">github.com/DNAReplicationLab/oridb-v3</a>.
 </p>
 
-<h2 id="architecture">How the site is built</h2>
+<h2 id="architecture">How the website is built</h2>
 <ul>
   <li><strong>Flat files, read through one accessor.</strong> The release is a set of TSV files
       plus <span class="mono">release.json</span>, and <span class="mono">public/app/Data.php</span>
@@ -35,7 +35,7 @@ require ORIDB_APP_DIR . '/header.php';
       geometry and the track list are read from the release files and from the hub&rsquo;s own
       configuration, and the test suite fails on a hard-coded count or assembly name.</li>
   <li><strong>Assets carry a content hash</strong>, so a changed stylesheet arrives as a new URL.</li>
-  <li><strong>One template set, two outputs.</strong> The same PHP templates render the live site
+  <li><strong>One template set, two outputs.</strong> The same PHP templates render the live website
       and a flat-HTML mirror for review.</li>
 </ul>
 
@@ -52,8 +52,8 @@ require ORIDB_APP_DIR . '/header.php';
 <ul>
   <li><strong>Scored genome-wide data for <em>S.&nbsp;pombe</em>.</strong> The
       <a href="datahub.php">data hub</a> serves fission yeast profiles, but none is yet a registered
-      dataset, so every fission yeast origin that is not Confirmed is Not assessed. The first need
-      is a set of MCM calls, because the Likely test requires an MCM dataset.</li>
+      call set, so every fission yeast origin that is not Confirmed is Not assessed. The first need
+      is a set of MCM calls, because the Likely test requires an MCM call set.</li>
   <li><strong>A database back end.</strong> The trial is flat files on purpose: it keeps the
       release reproducible and checksummed while the schema is still moving.</li>
   <li><strong>Stable URLs.</strong> Accessions are permanent; the paths that serve them are not

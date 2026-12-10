@@ -6,5 +6,5 @@ $title = 'Not found';
 require ORIDB_APP_DIR . '/header.php';
 ?>
 <h1>Not found</h1>
-<p>That page does not exist in the trial site. Try <a href="browse.php">Browse</a> or <a href="search.php">Search</a>.</p>
+<p>That page does not exist on the trial website. Try <a href="browse.php">Browse</a> or <a href="search.php">Search</a>.</p>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

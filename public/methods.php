@@ -70,10 +70,10 @@ require ORIDB_APP_DIR . '/header.php';
 
 <nav class="toc" aria-label="Contents of this page">
   <ol>
-    <li><a href="#datasets">Registered genome-wide datasets</a></li>
-    <li><a href="#support-rule">When a dataset detects an origin</a></li>
+    <li><a href="#datasets">Registered call sets</a></li>
+    <li><a href="#support-rule">When a call set detects an origin</a></li>
     <li><a href="#tier-rule">The tier rule in full</a></li>
-    <li><a href="#v2-studies">OriDB v2 records that no site matches</a></li>
+    <li><a href="#v2-studies">OriDB v2 records that no origin matches</a></li>
     <li><a href="#values">Firing efficiency and replication time</a></li>
     <li><a href="#elements">Origin elements: placement and scoring</a></li>
     <li><a href="#sources">Data sources</a></li>
@@ -81,18 +81,19 @@ require ORIDB_APP_DIR . '/header.php';
   </ol>
 </nav>
 
-<h2 id="datasets">Registered genome-wide datasets</h2>
+<h2 id="datasets">Registered call sets</h2>
 <p>
-  Each registered dataset is a set of calls from one study. Since release 3.0.0-trial.3 the two
-  datasets marked as counting <strong>build</strong> the <em>S.&nbsp;cerevisiae</em> sites: every
-  MCM call within the rank cut and every Ok-seq peak creates a site or joins one, and decides its
-  tier. The others are recorded beside the sites, so that a reader can see they were examined,
-  and never create or promote a site. Every call and where it went is in
+  Each registered call set (a registered dataset) is a set of calls from one study. Since release
+  3.0.0-trial.3 the two call sets marked as counting <strong>build</strong> the
+  <em>S.&nbsp;cerevisiae</em> origins: every MCM call within the rank cut and every Ok-seq peak
+  creates a site or joins one, and decides its tier; each site the build makes is published as an
+  origin. The other call sets are recorded beside the origins, so that a reader can see they were
+  examined, and never create or promote an origin. Every call and where it went is in
   <span class="mono">calls.tsv</span>.
 </p>
 <div class="tablewrap">
 <table>
-  <thead><tr><th scope="col">Dataset</th><th scope="col">Species</th><th scope="col">Measures</th>
+  <thead><tr><th scope="col">Call set</th><th scope="col">Species</th><th scope="col">Measures</th>
              <th scope="col">Counts towards the tier</th><th scope="col" class="num">Window</th>
              <th scope="col">Calls used</th></tr></thead>
   <tbody>
@@ -112,8 +113,8 @@ require ORIDB_APP_DIR . '/header.php';
 </div>
 <ul>
   <li><strong>Windows.</strong> For Ok-seq and replication timing the window is the
-      dataset&rsquo;s measured positional error: the 75th-percentile distance from its calls to
-      curated confirmed origins. The two MCM datasets locate origins more precisely than that,
+      call set&rsquo;s measured positional error: the 75th-percentile distance from its calls to
+      curated confirmed origins. The two MCM call sets locate origins more precisely than that,
       but are given a fixed, wider window to tolerate the imprecise coordinates of many v2
       records; the window for the MCM footprints of Reuter <em>et al.</em> 2024 is provisional.</li>
   <li><strong>Why timing does not count.</strong> A replication-timing peak locates where DNA is
@@ -121,13 +122,13 @@ require ORIDB_APP_DIR . '/header.php';
   <li><strong>Why ORC alone does not count.</strong> ORC bound without MCM is not licensing, and
       the study annotates those sites as non-origins. They are recorded so that the page can
       say an ORC footprint without MCM lies near an origin, and they never support it.</li>
-  <li id="independence"><strong>Independence.</strong> The genome-wide datasets are not wholly
+  <li id="independence"><strong>Independence.</strong> The genome-wide call sets are not wholly
       independent of OriDB&rsquo;s own origin list. <strong>The two Reuter <em>et al.</em> 2024
       sets are indexed on OriDB and are used only as corroboration.</strong> The MCM footprint
       table was built at the OriDB origin list, and the deposited ChExMix events for Mcm4 were
       called only inside about 350 windows the authors chose around known origins, so a missing
       call is not evidence against a site. Both are shown at every site they cover; neither counts
-      towards a tier, and two licensing datasets without firing (Foss and Reuter) never make a
+      towards a tier, and two licensing call sets without firing (Foss and Reuter) never make a
       site Likely. <strong>The rank cut on the MCM sites of Foss <em>et al.</em> 2024 (the top
       500) was tuned on Confirmed sites</strong>, weighing how many Confirmed origins it captures
       against how many ARS-negative fragments it falls in, so the share of Confirmed sites that
@@ -136,7 +137,7 @@ require ORIDB_APP_DIR . '/header.php';
       gives the rule&rsquo;s chance rate and a sweep of the rank cut.</li>
 </ul>
 
-<h2 id="support-rule">When a dataset detects an origin</h2>
+<h2 id="support-rule">When a call set detects an origin</h2>
 <?php $sr = $release['support_rule'] ?? []; ?>
 <p><?= rule_html((string) ($sr['limit'] ?? '')) ?></p>
 <p><strong>One call, one origin.</strong> <?= rule_html((string) ($sr['one_call_one_site'] ?? '')) ?>
@@ -150,16 +151,16 @@ require ORIDB_APP_DIR . '/header.php';
   <?php endforeach; ?>
 </ol>
 <p>
-  A negative ARS assay never sets a tier. It sets the ARS-negative flag on a site only when one
-  negative fragment, or several together, span the whole site; a fragment that covers part of a
-  site is shown on its page without the flag. It describes the fragment tested, and a fragment
+  A negative ARS assay never sets a tier. It sets the ARS-negative flag on an origin only when one
+  negative fragment, or several together, span the whole origin; a fragment that covers part of an
+  origin is shown on its page without the flag. It describes the fragment tested, and a fragment
   can contain an origin that a positive assay confirms.
 </p>
 <p>
-  <strong>Accessions.</strong> A site that an OriDB v2 record links to carries that record&rsquo;s
-  accession. Where one record links to several sites, the best-ranked site takes it; where
-  several records link to one site, one keeps it by rule and the others are merged into it, with
-  a redirect (both cases carry the <em>needs-curation</em> flag). A site that no v2 record links
+  <strong>Accessions.</strong> An origin that an OriDB v2 record links to carries that record&rsquo;s
+  accession. Where one record links to several origins, the best-ranked origin takes it; where
+  several records link to one origin, one keeps it by rule and the others are merged into it, with
+  a redirect (both cases carry the <em>needs-curation</em> flag). An origin that no v2 record links
   to has a new accession, frozen when it is first issued:
   <?= h((string) ($release['tiers']['novel_sites']['n'] ?? 0)) ?> in this release. Every
   accession that disappears is listed, with its reason, in <span class="mono">retired.tsv</span>,
@@ -169,9 +170,9 @@ require ORIDB_APP_DIR . '/header.php';
 <h3 id="calibration">Calibration</h3>
 <p>
   <?php foreach (Data::confirmedCalibration() as $sp => $c): ?>
-    Applied to the Confirmed <em><?= h(species_abbrev($sp)) ?></em> sites, the test for Likely
+    Applied to the Confirmed <em><?= h(species_abbrev($sp)) ?></em> origins, the test for Likely
     passes <?= h(bp($c['confirmed'] - $c['fail'])) ?> of <?= h(bp($c['confirmed'])) ?> and fails
-    <?= h(bp($c['fail'])) ?>. A site that fails it is therefore not shown to be absent.
+    <?= h(bp($c['fail'])) ?>. An origin that fails it is therefore not shown to be absent.
   <?php endforeach; ?>
   <?php if ($rnd !== []): ?>
     An interval of the same width as an OriDB v2 record that v2 did not call Confirmed, placed at
@@ -204,9 +205,9 @@ require ORIDB_APP_DIR . '/header.php';
 </div>
 <?php endif; ?>
 
-<h2 id="v2-studies">OriDB v2 records that no site matches</h2>
+<h2 id="v2-studies">OriDB v2 records that no origin matches</h2>
 <p>
-  <?= h(bp($carried)) ?> <em>S.&nbsp;cerevisiae</em> records of OriDB v2 link to no v3 site: no MCM
+  <?= h(bp($carried)) ?> <em>S.&nbsp;cerevisiae</em> records of OriDB v2 link to no v3 origin: no MCM
   locus, Ok-seq peak or positive assay lies inside the record or within the support limit of it.
   Each keeps its accession, as &ldquo;v2 record: not supported by v3 data&rdquo;, so that links and
   citations still resolve. None of them has a positive assay of its own; <?= h(bp($noRecord)) ?>
@@ -214,25 +215,28 @@ require ORIDB_APP_DIR . '/header.php';
   OriDB v2 listed most of them from
   <?= h((string) count($v2Studies)) ?> genome-wide mapping studies but did not record which study
   called which origin. This release recomputes that link by overlap and lists the result on each
-  origin page under <em>Earlier evidence</em>.
+  origin page under <em>OriDB v2 history</em>, with the kind of each study.
 </p>
 <p>
   Those studies do not count towards the tier. Their re-measured positional error ranges from
   <?= h(bp($minError)) ?> to <?= h(bp($maxError)) ?>&nbsp;bp, and the link from a study to an
   origin is recomputed here rather than recorded by v2. The studies are also of
-  different kinds: most measured ORC or MCM binding, replication timing or DNA synthesis, and one
-  (Segurado <em>et al.</em> 2003) identified <em>S.&nbsp;pombe</em> origins as A+T-rich islands in
-  the sequence. The v3 sites are built from the registered datasets and assays alone.
+  different kinds: most measured ORC or MCM binding, replication timing or DNA synthesis; two
+  (Szilard <em>et al.</em> 2010 and Crabb&eacute; <em>et al.</em> 2010) took their positions from the
+  OriDB list, so they are not independent of it; and one (Segurado <em>et al.</em> 2003) identified
+  <em>S.&nbsp;pombe</em> origins as A+T-rich islands in the sequence. A count of studies on an origin
+  page says how many are independent measurements. The v3 origins are built from the registered call sets and assays alone.
 </p>
 <div class="tablewrap">
 <table>
-  <thead><tr><th scope="col">Study</th><th scope="col">Species</th><th scope="col">Method, as OriDB v2 described it</th><th scope="col" class="num">Positional error</th></tr></thead>
+  <thead><tr><th scope="col">Study</th><th scope="col">Species</th><th scope="col">How origins were called (OriDB v2&rsquo;s description)</th><th scope="col">Kind</th><th scope="col" class="num">Positional error</th></tr></thead>
   <tbody>
   <?php foreach ($v2Studies as $v): ?>
     <tr><td><?= $v['pmid'] !== '' ? cite_pmid($v['pmid']) : h($v['study']) ?></td>
         <td><em><?= h(species_abbrev($v['species'])) ?></em></td>
         <td><?= h(str_replace('`', '', $v['description'])) ?></td>
-        <td class="num"><?= h(bp((int) $v['measured_resolution_bp'])) ?>&nbsp;bp</td></tr>
+        <td><?= h(v2_study_kind((string) $v['study'])) ?></td>
+        <td class="num"><?= $v['measured_resolution_bp'] !== '' ? h(bp((int) $v['measured_resolution_bp'])) . '&nbsp;bp' : 'not measurable' ?></td></tr>
   <?php endforeach; ?>
   </tbody>
 </table>
@@ -244,7 +248,7 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="values">Firing efficiency and replication time</h2>
 <p>
   Two values are published for <em>S.&nbsp;cerevisiae</em> origins, each read from a registered
-  dataset re-analysed on the current assembly:
+  call set re-analysed on the current assembly:
 </p>
 <ul>
   <?php foreach ($pov['datasets'] ?? [] as $key => $d): ?>
@@ -258,7 +262,7 @@ require ORIDB_APP_DIR . '/header.php';
 </p>
 <p>
   <strong>No value is not zero.</strong> An origin with no assigned call has no value. Both
-  datasets detect firing, and an origin that fires late or in few cells may produce no call: it is
+  call sets detect firing, and an origin that fires late or in few cells may produce no call: it is
   unmeasured, not inactive.
 </p>
 <p>
@@ -277,7 +281,7 @@ require ORIDB_APP_DIR . '/header.php';
 <p>
   Element records come from
   <?= h(implode(', ', array_keys($release['elements']['studies'] ?? []))) ?> and Reuter
-  <em>et al.</em> 2024, with B3 and confirmed B2 elements from the literature.
+  <em>et al.</em> 2024, with B3 and experimentally defined B2 elements from the literature.
 </p>
 <h3 id="placement">How elements are located</h3>
 <p>
@@ -286,9 +290,10 @@ require ORIDB_APP_DIR . '/header.php';
   and in places to a different frame. Two consequences are visible on the origin pages:
 </p>
 <ul>
-  <li>The same element reported by two studies appears <strong>twice at the same
-      position</strong>, once per study, rather than being silently merged. The study column
-      says which record is whose.</li>
+  <li>The same element reported by two studies is <strong>two records at one locus</strong>: the
+      origin page groups records of one class whose intervals overlap into a locus and lists every
+      record and study under it, and the full records stay in the folded table and in
+      <span class="mono">elements.tsv</span>.</li>
   <li>An element whose sequence does not occur in the assembly, or occurs several times with
       none near the position v2 recorded, is published <strong>without coordinates</strong>
       rather than placed on a guess. The placement column carries that outcome, and such a
@@ -301,14 +306,17 @@ require ORIDB_APP_DIR . '/header.php';
   rather than trimming it to fit.
 </p>
 
-<h3>Confirmed or predicted</h3>
+<h3>Experimentally defined or predicted</h3>
 <p>
-  <span class="mono">confirmed</span> elements are experimentally defined; the rest are
-  <span class="mono">predicted</span> &mdash; computational calls, published under their own names
-  by the studies they come from. This is evidence, not class: an element is A, B2 or B3
-  <em>and</em> confirmed or predicted. Confirmed elements are set in bold in the alignment, labelled there,
-  and drawn in a solid colour in the overview figure. The confirmed <em>A</em> elements are also the
-  records the ACS matrix itself was built from; a confirmed B2 or B3 comes from the literature,
+  Experimentally defined elements (stored as <span class="mono">confirmed</span> in
+  <span class="mono">elements.tsv</span>) were mapped by mutation or footprinting in a named origin;
+  the rest are <span class="mono">predicted</span> &mdash; computational calls, published under their
+  own names by the studies they come from. This is the basis of the record, not its class, and it is
+  separate from the tier of the origin: an element is A, B2 or B3 <em>and</em> experimentally defined
+  or predicted. Experimentally defined elements are set in bold in the alignment, labelled there,
+  and drawn in a solid colour in the overview figure. The experimentally defined <em>A</em> elements
+  are also the records the ACS matrix itself was built from; an experimentally defined B2 or B3 comes
+  from the literature,
   trains nothing, and is not aligned under a logo either, for the reason given below.
 </p>
 
@@ -323,7 +331,7 @@ if ($acs !== null):
 <p>
   The sequence logo is drawn from the position weight matrix, with the element rows laid out one
   logo column wide beneath it, so every base sits under its own position in the motif. The ACS
-  matrix was built from the <?= h((string) $acs['training_elements']) ?> confirmed elements that
+  matrix was built from the <?= h((string) $acs['training_elements']) ?> experimentally defined elements that
   can be placed, extended into the genome either side of the core; it is
   <?= h((string) $acs['width']) ?> columns wide (<?= h((string) $acs['window']) ?> relative to the
   core) and carries <?= h((string) $acs['information_content_bits']) ?> bits in total. Information
@@ -340,7 +348,8 @@ if ($acs !== null):
       which is between 10 bases and the full window depending on the study. Everything outside it
       is genomic context added here to fill the window, so a short published string can still be
       scored over the whole motif.</li>
-  <li>Bases <strong>agreeing</strong> with the consensus are black, the rest grey. The consensus
+  <li>Bases <strong>agreeing</strong> with the consensus are black and in capitals; the rest are grey,
+      in lower case and underlined, so the difference does not rest on colour. The consensus
       letters are IUPAC codes, so a <span class="mono">W</span> column counts both A and T as
       agreement, and a column with no dominant base counts everything.</li>
   <li>Elements are shown on the <strong>T-rich strand</strong>, the strand the motif is defined on.
@@ -348,10 +357,15 @@ if ($acs !== null):
       was placed on.</li>
 </ul>
 <p>
-  The <strong>score</strong> is a log-odds sum of the whole window against the matrix, in bits,
-  with the percentage of the range that matrix can reach beside it. It measures match to the motif
-  and nothing else: a high-scoring predicted element has not been shown to do anything, and a
-  confirmed element with a weak score is still confirmed. B2 elements are scored against the B2
+  The <strong>score</strong> is a log-odds sum of the whole window against the matrix, in bits:
+  0 bits is no better than the genome background, and a score below 0 is shown as such. Beside an
+  A element&rsquo;s score is the share of the experimentally defined A elements that score lower,
+  computed when the page is drawn. No such share is given for B2 elements, because no experimentally
+  defined B2 element is scored. The score measures match to the motif and nothing else: a
+  high-scoring predicted element has not been shown to do anything, and an experimentally defined
+  element with a weak score is still experimentally defined. (The release file
+  <span class="mono">elements.tsv</span> still carries <span class="mono">motif_score_pct</span>, the
+  position of the score within the range the matrix can reach; pages no longer show it.) B2 elements are scored against the B2
   matrix, so a B2 score and an A score are not comparable with each other.
   <a href="https://github.com/DNAReplicationLab/oridb-v3/blob/main/docs/acs-motif.md">How the ACS
   matrix was derived</a>.

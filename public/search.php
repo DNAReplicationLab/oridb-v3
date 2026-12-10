@@ -168,7 +168,7 @@ require ORIDB_APP_DIR . '/header.php';
 
 <?php if (defined('ORIDB_STATIC')): ?>
   <div class="note">
-    <strong>Search needs the live site.</strong>
+    <strong>Search needs the live website.</strong>
     This is a static preview, which runs no code, so queries cannot be answered here. Use the
     search on <a href="https://v3.oridb.org/search.php">v3.oridb.org</a>, or
     <a href="browse.php">browse</a> the <?= h(bp($total)) ?> origins: every one has its own page,
@@ -258,7 +258,7 @@ $speciesSelect = static function (string $id) use ($speciesList, $species): void
     <?php foreach (array_slice($results, 0, $limit) as [$o, $why]): ?>
       <tr>
         <td class="mono"><a href="<?= h(u('origin.php', ['id' => $o['accession']])) ?>"><?= h($o['accession']) ?></a></td>
-        <td><?= $o['name'] !== '' ? h($o['name']) : empty_mark('n/a') ?></td>
+        <td><?= origin_name_cell($o) ?></td>
         <td><span class="tag <?= h(tier_class($o['status'])) ?>"><?= h($o['status']) ?></span></td>
         <td><em><?= h(species_abbrev($o['species'])) ?></em></td>
         <td class="mono"><?= h($o['chromosome']) ?>:<?= h(bp($o['start'])) ?>&ndash;<?= h(bp($o['end'])) ?></td>

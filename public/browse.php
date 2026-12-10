@@ -30,7 +30,7 @@ require ORIDB_APP_DIR . '/header.php';
 
 <?php if (defined('ORIDB_STATIC')): ?>
   <p class="small">
-    Static preview: filtering needs the live site. Showing <em><?= h($species) ?></em>.
+    Static preview: filtering needs the live website. Showing <em><?= h($species) ?></em>.
     <?php foreach ($speciesList as $alt): if ($alt === $species) { continue; } ?>
       Switch to <a href="<?= h(u('browse.php', ['species' => $alt, 'page' => 1])) ?>"><em><?= h($alt) ?></em></a>.
     <?php endforeach; ?>
@@ -89,19 +89,18 @@ require ORIDB_APP_DIR . '/header.php';
 <div class="tablewrap">
 <table>
   <thead>
-    <tr><th scope="col">Accession</th><th scope="col">Name</th><th scope="col">Tier</th><th scope="col">Systematic name</th><th scope="col">Chromosome</th>
+    <tr><th scope="col">Accession</th><th scope="col">Name</th><th scope="col">Tier</th><th scope="col">Chromosome</th>
         <th scope="col" class="num">Start</th><th scope="col" class="num">End</th><th scope="col" class="num">Width (bp)</th><th scope="col">Direct assay</th></tr>
   </thead>
   <tbody>
   <?php foreach ($slice as $o): ?>
     <tr>
       <td class="mono"><a href="<?= h(u('origin.php', ['id' => $o['accession']])) ?>"><?= h($o['accession']) ?></a></td>
-      <td><?= $o['name'] !== '' ? h($o['name']) : empty_mark('n/a') ?></td>
+      <td><?= origin_name_cell($o) ?></td>
       <td><span class="tag <?= h(tier_class($o['status'])) ?>"><?= h($o['status']) ?></span>
           <?php if (($o['ars_negative'] ?? 'no') === 'yes'): ?>
             <span class="tag warn">ARS-negative</span>
           <?php endif; ?></td>
-      <td class="mono"><?= h($o['systematic']) ?></td>
       <td><?= h($o['chromosome']) ?></td>
       <td class="num"><?= h(bp($o['start'])) ?></td>
       <td class="num"><?= h(bp($o['end'])) ?></td>

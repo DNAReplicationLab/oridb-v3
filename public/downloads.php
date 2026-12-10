@@ -71,7 +71,7 @@ require ORIDB_APP_DIR . '/header.php';
         <td>One object per origin, with its assay records and element records.</td></tr>
     <?php if ($matrixSpecies === $sp): ?>
     <tr><td><?= $link(['format' => 'matrix']) ?></td>
-        <td>Evidence matrix: one row per origin per registered dataset, with the nearest call, its
+        <td>Evidence matrix: one row per origin per registered call set, with the nearest call, its
           distance and whether it detects the origin. The tiers are computed from this and the
           assay records.</td></tr>
     <?php endif; ?>
@@ -83,7 +83,7 @@ require ORIDB_APP_DIR . '/header.php';
 </table>
 </div>
 <?php if ($matrixSpecies !== $sp && !Data::speciesIsScored($sp)): ?>
-  <p>No genome-wide dataset is yet scored for <em><?= h($abbrev) ?></em>, so there is no evidence
+  <p>No genome-wide call set is yet scored for <em><?= h($abbrev) ?></em>, so there is no evidence
     matrix for it<?= $refutedSpecies !== $sp ? ', and no ARS-negative fragment is recorded for it' : '' ?>.</p>
 <?php endif; ?>
 <?php endforeach; ?>
@@ -104,7 +104,7 @@ require ORIDB_APP_DIR . '/header.php';
 
 <h2 id="release-files">Release files</h2>
 <p>
-  The files the site is built from, exactly as served. Their checksums let a copy deposited
+  The files the website is built from, exactly as served. Their checksums let a copy deposited
   elsewhere be proved identical.
 </p>
 <div class="tablewrap">
@@ -124,7 +124,7 @@ require ORIDB_APP_DIR . '/header.php';
 
 <h2 id="conventions">Conventions</h2>
 <ul>
-  <li>TSV and JSON coordinates are <?= h($release['coordinate_convention']) ?>, as on the site.
+  <li>TSV and JSON coordinates are <?= h($release['coordinate_convention']) ?>, as on the website.
       BED coordinates follow the BED convention: 0-based start, end not included.</li>
   <li>Each record carries its assembly. Records lifted from an older assembly also keep their
       original coordinates, with the result of a sequence check.</li>

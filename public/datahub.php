@@ -113,7 +113,7 @@ $rows = static function (array $d): array {
   on <?= h($plural(count($hub['genomes']), 'genome assembly', 'genome assemblies')) ?>.
   The hub lets a reader look at the profiles and calls around an origin rather than at the
   origin record alone. Where OriDB uses a study&rsquo;s calls to assess origins, the calls are
-  served beside the profile; the datasets OriDB registers, and how each is used, are listed
+  served beside the profile; the call sets OriDB registers, and how each is used, are listed
   on <a href="methods.php#datasets">Methods</a>.
 </p>
 
@@ -123,7 +123,7 @@ $rows = static function (array $d): array {
     <li><a href="#default">What is drawn by default</a></li>
     <li><a href="#read">How to read the tracks</a></li>
     <?php foreach ($hub['genomes'] as $g): ?>
-    <li><a href="#tracks-<?= h($g['genome']) ?>">Datasets: <em><?= h($species($g)) ?></em></a></li>
+    <li><a href="#tracks-<?= h($g['genome']) ?>">Collections: <em><?= h($species($g)) ?></em></a></li>
     <?php endforeach; ?>
     <li><a href="#reuse">Reuse</a></li>
   </ol>
@@ -193,7 +193,7 @@ usort($shown, static fn (array $a, array $b): int => $a['priority'] <=> $b['prio
     <tr>
       <td><?php $u = $describe($g['genome'], $r['track']); ?><?php if ($u !== ''): ?><a href="<?= h($u) ?>"><?= h($r['shortLabel']) ?></a><?php else: ?><?= h($r['shortLabel']) ?><?php endif; ?></td>
       <td class="small"><?= h($r['longLabel']) ?>
-        <br><a class="small" href="#<?= h($anchor($g['genome'], (string) $r['dataset']['id'])) ?>">about the dataset</a></td>
+        <br><a class="small" href="#<?= h($anchor($g['genome'], (string) $r['dataset']['id'])) ?>">about the collection</a></td>
       <td><?= $r['ucsc'] ? 'yes' : 'no: UCSC draws its own' ?></td>
       <td><?= $r['panel'] ? 'yes' : 'no' ?></td>
     </tr>
@@ -204,7 +204,7 @@ usort($shown, static fn (array $a, array $b): int => $a['priority'] <=> $b['prio
 
 <h2 id="read">How to read the tracks</h2>
 <ul>
-  <li><strong>OriDB origins</strong> are coloured by evidence tier, as everywhere on this site;
+  <li><strong>OriDB origins</strong> are coloured by evidence tier, as everywhere on this website;
     the tiers are defined on <a href="methods.php">Methods</a>. Their names link back to the
     origin&rsquo;s page.</li>
   <li><strong>Fork direction</strong> is drawn the same way in both species: replication fork
@@ -230,7 +230,7 @@ usort($shown, static fn (array $a, array $b): int => $a['priority'] <=> $b['prio
 </ul>
 
 <?php foreach ($hub['genomes'] as $g): ?>
-<h2 id="tracks-<?= h($g['genome']) ?>">Datasets: <em><?= h($species($g)) ?></em>, <?= h($g['assembly'] ?? $g['genome']) ?></h2>
+<h2 id="tracks-<?= h($g['genome']) ?>">Collections: <em><?= h($species($g)) ?></em>, <?= h($g['assembly'] ?? $g['genome']) ?></h2>
 <?php foreach ($g['datasets'] as $d): ?>
 <?php
 $drows = $rows($d);
@@ -323,7 +323,7 @@ $nExcluded = (int) ($d['source']['n_samples_excluded'] ?? 0);
   The files are static and may be read directly &mdash; by
   <span class="mono">pyBigWig</span>, <span class="mono">rtracklayer</span>, IGV, JBrowse
   or anything else that speaks bigWig and bigBed &mdash; using the URLs above. Each
-  dataset directory carries a <span class="mono">dataset.json</span> recording its source
+  collection directory carries a <span class="mono">dataset.json</span> recording its source
   accessions, processing and file checksums. Please cite the study a track comes from; its
   description page gives the reference. Hub configuration and tooling:
   <a href="<?= h($meta['repo_url']) ?>"><?= h($meta['repo_url']) ?></a>.
