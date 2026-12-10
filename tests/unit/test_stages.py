@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import SC, ctx_for, dataset, site
-from oridb import accounting, calibration, lift, registry
+from oridb import accounting, lift, registry
 from oridb.stages import STAGES, attach_evidence, elements, release, sites, tier
 
 
@@ -55,44 +55,21 @@ class Registry(unittest.TestCase):
 
 
 class Sites(unittest.TestCase):
-    def test_free_calls_cluster_into_a_novel_site(self):
-        ds = [dataset('mcm'), dataset('ok', measures='firing', window=1160)]
-        calls = {'mcm': {'chrI': [(50_000, 'm1'), (100_000, 'm2')]},
-                 'ok': {'chrI': [(50_400, 'o1')]}}
-        ctx = ctx_for([site('ODB-SC-0001', 99_800, 100_200)], ds, calls)
-        novel = sites.novel_sites(ctx, ctx.sites)
-        self.assertEqual(len(novel), 1)               # m2 is inside the v2 site's limit
-        self.assertEqual(novel[0]['accession'], 'ODB-SC-0002')
-        self.assertEqual((novel[0]['start'], novel[0]['end']), ('49750', '50250'))
-
-    def test_one_dataset_does_not_mint(self):
-        ds = [dataset('mcm'), dataset('ok', measures='firing')]
-        ctx = ctx_for([], ds, {'mcm': {'chrI': [(50_000, 'm1')]}, 'ok': {}})
-        self.assertEqual(sites.novel_sites(ctx, []), [])
-
-    def test_a_frozen_accession_is_kept(self):
-        ds = [dataset('mcm'), dataset('ok', measures='firing')]
-        calls = {'mcm': {'chrI': [(50_000, 'm1')]}, 'ok': {'chrI': [(50_100, 'o1')]}}
-        frozen = [dict(accession='ODB-SC-0837', species=SC, chromosome='chrI', start='49700',
-                       end='50300', retired_in='')]
-        novel = sites.novel_sites(ctx_for([], ds, calls, frozen=frozen), [])
-        self.assertEqual([n['accession'] for n in novel], ['ODB-SC-0837'])
-
     def test_unfrozen_is_reported_not_written(self):
         inputs = ctx_for([], [], {}).inputs
         rows = sites.unfrozen(inputs, [site('ODB-SC-0900', 1, 500, legacy=False)])
         self.assertEqual(rows[0]['accession'], 'ODB-SC-0900')
 
+    def test_roles_need_one_licensing_and_one_firing_counting_dataset(self):
+        ds = [dataset('mcm'), dataset('ok', measures='firing'),
+              dataset('reuter', tier_use='corroborates')]
+        lic, fir = sites.roles(ds, SC)
+        self.assertEqual((lic['dataset_id'], fir['dataset_id']), ('mcm', 'ok'))
+        with self.assertRaises(SystemExit):
+            sites.roles(ds + [dataset('mcm2')], SC)
+
 
 class AttachEvidence(unittest.TestCase):
-    def test_v2_records_compare_on_the_v2_assembly(self):
-        m = attach_evidence.Matcher(lifter=None)
-        s = site('A', 5000, 6000)
-        s['v2_interval'] = (1, 100, 200)
-        self.assertTrue(m.overlaps(s, 'sc', 1, 150, 300))
-        self.assertFalse(m.overlaps(s, 'sc', 1, 5000, 6000))
-        self.assertTrue(m.covers(s, 'sc', 1, 90, 210))
-
     def test_union_coverage(self):
         u = attach_evidence.union_covers
         self.assertTrue(u(100, 200, [(50, 150), (151, 250)]))
@@ -115,20 +92,12 @@ class Lift(unittest.TestCase):
 
 
 class Tier(unittest.TestCase):
-    def test_likely_needs_two_with_licensing(self):
+    def test_likely_needs_licensing_and_firing(self):
         self.assertTrue(tier.meets_likely(['licensing', 'firing']))
         self.assertFalse(tier.meets_likely(['firing', 'firing']))
+        self.assertFalse(tier.meets_likely(['licensing', 'licensing']))
         self.assertFalse(tier.meets_likely(['licensing']))
-        self.assertIn('Dubious', tier.RESERVED_TIERS)
-
-    def test_assign(self):
-        s = [site('A', 1, 10), site('B', 20, 30), site('C', 40, 50, status='Confirmed')]
-        m = [dict(accession='A', supported='yes', counts_towards_tier='yes', measures='licensing'),
-             dict(accession='A', supported='yes', counts_towards_tier='yes', measures='firing'),
-             dict(accession='B', supported='yes', counts_towards_tier='no', measures='licensing')]
-        counts = tier.assign_tiers(s, m, {SC})
-        self.assertEqual([x['status'] for x in s], ['Likely', 'Unsupported', 'Confirmed'])
-        self.assertEqual(counts[(SC, 'Likely')], 1)
+        self.assertEqual(tier.RESERVED_TIERS, ())
 
 
 class Elements(unittest.TestCase):
@@ -152,32 +121,33 @@ class Release(unittest.TestCase):
 
 class Accounting(unittest.TestCase):
     def test_every_call_gets_one_row(self):
-        d = dataset('mcm', calls_file='x')
-        s = [site('A', 1000, 1400), site('B', 5000, 5400)]
-        ctx = ctx_for(s, [d], {})
-        ctx.matrix = [dict(dataset_id='mcm', accession='A', supported='yes', call='c1')]
-        calls = {'chrI': [(1200, 'c1'), (1500, 'c2'), (9000, 'c3')]}
-        with mock.patch.object(accounting, 'load_calls', return_value=calls):
+        mcm = dataset('mcm', calls_file='x')
+        reuter = dataset('reuter', tier_use='corroborates', calls_file='y')
+        A = dict(site('A', 1000, 1400), site_key='M:chrI:1200', position='1200',
+                 site_basis='mcm_locus',
+                 mcm_calls=[dict(name='c1', anchor=1200, rank=3), dict(name='c2', anchor=1400, rank=9)],
+                 okseq_calls=[], okseq_value_call=None)
+        B = dict(site('B', 5000, 5000), site_key='M:chrI:5000', position='5000',
+                 site_basis='mcm_locus', mcm_calls=[dict(name='c3', anchor=5000, rank=1)],
+                 okseq_calls=[], okseq_value_call=None)
+        ctx = ctx_for([A, B], [mcm, reuter], {})
+        ctx.notes = {'site_construction': {'licensing': mcm, 'firing': dataset('ok', measures='firing')}}
+        calls = {'mcm': {'chrI': [(1200, 'c1'), (1400, 'c2'), (5000, 'c3')]},
+                 'reuter': {'chrI': [(1250, 'r1'), (9000, 'r2')]}}
+        with mock.patch.object(accounting, 'load_calls', side_effect=lambda d: calls[d['dataset_id']]):
             rows = accounting.build(ctx)
         self.assertEqual([(r['call'], r['assignment'], r['site']) for r in rows],
-                         [('c1', 'supports', 'A'), ('c2', 'within-limit', 'A'),
-                          ('c3', 'unassigned', 'B')])
-        self.assertEqual(rows[2]['distance_bp'], '3800')
+                         [('c1', 'created', 'A'), ('c2', 'joined', 'A'), ('c3', 'created', 'B'),
+                          ('r1', 'corroborates', 'A'), ('r2', 'unassigned', 'B')])
+        self.assertEqual(rows[4]['distance_bp'], '4000')
 
-
-class Calibration(unittest.TestCase):
-    def test_sensitivity_with_and_without_dependent_datasets(self):
-        ds = [dataset('ind', measures='licensing'), dataset('ok', measures='firing'),
-              dataset('dep', measures='licensing', independent='no')]
-        s = [site('A', 1, 10, status='Confirmed'), site('B', 1, 10, status='Confirmed')]
-        ctx = ctx_for(s, ds, {})
-        ctx.matrix = [dict(accession='A', dataset_id='ind', supported='yes', measures='licensing'),
-                      dict(accession='A', dataset_id='ok', supported='yes', measures='firing'),
-                      dict(accession='B', dataset_id='dep', supported='yes', measures='licensing'),
-                      dict(accession='B', dataset_id='ok', supported='yes', measures='firing')]
-        out = calibration.sensitivity(ctx, tier.meets_likely)[SC]
-        self.assertEqual(out['all_counting']['meet_likely'], 2)
-        self.assertEqual(out['independent_only']['meet_likely'], 1)
+    def test_a_counting_call_with_no_site_stops_the_build(self):
+        mcm = dataset('mcm', calls_file='x')
+        ctx = ctx_for([], [mcm], {})
+        ctx.notes = {'site_construction': {'licensing': mcm, 'firing': dataset('ok', measures='firing')}}
+        with mock.patch.object(accounting, 'load_calls', return_value={'chrI': [(10, 'c1')]}):
+            with self.assertRaises(SystemExit):
+                accounting.build(ctx)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed 35 regressions into scratch copies of the tree and check that CI catches each.
+"""Seed 40 regressions into scratch copies of the tree and check that CI catches each.
 
     python3 tests/seeded_regressions.py [--out FILE] [CASE ...]
 
@@ -42,7 +42,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv', 'retired.tsv',
-          'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv')
+          'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv', 'calls.tsv',
+          'v2_associations.tsv')
 
 
 # ------------------------------------------------------------------ helpers
@@ -113,6 +114,10 @@ def fast_checks(d: Path) -> dict[str, bool]:
         'golden': run(d, [sys.executable, 'tests/golden_values.py', '--pages']),
         'ranks': run(d, [sys.executable, 'bin/build_origin_ranks.py', '--check']),
         'pyflakes': run(d, [sys.executable, '-m', 'pyflakes', 'bin', 'tests']),
+        # CI's unit job: the v3-first rules each have a test (tests/unit/test_v3first.py),
+        # which is the only check that sees a rule whose effect is nil on this release.
+        'unit': run(d, [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests/unit',
+                        '-t', 'tests/unit']),
     }
 
 
@@ -142,16 +147,16 @@ def d01(d):  # every S. cerevisiae origin shifted 1,000 bp
     edit(d, 'origins.tsv', f)
 
 
-def d02(d):  # Likely and Unsupported swapped
+def d02(d):  # Likely and Dubious swapped
     def f(rows):
         for r in rows:
-            r['status'] = {'Likely': 'Unsupported', 'Unsupported': 'Likely'}.get(r['status'], r['status'])
+            r['status'] = {'Likely': 'Dubious', 'Dubious': 'Likely'}.get(r['status'], r['status'])
         return rows
     edit(d, 'origins.tsv', f)
 
 
-def d03(d):  # both minted sites deleted, with their matrix rows
-    gone = {'ODB-SC-0831', 'ODB-SC-0837'}
+def d03(d):  # two sites with no v2 record deleted, with their matrix rows
+    gone = {'ODB-SC-0837', 'ODB-SC-0840'}
     edit(d, 'origins.tsv', lambda rows: [r for r in rows if r['accession'] not in gone])
     edit(d, 'evidence_matrix.tsv', lambda rows: [r for r in rows if r['accession'] not in gone])
 
@@ -292,13 +297,44 @@ def c01(d):  # the site-imprecision cap tripled
 
 
 def c02(d):  # Likely needs only one dataset
-    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', "return len(kinds) >= 2 and 'licensing' in kinds",
+    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', "return 'licensing' in kinds and 'firing' in kinds",
         "return len(kinds) >= 1")
 
 
-def c03(d):  # one call allowed to support several sites
-    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', 'for ds_id, n in sorted(resolve_shared_calls(matrix).items()):',
-        'for ds_id, n in sorted({}.items()):')
+def c03(d):  # one context call allowed to support several sites
+    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', '    resolve_shared_calls(on_sites)\n',
+        '    pass\n')
+
+
+def c08(d):  # the cannot-link constraint dropped: separate Confirmed assays may merge
+    sed(d / 'bin' / 'oridb' / 'stages' / 'sites.py', 'return bool(a) and bool(b) and not (a & b)',
+        'return False')
+    # The constraint splits no locus at rank <= 500, so the release does not change and
+    # only the unit test can see the defect.
+
+
+def c09(d):  # an Ok-seq peak joins the first locus in reach, not the nearest
+    sed(d / 'bin' / 'oridb' / 'stages' / 'sites.py',
+        "            key = (g, abs(p['anchor'] - L['position']), L['site_key'])",
+        "            key = (-int(L['position']), L['site_key'])")
+
+
+def c10(d):  # an assay record placed on the site it covers least
+    sed(d / 'bin' / 'oridb' / 'stages' / 'attach_evidence.py',
+        "    return (-frac, abs(int(site['position']) - rec.mid), site['site_key'])",
+        "    return (frac, -abs(int(site['position']) - rec.mid), site['site_key'])")
+
+
+def c11(d):  # ARS-negative raised by any overlapping fragment, not a spanning one
+    sed(d / 'bin' / 'oridb' / 'stages' / 'attach_evidence.py',
+        "        whole = union_covers(s, e, [(r.start, r.end) for r in hits])",
+        "        whole = bool(hits)")
+
+
+def c12(d):  # an Ok-seq-only site tiered Likely
+    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py',
+        "    return 'Likely' if meets_likely(kinds) else 'Dubious'",
+        "    return 'Likely' if meets_likely(kinds) or row.get('site_basis') == 'okseq_only' else 'Dubious'")
 
 
 def c04(d):  # an off-by-one in the lift
@@ -317,9 +353,9 @@ def c05(d):  # minus-strand elements published as the plus-strand sequence
 
 
 def c06(d):  # the 2D gel table no longer read
-    sed(d / 'bin' / 'oridb' / 'stages' / 'attach_evidence.py',
-        "                  ('2D gel electrophoresis', 'sc_2D_gel', 'enzyme')],",
-        "                  ],")
+    sed(d / 'bin' / 'oridb' / 'assays.py',
+        "                                      (GEL, 'sc_2D_gel', 'enzyme')):",
+        "                                      ):")
 
 
 def c07(d):  # efficiency ranked lowest-first
@@ -331,9 +367,9 @@ def a01(d):  # the BED export left 1-based
     sed(d / 'public' / 'export.php', "$start = (int) $o['start'] - 1;", "$start = (int) $o['start'];")
 
 
-def a02(d):  # the BED export loses the Unsupported sites
+def a02(d):  # the BED export loses the Dubious sites
     sed(d / 'public' / 'export.php', "    foreach ($rows as $o) {\n        [$score, $rgb]",
-        "    foreach ($rows as $o) {\n        if ($o['status'] === 'Unsupported') { continue; }\n        [$score, $rgb]")
+        "    foreach ($rows as $o) {\n        if ($o['status'] === 'Dubious') { continue; }\n        [$score, $rgb]")
 
 
 def a03(d):  # the API drops the name field
@@ -366,8 +402,8 @@ def s03(d):  # an input changed without a rebuild
 
 CASES = {
     'd01': ('data', 'every S. cerevisiae origin shifted 1,000 bp', d01),
-    'd02': ('data', 'Likely and Unsupported swapped', d02),
-    'd03': ('data', 'both minted sites deleted', d03),
+    'd02': ('data', 'Likely and Dubious swapped', d02),
+    'd03': ('data', 'two sites with no v2 record deleted', d03),
     'd04': ('data', '500 origins dropped', d04),
     'd05': ('data', 'ARS1 (ODB-SC-0144) start moved 1 bp', d05),
     'd06': ('data', 'a Confirmed origin relabelled Likely', d06),
@@ -388,13 +424,18 @@ CASES = {
     'd21': ('data', 'half the v2 study links dropped', d21),
     'c01': ('code', 'site-imprecision cap 500 -> 1,500 bp', c01),
     'c02': ('code', 'Likely needs one dataset, not two', c02),
-    'c03': ('code', 'one call may support several sites', c03),
+    'c03': ('code', 'one context call may support several sites', c03),
     'c04': ('code', 'off-by-one in the lift', c04),
     'c05': ('code', 'minus-strand elements published as plus-strand sequence', c05),
     'c06': ('code', 'the 2D gel table no longer read', c06),
     'c07': ('code', 'efficiency ranked lowest-first', c07),
+    'c08': ('code', 'cannot-link constraint dropped (no effect at rank 500)', c08),
+    'c09': ('code', 'Ok-seq peak joins a locus in reach, not the nearest', c09),
+    'c10': ('code', 'assay record placed on the site it covers least', c10),
+    'c11': ('code', 'ARS-negative raised by a partial fragment', c11),
+    'c12': ('code', 'an Ok-seq-only site tiered Likely', c12),
     'a01': ('app', 'BED export left 1-based', a01),
-    'a02': ('app', 'BED export drops the Unsupported sites', a02),
+    'a02': ('app', 'BED export drops the Dubious sites', a02),
     'a03': ('app', "API's origin record loses its name", a03),
     'a04': ('app', 'trial noindex removed from the header', a04),
     's01': ('stale', 'origins.tsv hand-edited, checksums not refreshed', s01),
@@ -438,7 +479,7 @@ def main() -> None:
     shutil.rmtree(work, ignore_errors=True)
     if args.out:
         cols = ['case', 'kind', 'regression', 'build', 'checksums', 'smoke', 'golden', 'ranks',
-                'pyflakes', 'rebuild', 'caught_by']
+                'pyflakes', 'unit', 'rebuild', 'caught_by']
         with args.out.open('w', newline='') as fh:
             w = csv.DictWriter(fh, cols, delimiter='\t', extrasaction='ignore', restval='')
             w.writeheader()

@@ -1,26 +1,30 @@
 """Stage 9: the release. The only stage that writes a released file.
 
 It builds studies.tsv (one citation record for every study the release cites), the
-lift summary, orders the release metadata the stages contributed, writes the eight
-tables into the build directory, and writes release.json (bin/oridb/release.py).
+per-call accounting (calls.tsv, bin/oridb/accounting.py), the v2-to-v3 crosswalk
+(v2_associations.tsv) and the calibration of the tier rule (bin/oridb/calibration.py),
+orders the release metadata the stages contributed, writes the ten tables into the
+build directory, and writes release.json (bin/oridb/release.py).
 """
 from __future__ import annotations
 
 import json
 import sys
 
-from .. import lift, release as rel_writer
+from .. import accounting, calibration, lift, release as rel_writer
 from ..paths import BUILD
 from ..tsv import write_tsv
 from ..v2 import LOADED, normalise_author, unescape
 from .inputs import ASSAY_STRENGTH, CURATED_ASSAYS, RETIRED_V2
-from .tier import MATRIX_COLUMNS
+from .associate_v2 import ASSOCIATION_COLUMNS, association_table
+from .tier import MATRIX_COLUMNS, meets_likely
 
 # The published column order of origins.tsv. A column not listed here keeps its place
 # after the listed ones, so adding one needs no change until it is given a home.
 ORIGIN_COLUMNS = (
-    'accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'name',
-    'systematic', 'other_names', 'status', 'v2_status', 'ars_negative',
+    'accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'position',
+    'site_basis', 'name', 'systematic', 'other_names', 'status', 'confirmed_qualifier',
+    'flags', 'v2_status', 'ars_negative',
     'ars_negative_fragments', 'evidence', 'legacy_id', 'source_assembly',
     'source_chromosome', 'source_start', 'source_end', 'lift_status',
     'okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
@@ -39,8 +43,9 @@ TREP_PMID = '24089142'   # Muller et al. 2014
 KEY_ORDER = ('release', 'generated', 'description', 'inclusion_rule', 'curated_assays',
              'assemblies', 'species', 'coordinate_convention', 'files', 'v2_sources', 'provenance',
              'retired_v2_sites', 'known_issues', 'lift', 'acs_motif', 'b2_motif', 'elements',
-             'carried_from_v2', 'tiers', 'support_rule', 'ars_negative_definition',
-             'per_origin_values', 'retired', 'sgd_comparison')
+             'carried_from_v2', 'v2_associations', 'tiers', 'support_rule',
+             'ars_negative_definition', 'per_origin_values', 'retired', 'calls', 'calibration',
+             'sgd_comparison')
 ISSUE_ORDER = ('v2', 'lift', 'elements', 'sgd')
 PENDING = 'pending_accessions.json'
 
@@ -94,14 +99,15 @@ def metadata(ctx) -> dict:
     rel.update({
         'release': rel_writer.RELEASE,
         'generated': rel_writer.release_date(),
-        'description': 'OriDB v3.0: every origin OriDB v2 held, carried forward with its '
-                       'evidence records, with ARS assays published since added, and '
-                       'with the tier recomputed from modern data.',
-        'inclusion_rule': 'An origin is Confirmed if its interval overlaps at least one '
-                          'plasmid (ARS) assay positive or one 2D gel electrophoresis '
-                          'record, whether that record comes from OriDB v2 or from the '
-                          'assays curated since. The remaining tiers are set by '
-                          "the build's tier stage from the evidence matrix; see "
+        'description': 'OriDB v3.0: S. cerevisiae origins built from genome-wide calls (MCM '
+                       'ChEC and Ok-seq) and from assay records, with every OriDB v2 record '
+                       'linked to the site it matches or kept with its accession; S. pombe '
+                       'origins carried from OriDB v2.',
+        'inclusion_rule': 'A S. cerevisiae site is made by an MCM locus (Foss 2024, rank '
+                          '<= 500), an Ok-seq peak that reaches no MCM locus, or a positive '
+                          'assay record that reaches no such site. It is Confirmed if a '
+                          'positive ARS (plasmid) assay or 2D gel record is attached to it '
+                          '(one record supports one site). See release.json tiers and '
                           'docs/tier-rebuild.md.',
         'assemblies': {
             'ASM294v2': {'species': 'Schizosaccharomyces pombe', 'ucsc_db': 'GCA_000002945.3',
@@ -148,9 +154,36 @@ def run(ctx) -> None:
     block, issue = lift.summary(lifted, ctx.inputs.lifter.verify)
     ctx.release['lift'] = block
     ctx.issues['lift'] = [issue]
+    ctx.calls_table = accounting.build(ctx)
+    ctx.v2_associations = association_table(ctx)
+    tally = {}
+    for r in ctx.calls_table:
+        tally.setdefault(r['dataset_id'], {}).setdefault(r['assignment'], 0)
+        tally[r['dataset_id']][r['assignment']] += 1
+    ctx.release['calls'] = {
+        'file': 'calls.tsv',
+        'description': 'One row per registered call: the site it created or joined, the '
+                       'site it corroborates or is context for, or, for datasets that do '
+                       'not build sites, unassigned with the nearest row. Every call of a '
+                       'dataset that builds sites relates to a site.',
+        'assignments': list(accounting.ASSIGNMENTS),
+        'counts': tally}
+    ctx.release['v2_associations'] = {
+        'file': 'v2_associations.tsv',
+        'description': 'Every OriDB v2 origin record once: the v3 site that carries its '
+                       'accession, the site it was merged into, or the class "v2 record: '
+                       'not supported by v3 data"; S. pombe records are not rebuilt yet.',
+        'outcomes': {o: sum(1 for r in ctx.v2_associations if r['outcome'] == o)
+                     for o in ('on a v3 site', 'merged into a v3 site',
+                               'v2 record: not supported by v3 data', 'withdrawn',
+                               'not rebuilt')},
+        'needs_curation': sum(1 for r in ctx.v2_associations if r['needs_curation'] == 'yes')}
+    print('  calibrating (threshold sweep re-runs the site stages)')
+    ctx.release['calibration'] = calibration.calibrate(ctx, rel_writer.RELEASE, meets_likely)
     release = metadata(ctx)
 
-    origins = sorted(ctx.sites, key=lambda o: (o['species'], o['chromosome'], int(o['start'])))
+    origins = sorted(ctx.sites, key=lambda o: (o['species'], o['chromosome'], int(o['start']),
+                                               o['accession']))
     matrix = sorted(ctx.matrix, key=lambda m: (m['accession'], m['dataset_id']))
     BUILD.mkdir(parents=True, exist_ok=True)
     write_tsv(BUILD / 'origins.tsv', list(ORIGIN_COLUMNS), origins)
@@ -161,6 +194,8 @@ def run(ctx) -> None:
     write_tsv(BUILD / 'v2_sources.tsv', list(ctx.v2_sources[0]), ctx.v2_sources)
     write_tsv(BUILD / 'elements.tsv', ctx.notes['element_header'], ctx.elements)
     write_tsv(BUILD / 'evidence_matrix.tsv', MATRIX_COLUMNS, matrix)
+    write_tsv(BUILD / 'calls.tsv', accounting.COLUMNS, ctx.calls_table)
+    write_tsv(BUILD / 'v2_associations.tsv', ASSOCIATION_COLUMNS, ctx.v2_associations)
     rel_writer.write_release(release)
     # Accessions this build issued that reference/ does not hold yet. bin/build_all.sh
     # refuses to publish while any is listed; bin/freeze_accessions.py adds them.

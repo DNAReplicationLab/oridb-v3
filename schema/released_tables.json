@@ -12,7 +12,7 @@
   },
   "tables": {
     "origins.tsv": {
-      "description": "One row per origin site: where it is, its tier and the evidence behind it, and the per-origin values.",
+      "description": "One row per S. cerevisiae site, per OriDB v2 record that no site matches (the class \"v2 record: not supported by v3 data\"), and per S. pombe site: where it is, how it was built, its tier and the evidence behind it, and the per-origin values.",
       "key": [
         "accession"
       ],
@@ -66,10 +66,29 @@
           "blank": null
         },
         {
+          "name": "position",
+          "type": "integer",
+          "unit": "bp, 1-based",
+          "description": "The site’s point position: for an MCM locus its best-ranked MCM call, for an Ok-seq-only site the peak with the highest efficiency, for an assay-only site the midpoint of its fragment; for a v2-record row and an S. pombe site, the midpoint of the interval. Distances in the evidence matrix and calls.tsv are measured from it.",
+          "blank": null
+        },
+        {
+          "name": "site_basis",
+          "type": "enum",
+          "allowed": [
+            "mcm_locus",
+            "okseq_only",
+            "assay_only",
+            "v2_record"
+          ],
+          "description": "How the row was made: an MCM locus (Foss 2024 calls merged at 1,160 bp), an Ok-seq peak that reaches no MCM locus, a positive assay that reaches no call-built site, or an OriDB v2 record (a v2 record that no site matches, and every S. pombe site, which is carried from v2 until Phase 11).",
+          "blank": null
+        },
+        {
           "name": "name",
           "type": "text",
-          "description": "The origin’s published name (ARS or ori), from OriDB v2.",
-          "blank": "no published name"
+          "description": "The published name (ARS or ori) of the OriDB v2 record whose accession the row carries.",
+          "blank": "no published name, or no v2 record"
         },
         {
           "name": "systematic",
@@ -87,30 +106,48 @@
         {
           "name": "status",
           "type": "enum",
-          "description": "The tier: see release.json tiers.definitions.",
+          "description": "The tier (or, for an unmatched OriDB v2 record, the class \"v2 record: not supported by v3 data\", which is not a tier): see release.json tiers.definitions. Unsupported is no longer assigned to S. cerevisiae; it is accepted only for S. pombe and for tombstones of earlier releases.",
           "allowed": [
             "Confirmed",
             "Likely",
-            "Unsupported",
-            "Not assessed"
-          ],
-          "blank": null,
-          "reserved": [
             "Dubious",
-            "v2 record: not supported by v3 data"
+            "v2 record: not supported by v3 data",
+            "Not assessed",
+            "Unsupported"
           ],
-          "reserved_note": "introduced by the v3-first catalogue (3.0.0-trial.3); not valid in this release"
+          "blank": null
+        },
+        {
+          "name": "confirmed_qualifier",
+          "type": "enum",
+          "allowed": [
+            "chromosomal activity observed",
+            "plasmid assay only"
+          ],
+          "description": "For a Confirmed site: whether its activity was seen in the chromosome (an assigned Ok-seq peak or a 2D gel) or only on a plasmid (ARS assay).",
+          "blank": "not Confirmed"
+        },
+        {
+          "name": "flags",
+          "type": "list",
+          "allowed": [
+            "contested",
+            "weak assay only",
+            "needs-curation"
+          ],
+          "description": "contested: a positive ARS assay whose identical fragment was re-tested negative; weak assay only: every positive record is a very weak ARS assay; needs-curation: a one-to-many or many-to-one link to OriDB v2 records, or a positive fragment that holds more than one row. Flags never change the tier.",
+          "blank": "no flag"
         },
         {
           "name": "v2_status",
           "type": "enum",
-          "description": "The site’s status in OriDB v2.",
+          "description": "The tier OriDB v2 gave the record whose accession the row carries: history, not the current tier.",
           "allowed": [
             "Confirmed",
             "Likely",
             "Dubious"
           ],
-          "blank": "a site with no v2 record"
+          "blank": "no OriDB v2 record behind the row"
         },
         {
           "name": "ars_negative",
@@ -144,7 +181,7 @@
           "type": "text",
           "description": "The OriDB v2 record behind the site, as table:id.",
           "pattern": "^s[cp]_ori:\\d+$",
-          "blank": "a site with no v2 record (minted from modern calls)"
+          "blank": "no OriDB v2 record behind the row"
         },
         {
           "name": "source_assembly",
@@ -235,7 +272,7 @@
         {
           "name": "n_support",
           "type": "integer",
-          "description": "Number of counting datasets that support the site.",
+          "description": "How many of the datasets that build sites (MCM ChEC, Ok-seq) support the row with their own call.",
           "unit": "datasets",
           "blank": null
         },
@@ -247,7 +284,7 @@
             "licensing",
             "firing"
           ],
-          "blank": "no counting dataset supports the site"
+          "blank": "no dataset that builds sites supports the row"
         },
         {
           "name": "okseq_activity_rank",
@@ -805,9 +842,16 @@
         {
           "name": "origin_accession",
           "type": "accession",
-          "description": "The site it lies in or overlaps.",
+          "description": "The row the element is primarily linked to: one whose linkage interval contains it before one it overlaps, then the nearest position.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": "in no site"
+        },
+        {
+          "name": "origin_accessions",
+          "type": "list",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "description": "Every row the element is linked to: an element may link to more than one origin. A site built from calls links elements within 500 bp of its position, and any row links elements in its own interval and in the interval of the OriDB v2 record whose accession it carries.",
+          "blank": "not linked"
         },
         {
           "name": "relation",
@@ -1043,8 +1087,7 @@
       ]
     },
     "calls.tsv": {
-      "description": "One row per call per registered dataset (active or pending): the site it supports, the site whose support limit holds it, or unassigned with the nearest site. The curation queue against the v2-backbone sites, and the input to site construction in the v3-first build. Prepared in next/.",
-      "published_from": "3.0.0-trial.3",
+      "description": "One row per registered call: the site it created or joined, the site it corroborates or is context for, or (for a dataset that does not build sites) unassigned, with the nearest row. Every MCM call and Ok-seq peak relates to a site.",
       "key": [
         "dataset_id",
         "call"
@@ -1060,7 +1103,7 @@
         {
           "name": "dataset_status",
           "type": "enum",
-          "description": "Whether the dataset is used by the current release or registered for a later one.",
+          "description": "Whether the dataset is used by this release (active) or registered for a later one (pending).",
           "allowed": [
             "active",
             "pending"
@@ -1101,10 +1144,12 @@
         {
           "name": "assignment",
           "type": "enum",
-          "description": "supports: the call supports the site named; within-limit: it supports no site but lies within the support limit of the site named; unassigned: it reaches no site.",
+          "description": "created: the call created the site named (the best-ranked MCM call of a locus; the peak that positions an Ok-seq-only site); joined: it joined that site; corroborates: a corroborating dataset’s call within the support limit of that site, its nearest; context: a context dataset’s call assigned to that site; unassigned: a corroborating or context call that reaches no site.",
           "allowed": [
-            "supports",
-            "within-limit",
+            "created",
+            "joined",
+            "corroborates",
+            "context",
             "unassigned"
           ],
           "blank": null
@@ -1112,16 +1157,152 @@
         {
           "name": "site",
           "type": "accession",
-          "description": "The site it supports or lies within the limit of; for an unassigned call, the nearest site.",
+          "description": "The site it created, joined, corroborates or is context for; for an unassigned call, the nearest row of origins.tsv.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": "no site on that chromosome"
         },
         {
           "name": "distance_bp",
           "type": "integer",
-          "description": "From the call’s anchor to that site’s midpoint.",
+          "description": "From the call’s anchor to that site’s position.",
           "unit": "bp",
           "blank": "no site on that chromosome"
+        }
+      ]
+    },
+    "v2_associations.tsv": {
+      "description": "The v2-to-v3 crosswalk: every OriDB v2 origin record exactly once, with what became of it in this release.",
+      "key": [
+        "v2_accession"
+      ],
+      "columns": [
+        {
+          "name": "v2_accession",
+          "type": "accession",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "description": "The accession OriDB v3 gave the v2 record.",
+          "blank": null
+        },
+        {
+          "name": "species",
+          "type": "enum",
+          "allowed": [
+            "Saccharomyces cerevisiae",
+            "Schizosaccharomyces pombe"
+          ],
+          "description": "Species.",
+          "blank": null
+        },
+        {
+          "name": "legacy_id",
+          "type": "text",
+          "pattern": "^s[cp]_ori:\\d+$",
+          "description": "The v2 table and row.",
+          "blank": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "description": "The v2 record’s published name.",
+          "blank": "no published name"
+        },
+        {
+          "name": "v2_status",
+          "type": "enum",
+          "allowed": [
+            "Confirmed",
+            "Likely",
+            "Dubious"
+          ],
+          "description": "The tier OriDB v2 gave it.",
+          "blank": null
+        },
+        {
+          "name": "chromosome",
+          "type": "text",
+          "pattern": "^(chr)?(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)$",
+          "description": "Sequence name, current assembly.",
+          "blank": null
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "unit": "bp, 1-based",
+          "description": "The v2 interval on the current assembly.",
+          "blank": null
+        },
+        {
+          "name": "end",
+          "type": "integer",
+          "unit": "bp, 1-based",
+          "description": "The v2 interval on the current assembly.",
+          "blank": null
+        },
+        {
+          "name": "outcome",
+          "type": "enum",
+          "allowed": [
+            "on a v3 site",
+            "merged into a v3 site",
+            "v2 record: not supported by v3 data",
+            "withdrawn",
+            "not rebuilt"
+          ],
+          "description": "on a v3 site: a site carries its accession; merged into a v3 site: its accession is retired and redirects to the site it lies at; v2 record: not supported by v3 data: it links to no site and keeps its accession as a row of that class; withdrawn: retired in an earlier release; not rebuilt: S. pombe, carried from v2 until Phase 11.",
+          "blank": null
+        },
+        {
+          "name": "accession",
+          "type": "accession",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "description": "Where its accession resolves now: the site that carries it, the site it was merged into, or itself.",
+          "blank": null
+        },
+        {
+          "name": "linked_sites",
+          "type": "list",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "description": "Every v3 site it links to (position inside the v2 interval, or within the support limit of it).",
+          "blank": "links to no site"
+        },
+        {
+          "name": "relation",
+          "type": "list",
+          "allowed": [
+            "one-to-one",
+            "one-to-many",
+            "many-to-one"
+          ],
+          "description": "one-to-many: it links to several sites; many-to-one: a site it links to links several records.",
+          "blank": "links to no site"
+        },
+        {
+          "name": "needs_curation",
+          "type": "enum",
+          "allowed": [
+            "yes",
+            "no"
+          ],
+          "description": "Whether a curator should review the link.",
+          "blank": null
+        },
+        {
+          "name": "link",
+          "type": "enum",
+          "allowed": [
+            "position inside the v2 interval",
+            "within tolerance",
+            "named by the assay that made the site"
+          ],
+          "description": "Why the record links to the site in `accession`.",
+          "blank": "no link to that site"
+        },
+        {
+          "name": "distance_bp",
+          "type": "integer",
+          "unit": "bp",
+          "description": "From that site’s position to the v2 midpoint.",
+          "blank": "no link to that site"
         }
       ]
     }

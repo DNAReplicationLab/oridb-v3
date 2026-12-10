@@ -570,8 +570,21 @@ if ($repeatedPairs > 0) {
 // disagreeing. Counting is the only check that sees it.
 $owners = [];
 $shared = [];
+// Since 3.0.0-trial.3 a corroborating dataset (Reuter) is shown at every row within
+// its limit and is never counted, so only counting and context calls are checked; an
+// OriDB v2 record that no site matches shows an unheld context call without holding it.
+$tierUseOf = [];
+foreach ($rel['tiers']['datasets'] as $d) {
+    $tierUseOf[$d['dataset_id']] = $d['tier_use'] ?? '';
+}
+$basisOf = [];
+foreach ($origins as $o) {
+    $basisOf[$o['accession']] = $o['site_basis'] ?? '';
+}
 foreach ($matrixRows as $m) {
-    if ($m['supported'] !== 'yes' || $m['call'] === '') {
+    if ($m['supported'] !== 'yes' || $m['call'] === ''
+        || ($tierUseOf[$m['dataset_id']] ?? '') === 'corroborates'
+        || ($basisOf[$m['accession']] ?? '') === 'v2_record') {
         continue;
     }
     $key = $m['dataset_id'] . "\t" . $m['call'];
@@ -798,6 +811,12 @@ foreach ($matrixRows as $mr) {
     $d = dataset_by_id($mr['dataset_id']);
     $o = Data::origin($mr['accession']);
     if ($d === null || $o === null || $mr['distance_bp'] === '') {
+        continue;
+    }
+    // A call that built the site supports it by construction (Phase 10): an Ok-seq
+    // peak joins an MCM locus whose interval it reaches, not by distance to the position.
+    if ($mr['supported'] === 'yes' && $mr['counts_towards_tier'] === 'yes'
+        && in_array($o['site_basis'] ?? '', ['mcm_locus', 'okseq_only'], true)) {
         continue;
     }
     $within = (int) $mr['distance_bp'] <= support_limit($d, $o);

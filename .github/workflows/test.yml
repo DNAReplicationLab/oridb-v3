@@ -74,9 +74,9 @@ jobs:
         run: bin/build_all.sh
       - name: The rebuild reproduces the committed release
         run: |
-          git status --porcelain --untracked-files=all -- public/data reference public/assets next
-          git diff --exit-code -- public/data reference public/assets/*.svg next
-          test -z "$(git status --porcelain --untracked-files=all -- public/data reference public/assets next)"
+          git status --porcelain --untracked-files=all -- public/data reference public/assets
+          git diff --exit-code -- public/data reference public/assets/*.svg
+          test -z "$(git status --porcelain --untracked-files=all -- public/data reference public/assets)"
 
   # The hub is part of the release (code review P6): the site's description of the hub,
   # regenerated from the hub's main branch, must equal the committed one, and
@@ -123,8 +123,6 @@ jobs:
       - run: pip install -r requirements.txt
       - name: The committed release fits the schema
         run: python3 bin/validate_schema.py
-      - name: The per-call table prepared for trial.3 fits the schema
-        run: python3 bin/validate_schema.py --data-dir next --tables calls.tsv
       - name: The data dictionary is generated from the schema
         run: python3 bin/render_docs.py --check
 

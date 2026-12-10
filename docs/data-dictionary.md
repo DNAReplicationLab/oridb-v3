@@ -13,7 +13,7 @@ there is an error. The release's own metadata (counts, rules, checksums) is in
 <!-- BEGIN generated:data-dictionary -->
 ### `origins.tsv`
 
-One row per origin site: where it is, its tier and the evidence behind it, and the per-origin values. Key: `accession`.
+One row per S. cerevisiae site, per OriDB v2 record that no site matches (the class "v2 record: not supported by v3 data"), and per S. pombe site: where it is, how it was built, its tier and the evidence behind it, and the per-origin values. Key: `accession`.
 
 | column | meaning | type | unit | values | blank means |
 |---|---|---|---|---|---|
@@ -23,15 +23,19 @@ One row per origin site: where it is, its tier and the evidence behind it, and t
 | `chromosome` | Sequence name: UCSC chrI..chrXVI for S. cerevisiae, PomBase I..III for S. pombe. | text | - | - | never blank |
 | `start` | First base of the site. | integer | bp, 1-based | - | never blank |
 | `end` | Last base of the site. | integer | bp, 1-based, inclusive | - | never blank |
-| `name` | The origin’s published name (ARS or ori), from OriDB v2. | text | - | - | no published name |
+| `position` | The site’s point position: for an MCM locus its best-ranked MCM call, for an Ok-seq-only site the peak with the highest efficiency, for an assay-only site the midpoint of its fragment; for a v2-record row and an S. pombe site, the midpoint of the interval. Distances in the evidence matrix and calls.tsv are measured from it. | integer | bp, 1-based | - | never blank |
+| `site_basis` | How the row was made: an MCM locus (Foss 2024 calls merged at 1,160 bp), an Ok-seq peak that reaches no MCM locus, a positive assay that reaches no call-built site, or an OriDB v2 record (a v2 record that no site matches, and every S. pombe site, which is carried from v2 until Phase 11). | enum | - | `mcm_locus`, `okseq_only`, `assay_only`, `v2_record` | never blank |
+| `name` | The published name (ARS or ori) of the OriDB v2 record whose accession the row carries. | text | - | - | no published name, or no v2 record |
 | `systematic` | OriDB’s systematic name: chromosome numeral and midpoint in kb on the v2 assembly; not recomputed after the lift. | text | - | - | a site with no v2 record |
 | `other_names` | Other names for the origin, from OriDB v2. | text | - | - | none recorded |
-| `status` | The tier: see release.json tiers.definitions. | enum | - | `Confirmed`, `Likely`, `Unsupported`, `Not assessed`; reserved: `Dubious`, `v2 record: not supported by v3 data` (introduced by the v3-first catalogue (3.0.0-trial.3); not valid in this release) | never blank |
-| `v2_status` | The site’s status in OriDB v2. | enum | - | `Confirmed`, `Likely`, `Dubious` | a site with no v2 record |
+| `status` | The tier (or, for an unmatched OriDB v2 record, the class "v2 record: not supported by v3 data", which is not a tier): see release.json tiers.definitions. Unsupported is no longer assigned to S. cerevisiae; it is accepted only for S. pombe and for tombstones of earlier releases. | enum | - | `Confirmed`, `Likely`, `Dubious`, `v2 record: not supported by v3 data`, `Not assessed`, `Unsupported` | never blank |
+| `confirmed_qualifier` | For a Confirmed site: whether its activity was seen in the chromosome (an assigned Ok-seq peak or a 2D gel) or only on a plasmid (ARS assay). | enum | - | `chromosomal activity observed`, `plasmid assay only` | not Confirmed |
+| `flags` | contested: a positive ARS assay whose identical fragment was re-tested negative; weak assay only: every positive record is a very weak ARS assay; needs-curation: a one-to-many or many-to-one link to OriDB v2 records, or a positive fragment that holds more than one row. Flags never change the tier. | list | - | `contested`, `weak assay only`, `needs-curation` | no flag |
+| `v2_status` | The tier OriDB v2 gave the record whose accession the row carries: history, not the current tier. | enum | - | `Confirmed`, `Likely`, `Dubious` | no OriDB v2 record behind the row |
 | `ars_negative` | Whether a negative ARS assay flags the site: see release.json ars_negative_definition. | enum | - | `yes`, `no` | never blank |
 | `ars_negative_fragments` | The negative fragments that raise the flag, as source_table:source_id. | list | - | - | the site is not flagged |
 | `evidence` | Kinds of direct experimental evidence at the site. | list | - | `plasmid (ARS assay)`, `2D gel electrophoresis` | no direct experimental evidence |
-| `legacy_id` | The OriDB v2 record behind the site, as table:id. | text | - | - | a site with no v2 record (minted from modern calls) |
+| `legacy_id` | The OriDB v2 record behind the site, as table:id. | text | - | - | no OriDB v2 record behind the row |
 | `source_assembly` | The assembly the site was published on. | enum | - | `sacCer1`, `ASM294v2` | a site with no v2 record: it was never on another assembly |
 | `source_chromosome` | Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16). | text | - | - | a site with no v2 record |
 | `source_start` | Start on the source assembly. | integer | bp, 1-based | - | a site with no v2 record |
@@ -43,8 +47,8 @@ One row per origin site: where it is, its tier and the evidence behind it, and t
 | `median_replication_time_composite_min` | Median replication time at the timing peak assigned to the site. Not a firing time: a composite of this origin firing and forks from neighbours. | decimal | minutes after release from alpha-factor arrest | - | no timing peak assigned, which is not a time of zero |
 | `replication_time_call` | Identifier of that timing peak. | text | - | - | no timing peak assigned |
 | `replication_time_distance_bp` | Distance from the site midpoint to the timing peak’s midpoint. | integer | bp | - | no timing peak assigned |
-| `n_support` | Number of counting datasets that support the site. | integer | datasets | - | never blank |
-| `support_kinds` | What those datasets measure. | list | - | `licensing`, `firing` | no counting dataset supports the site |
+| `n_support` | How many of the datasets that build sites (MCM ChEC, Ok-seq) support the row with their own call. | integer | datasets | - | never blank |
+| `support_kinds` | What those datasets measure. | list | - | `licensing`, `firing` | no dataset that builds sites supports the row |
 | `okseq_activity_rank` | Rank by firing efficiency among same-species origins with a value; 1 = most efficient. | integer | - | - | no value, so not ranked |
 | `okseq_activity_rank_of` | Size of that population. | integer | origins | - | no value, so not ranked |
 | `okseq_activity_percentile` | That rank as a percentage of the population, rounded up. | integer | percent | - | no value, so not ranked |
@@ -153,7 +157,8 @@ One row per origin element (A, B2, B3), located in sacCer3 by its sequence. Key:
 | `element_class` | What the element is. | enum | - | `A`, `B2`, `B3` | never blank |
 | `element_type` | How well it is supported. | enum | - | `confirmed`, `predicted` | never blank |
 | `study_pmid` | The study that defined or predicted it. | pmid | - | - | never blank |
-| `origin_accession` | The site it lies in or overlaps. | accession | - | - | in no site |
+| `origin_accession` | The row the element is primarily linked to: one whose linkage interval contains it before one it overlaps, then the nearest position. | accession | - | - | in no site |
+| `origin_accessions` | Every row the element is linked to: an element may link to more than one origin. A site built from calls links elements within 500 bp of its position, and any row links elements in its own interval and in the interval of the OriDB v2 record whose accession it carries. | list | - | - | not linked |
 | `relation` | How it relates to that site. | enum | - | `contained`, `overlapping`, `unlinked` | never blank |
 | `anchor_status` | How its position was found from its sequence. | enum | - | `unique`, `resolved-by-proximity`, `ambiguous`, `unanchored` | never blank |
 | `source_table` | Where the record comes from. | text | - | - | never blank |
@@ -193,17 +198,39 @@ One row per site per registered dataset of its species: whether the dataset’s 
 
 ### `calls.tsv`
 
-One row per call per registered dataset (active or pending): the site it supports, the site whose support limit holds it, or unassigned with the nearest site. The curation queue against the v2-backbone sites, and the input to site construction in the v3-first build. Prepared in next/. Published from 3.0.0-trial.3. Key: `dataset_id`, `call`.
+One row per registered call: the site it created or joined, the site it corroborates or is context for, or (for a dataset that does not build sites) unassigned, with the nearest row. Every MCM call and Ok-seq peak relates to a site. Key: `dataset_id`, `call`.
 
 | column | meaning | type | unit | values | blank means |
 |---|---|---|---|---|---|
 | `dataset_id` | The dataset (reference/datasets.tsv). | text | - | - | never blank |
-| `dataset_status` | Whether the dataset is used by the current release or registered for a later one. | enum | - | `active`, `pending` | never blank |
+| `dataset_status` | Whether the dataset is used by this release (active) or registered for a later one (pending). | enum | - | `active`, `pending` | never blank |
 | `tier_use` | What the dataset’s calls may do: count, corroborate, or be recorded as context. | enum | - | `counts`, `corroborates`, `context` | never blank |
 | `call` | The call’s name in its call file. | text | - | - | never blank |
 | `chromosome` | Sequence name. | text | - | - | never blank |
 | `anchor` | The point the call is measured from (thickStart or midpoint, per the registry). | integer | bp, 1-based | - | never blank |
-| `assignment` | supports: the call supports the site named; within-limit: it supports no site but lies within the support limit of the site named; unassigned: it reaches no site. | enum | - | `supports`, `within-limit`, `unassigned` | never blank |
-| `site` | The site it supports or lies within the limit of; for an unassigned call, the nearest site. | accession | - | - | no site on that chromosome |
-| `distance_bp` | From the call’s anchor to that site’s midpoint. | integer | bp | - | no site on that chromosome |
+| `assignment` | created: the call created the site named (the best-ranked MCM call of a locus; the peak that positions an Ok-seq-only site); joined: it joined that site; corroborates: a corroborating dataset’s call within the support limit of that site, its nearest; context: a context dataset’s call assigned to that site; unassigned: a corroborating or context call that reaches no site. | enum | - | `created`, `joined`, `corroborates`, `context`, `unassigned` | never blank |
+| `site` | The site it created, joined, corroborates or is context for; for an unassigned call, the nearest row of origins.tsv. | accession | - | - | no site on that chromosome |
+| `distance_bp` | From the call’s anchor to that site’s position. | integer | bp | - | no site on that chromosome |
+
+### `v2_associations.tsv`
+
+The v2-to-v3 crosswalk: every OriDB v2 origin record exactly once, with what became of it in this release. Key: `v2_accession`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `v2_accession` | The accession OriDB v3 gave the v2 record. | accession | - | - | never blank |
+| `species` | Species. | enum | - | `Saccharomyces cerevisiae`, `Schizosaccharomyces pombe` | never blank |
+| `legacy_id` | The v2 table and row. | text | - | - | never blank |
+| `name` | The v2 record’s published name. | text | - | - | no published name |
+| `v2_status` | The tier OriDB v2 gave it. | enum | - | `Confirmed`, `Likely`, `Dubious` | never blank |
+| `chromosome` | Sequence name, current assembly. | text | - | - | never blank |
+| `start` | The v2 interval on the current assembly. | integer | bp, 1-based | - | never blank |
+| `end` | The v2 interval on the current assembly. | integer | bp, 1-based | - | never blank |
+| `outcome` | on a v3 site: a site carries its accession; merged into a v3 site: its accession is retired and redirects to the site it lies at; v2 record: not supported by v3 data: it links to no site and keeps its accession as a row of that class; withdrawn: retired in an earlier release; not rebuilt: S. pombe, carried from v2 until Phase 11. | enum | - | `on a v3 site`, `merged into a v3 site`, `v2 record: not supported by v3 data`, `withdrawn`, `not rebuilt` | never blank |
+| `accession` | Where its accession resolves now: the site that carries it, the site it was merged into, or itself. | accession | - | - | never blank |
+| `linked_sites` | Every v3 site it links to (position inside the v2 interval, or within the support limit of it). | list | - | - | links to no site |
+| `relation` | one-to-many: it links to several sites; many-to-one: a site it links to links several records. | list | - | `one-to-one`, `one-to-many`, `many-to-one` | links to no site |
+| `needs_curation` | Whether a curator should review the link. | enum | - | `yes`, `no` | never blank |
+| `link` | Why the record links to the site in `accession`. | enum | - | `position inside the v2 interval`, `within tolerance`, `named by the assay that made the site` | no link to that site |
+| `distance_bp` | From that site’s position to the v2 midpoint. | integer | bp | - | no link to that site |
 <!-- END generated:data-dictionary -->

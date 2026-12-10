@@ -2,9 +2,9 @@
 
 A CallSet holds the calls a dataset contributes after its filter and rank cut, as
 (anchor, name) per chromosome, sorted: the form every later stage measures against.
-In the v2-backbone build the calls only vote on sites. In the v3-first build (Phase 10)
-they are what the `sites` stage builds sites from, and the per-call accounting table
-(next/calls.tsv) is the record of where each one went.
+Since the v3-first build (3.0.0-trial.3) the counting calls are what the `sites` stage
+builds sites from, and the per-call accounting table (calls.tsv) is the record of where
+each one went.
 """
 from __future__ import annotations
 

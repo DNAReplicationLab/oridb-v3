@@ -130,6 +130,10 @@ IUPAC = {'W': 'AT', 'Y': 'CT', 'R': 'AG', 'A': 'A', 'C': 'C', 'G': 'G', 'T': 'T'
 # Dropping weak-scoring ones would bias the matrix towards its own consensus.
 
 
+# A site built from calls links the elements within this distance of its position: the
+# licensing dataset's window (an A element lies at the MCM double hexamer it loads).
+LINK_BP = 500
+
 def core_score(window: str) -> int:
     """How many of the 11 core bases satisfy the canonical ACS."""
     if len(window) < MOTIF_CORE:
@@ -399,26 +403,48 @@ def run(ctx) -> None:
               f'reference/{ACCESSION_MAP}: {minted[0][2]} to {minted[-1][2]}')
 
     # ---- link to released origins by position --------------------------------
-    origin_rows = ctx.sites
-    origins = [o for o in origin_rows if o['assembly'] == 'sacCer3']
-    by_chr: dict[str, list[dict[str, str]]] = {}
-    for o in origins:
-        by_chr.setdefault(o['chromosome'], []).append(o)
+    # After every site exists (L12). An element links to EVERY row whose linkage
+    # interval holds it (Phase 10 brief 1.7: an element may link to more than one
+    # origin). A row's linkage intervals are its own interval, widened for a site built
+    # from calls to its position +/- LINK_BP, and the interval of the OriDB v2 record
+    # whose accession it carries (A elements were annotated against those intervals).
+    # `origin_accession` names the primary link (contained before overlapping, then the
+    # nearest position, then the accession); `origin_accessions` lists every link.
+    by_chr: dict[str, list[tuple[dict, list[tuple[int, int]]]]] = {}
+    for o in ctx.sites:
+        if o['assembly'] != 'sacCer3':
+            continue
+        spans = [(int(o['start']), int(o['end']))]
+        if o.get('site_key'):
+            p = int(o['position'])
+            spans.append((min(int(o['start']), p - LINK_BP), max(int(o['end']), p + LINK_BP)))
+        rec = o.get('v2_record')
+        if rec is not None and rec is not o and rec['chromosome'] == o['chromosome']:
+            spans.append((int(rec['start']), int(rec['end'])))
+        by_chr.setdefault(o['chromosome'], []).append((o, spans))
     link_counts = {'contained': 0, 'overlapping': 0, 'unlinked': 0}
+    n_multi = 0
     for r in placed + unplaced:
-        r['origin_accession'], r['relation'] = '', 'unlinked'
+        r['origin_accession'], r['relation'], r['origin_accessions'] = '', 'unlinked', ''
         if not r['start']:
             link_counts['unlinked'] += 1
             continue
         s, e = int(r['start']), int(r['end'])
-        for o in by_chr.get(r['chromosome'], []):
-            os_, oe = int(o['start']), int(o['end'])
-            if os_ <= s and e <= oe:
-                r['origin_accession'], r['relation'] = o['accession'], 'contained'
-                break
-            if s <= oe and e >= os_:
-                r['origin_accession'], r['relation'] = o['accession'], 'overlapping'
+        hits = []
+        for o, spans in by_chr.get(r['chromosome'], []):
+            rel_ = ('contained' if any(a <= s and e <= b for a, b in spans) else
+                    'overlapping' if any(s <= b and e >= a for a, b in spans) else '')
+            if rel_:
+                pos = int(o.get('position') or (int(o['start']) + int(o['end'])) // 2)
+                hits.append(((rel_ != 'contained', abs(pos - (s + e) // 2), o['accession']),
+                             o['accession'], rel_))
+        if hits:
+            hits.sort()
+            r['origin_accession'], r['relation'] = hits[0][1], hits[0][2]
+            r['origin_accessions'] = ';'.join(sorted(h[1] for h in hits))
+            n_multi += len(hits) > 1
         link_counts[r['relation']] += 1
+    link_counts['linked_to_more_than_one'] = n_multi
 
     # ---- anchor each element, take its motif window ---------------------------
     for r in placed + unplaced:
@@ -547,7 +573,7 @@ def run(ctx) -> None:
 
     header = ['accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'strand',
               'sequence', 'length', 'element_class', 'element_type', 'study_pmid',
-              'origin_accession',
+              'origin_accession', 'origin_accessions',
               'relation', 'anchor_status', 'source_table', 'source_id', 'source_assembly',
               'source_chromosome', 'source_start', 'source_end', 'source_strand',
               'source_name', 'score', 'source_offset', 'acs_offset', 'core_index',

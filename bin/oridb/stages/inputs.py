@@ -45,7 +45,7 @@ class Inputs:
     pubmed_cache: list[dict[str, str]]
     origin_accessions: list[dict[str, str]]
     datasets: list[dict[str, str]]          # active rows: what the release uses
-    datasets_all: list[dict[str, str]]      # with pending rows, for next/calls.tsv
+    datasets_all: list[dict[str, str]]      # with pending rows, for calls.tsv
     species: list[dict[str, str]]
     calls_manifest: dict
     chrom_length: dict[str, int]

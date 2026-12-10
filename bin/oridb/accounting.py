@@ -1,18 +1,23 @@
-"""Per-call accounting (code review L5): where every registered call went.
+"""Per-call accounting (code review L5; Phase 10 brief 1.7): calls.tsv.
 
-One row per call per registered dataset, active or pending, in the registry's order and
-then the call file's genome order:
+One row per registered call, in the registry's order and then genome order, saying
+where the call went:
 
-  supports       the call supports a site (the evidence matrix assigns it there)
-  within-limit   the call supports no site but lies within the support limit of one
-                 (the nearest such site is named): a site there already has a nearer
-                 call of the same dataset, or holds this one for a neighbour
-  unassigned     the call reaches no site; the nearest site and its distance are given
+  created       the call created the site named: the best-ranked MCM call of a locus,
+                or the Ok-seq peak that positions an Ok-seq-only site
+  joined        the call joined the site named: another MCM call of the locus, or an
+                Ok-seq peak assigned to the locus (or merged into an Ok-seq-only site)
+  corroborates  a corroborating dataset's call (Reuter) within the support limit of
+                the site named, its nearest such site; shown, never counted
+  context       a context dataset's call (timing, ORC without MCM) assigned to the
+                site named, the nearest site whose limit holds it
+  unassigned    a corroborating or context call that reaches no site; `site` is the
+                nearest row and `distance_bp` how far
 
-Against today's v2-backbone sites the unassigned rows are the curation queue. In the
-v3-first build (Phase 10) this table is the input to site construction: every call
-relates to a site. The row count of each dataset equals its registered call count, and
-the build checks it.
+Every call of a dataset that builds sites is `created` or `joined`: there is no
+unassigned outcome for them, and the build stops if one appears. A call pending
+registration would be listed with dataset_status `pending`; none is pending now.
+Distances run from the site's position to the call's anchor.
 """
 from __future__ import annotations
 
@@ -21,24 +26,28 @@ import sys
 
 from .coords import chrom_number
 from .registry import load_calls
-from .support import assess, resolve_shared_calls, tolerance
+from .support import tolerance
 
 COLUMNS = ['dataset_id', 'dataset_status', 'tier_use', 'call', 'chromosome', 'anchor',
            'assignment', 'site', 'distance_bp']
+ASSIGNMENTS = ('created', 'joined', 'corroborates', 'context', 'unassigned')
 
 
-def site_index(sites):
-    """Per (species, chromosome): sorted midpoints, with the site at each."""
+def position(s: dict) -> int:
+    return int(s.get('position') or (int(s['start']) + int(s['end'])) // 2)
+
+
+def site_index(rows):
+    """Per (species, chromosome): sorted positions, with the row at each."""
     idx: dict[tuple[str, str], list[tuple[int, dict]]] = {}
-    for s in sites:
-        mid = (int(s['start']) + int(s['end'])) // 2
-        idx.setdefault((s['species'], s['chromosome']), []).append((mid, s))
+    for s in rows:
+        idx.setdefault((s['species'], s['chromosome']), []).append((position(s), s))
     for v in idx.values():
         v.sort(key=lambda t: (t[0], t[1]['accession']))
     return idx
 
 
-def nearest_site(idx, species: str, chrom: str, anchor: int):
+def nearest_row(idx, species: str, chrom: str, anchor: int):
     xs = idx.get((species, chrom), [])
     if not xs:
         return None, None
@@ -52,53 +61,58 @@ def nearest_site(idx, species: str, chrom: str, anchor: int):
     return best[1], best[0]
 
 
-def supported_by(ctx, d: dict[str, str], calls) -> dict[str, str]:
-    """call name -> the site it supports. Active datasets: from the release's matrix.
-    A pending dataset is assessed here the same way, against the same sites."""
-    if d['status'] == 'active':
-        rows = [m for m in ctx.matrix if m['dataset_id'] == d['dataset_id']]
-    else:
-        rows = []
-        for site in ctx.sites:
-            for ds_id, (ok, n) in assess(site, [d], {d['dataset_id']: calls}).items():
-                rows.append(dict(accession=site['accession'], dataset_id=ds_id,
-                                 supported='yes' if ok else 'no', call=n[2] if n else '',
-                                 distance_bp=str(n[0]) if n else '', held_by=''))
-        resolve_shared_calls(rows)
-    return {m['call']: m['accession'] for m in rows if m['supported'] == 'yes'}
-
-
 def build(ctx) -> list[dict[str, str]]:
-    idx = site_index(ctx.sites)
+    sites = [s for s in ctx.sites if s.get('site_key')]
+    every = ctx.sites
+    idx_sites, idx_all = site_index(sites), site_index(every)
+    book = ctx.notes['site_construction']
+    made: dict[tuple[str, str], tuple[str, dict]] = {}
+    for s in sites:
+        best = min(s['mcm_calls'], key=lambda c: (c['rank'], c['anchor'])) if s['mcm_calls'] else None
+        for c in s['mcm_calls']:
+            made[(book['licensing']['dataset_id'], c['name'])] = (
+                'created' if c is best else 'joined', s)
+        lead = (s['okseq_value_call'] if s['site_basis'] == 'okseq_only' else None)
+        for c in s['okseq_calls']:
+            made[(book['firing']['dataset_id'], c['name'])] = (
+                'created' if c is lead else 'joined', s)
+    context = {(m['dataset_id'], m['call']): m['accession'] for m in ctx.matrix
+               if m['supported'] == 'yes'}
+    by_acc = {s['accession']: s for s in every}
     out = []
     for d in ctx.inputs.datasets_all:
         calls = load_calls(d)
-        support = supported_by(ctx, d, calls)
         n = 0
         for chrom in sorted(calls, key=chrom_number):
-            same = [s for _, s in idx.get((d['species'], chrom), [])]
             for anchor, name in calls[chrom]:
                 n += 1
                 row = dict(dataset_id=d['dataset_id'], dataset_status=d['status'],
                            tier_use=d['tier_use'], call=name, chromosome=chrom,
                            anchor=str(anchor))
-                if name in support:
-                    site = next(s for s in same if s['accession'] == support[name])
-                    row.update(assignment='supports', site=site['accession'],
-                               distance_bp=str(abs(anchor - (int(site['start']) + int(site['end'])) // 2)))
-                else:
-                    reach = [(abs(anchor - (int(s['start']) + int(s['end'])) // 2), s['accession'])
-                             for s in same
-                             if abs(anchor - (int(s['start']) + int(s['end'])) // 2)
-                             <= tolerance(int(d['support_window_bp']), int(s['start']), int(s['end']))]
+                key = (d['dataset_id'], name)
+                if d['tier_use'] == 'counts':
+                    if key not in made:
+                        sys.exit(f"calls.tsv: {d['dataset_id']} call {name} relates to no "
+                                 'site; every call of a dataset that builds sites must')
+                    how, s = made[key]
+                    row.update(assignment=how, site=s['accession'],
+                               distance_bp=str(abs(anchor - position(s))))
+                elif d['tier_use'] == 'corroborates':
+                    reach = [(abs(anchor - position(s)), s['accession'])
+                             for _, s in idx_sites.get((d['species'], chrom), [])
+                             if abs(anchor - position(s)) <= tolerance(
+                                 int(d['support_window_bp']), int(s['start']), int(s['end']))]
                     if reach:
                         dist, acc = min(reach)
-                        row.update(assignment='within-limit', site=acc, distance_bp=str(dist))
-                    else:
-                        site, dist = nearest_site(idx, d['species'], chrom, anchor)
-                        row.update(assignment='unassigned',
-                                   site=site['accession'] if site else '',
-                                   distance_bp=str(dist) if site else '')
+                        row.update(assignment='corroborates', site=acc, distance_bp=str(dist))
+                elif key in context and by_acc[context[key]].get('site_key'):
+                    s = by_acc[context[key]]
+                    row.update(assignment='context', site=s['accession'],
+                               distance_bp=str(abs(anchor - position(s))))
+                if 'assignment' not in row:
+                    s, dist = nearest_row(idx_all, d['species'], chrom, anchor)
+                    row.update(assignment='unassigned', site=s['accession'] if s else '',
+                               distance_bp=str(dist) if s else '')
                 out.append(row)
         if n != sum(len(v) for v in calls.values()):
             sys.exit(f"calls.tsv: {d['dataset_id']} has {n} rows for "

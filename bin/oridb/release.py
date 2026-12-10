@@ -56,7 +56,8 @@ def release_date() -> str:
 # anything else, has gone wrong: the build directory starts empty, so a step that
 # was skipped shows up here as a missing file rather than as last build's copy.
 TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv', 'retired.tsv',
-          'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv')
+          'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv', 'calls.tsv',
+          'v2_associations.tsv')
 # Inputs: every committed file the build reads. Documentation is not an input.
 INPUT_DIRS = ('reference',)
 INPUT_FILES = ('requirements.txt',)

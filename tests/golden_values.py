@@ -43,11 +43,13 @@ STABLE, PINNED = GOLDEN / 'release_stable.json', GOLDEN / 'release_pinned.json'
 GENOMES = ROOT / 'reference' / 'genomes'
 PINNED_ORIGINS = (
     'ODB-SC-0001', 'ODB-SC-0009', 'ODB-SC-0011', 'ODB-SC-0041', 'ODB-SC-0063',
-    'ODB-SC-0088', 'ODB-SC-0089', 'ODB-SC-0093', 'ODB-SC-0121', 'ODB-SC-0123',
-    'ODB-SC-0144', 'ODB-SC-0226', 'ODB-SC-0421', 'ODB-SC-0505', 'ODB-SC-0831',
+    'ODB-SC-0088', 'ODB-SC-0089', 'ODB-SC-0093', 'ODB-SC-0104', 'ODB-SC-0109',
+    'ODB-SC-0121', 'ODB-SC-0123', 'ODB-SC-0144', 'ODB-SC-0226', 'ODB-SC-0251',
+    'ODB-SC-0421', 'ODB-SC-0505', 'ODB-SC-0506', 'ODB-SC-0651', 'ODB-SC-0831',
     'ODB-SC-0837', 'ODB-SP-0001', 'ODB-SP-0014', 'ODB-SP-0329', 'ODB-SP-0443')
 PINNED_COLUMNS = (
-    'chromosome', 'start', 'end', 'name', 'status', 'ars_negative', 'n_support',
+    'chromosome', 'start', 'end', 'position', 'site_basis', 'name', 'status',
+    'confirmed_qualifier', 'flags', 'ars_negative', 'n_support',
     'support_kinds', 'okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
     'median_replication_time_composite_min', 'replication_time_call',
     'replication_time_distance_bp', 'okseq_activity_rank', 'replication_time_rank')
@@ -153,18 +155,26 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
         check((o['status'] == 'Confirmed') == (positive[a] > 0),
               f"invariant: {a} is {o['status']} with {positive[a]} positive assay record(s)")
 
-    # The matrix: one call supports one site, and the tier follows from it.
+    # The matrix: a counting or context call supports one site, and the tier follows
+    # from it (v3-first rule, 3.0.0-trial.3). A corroborating call (Reuter) is shown at
+    # every row within its limit and is never counted.
+    tier_use = {d['dataset_id']: d['tier_use'] for d in rel['tiers']['datasets']}
     holder = {}
     support = collections.defaultdict(list)
     for m in t['evidence_matrix']:
         check(m['accession'] in origins, f"invariant: matrix row for unknown site {m['accession']}")
         if m['supported'] == 'yes':
             k = (m['dataset_id'], m['call'])
-            check(k not in holder, f'invariant: {k} supports {holder.get(k)} and {m["accession"]}')
-            holder[k] = m['accession']
+            if tier_use.get(m['dataset_id']) != 'corroborates' and \
+                    origins.get(m['accession'], {}).get('site_basis') != 'v2_record':
+                check(k not in holder, f'invariant: {k} supports {holder.get(k)} and {m["accession"]}')
+                holder[k] = m['accession']
             check(m['held_by'] == '', f"invariant: {m['accession']} supported and held_by set")
             if m['counts_towards_tier'] == 'yes':
                 support[m['accession']].append(m['measures'])
+                check(tier_use.get(m['dataset_id']) == 'counts',
+                      f"invariant: {m['dataset_id']} counts towards the tier but is "
+                      f"{tier_use.get(m['dataset_id'])}")
         if m['held_by']:
             check(m['supported'] == 'no', f"invariant: {m['accession']} held by "
                                           f"{m['held_by']} yet supported")
@@ -175,14 +185,63 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
         check(o['n_support'] == str(len(kinds)),
               f"invariant: {a} n_support {o['n_support']}, matrix gives {len(kinds)}")
         if o['status'] == 'Confirmed':
+            check(o['confirmed_qualifier'] != '', f'invariant: Confirmed {a} has no qualifier')
             continue
+        check(o['confirmed_qualifier'] == '', f'invariant: {a} is not Confirmed but qualified')
         if o['species'] not in datasets_species:
             want = 'Not assessed'
-        elif len(kinds) >= 2 and 'licensing' in kinds:
+        elif o['site_basis'] == 'v2_record':
+            want = 'v2 record: not supported by v3 data'
+        elif 'licensing' in kinds and 'firing' in kinds:
             want = 'Likely'
         else:
-            want = 'Unsupported'
+            want = 'Dubious'
         check(o['status'] == want, f"invariant: {a} is {o['status']}, its support gives {want}")
+        if o['species'] in datasets_species and o['site_basis'] != 'v2_record':
+            check(len(kinds) >= 1, f'invariant: site {a} has no assay and no call of its own')
+
+    # ARS-negative (3.0.0-trial.3): the flag is raised exactly when the negative
+    # fragments recorded at a row together span its interval.
+    negs = collections.defaultdict(list)
+    for e in t['evidence']:
+        if e['result'] == 'negative' and e['start']:
+            negs[e['accession']].append((int(e['start']), int(e['end'])))
+    for a, o in origins.items():
+        if o['species'] != 'Saccharomyces cerevisiae':
+            continue
+        s, e = int(o['start']), int(o['end'])
+        reach = s - 1
+        for x, y in sorted(negs[a]):
+            if x > reach + 1:
+                break
+            reach = max(reach, y)
+        spanned = reach >= e
+        check((o['ars_negative'] == 'yes') == spanned,
+              f"invariant: {a} ars_negative {o['ars_negative']}, its negative fragments "
+              f"{'span' if spanned else 'do not span'} it")
+
+    # Every call relates to a site; every v2 record is accounted for once.
+    if (data / 'calls.tsv').exists():
+        calls = read_tsv(data / 'calls.tsv')
+        keys = collections.Counter((c['dataset_id'], c['call']) for c in calls)
+        check(max(keys.values(), default=1) == 1, 'invariant: a call appears twice in calls.tsv')
+        for c in calls:
+            if c['tier_use'] == 'counts':
+                check(c['assignment'] in ('created', 'joined') and c['site'] in origins,
+                      f"invariant: counting call {c['call']} is {c['assignment']} at {c['site']!r}")
+        for ds, n in rel['calls']['counts'].items():
+            check(sum(n.values()) == sum(1 for c in calls if c['dataset_id'] == ds),
+                  f'invariant: release.json calls.counts {ds} differs from calls.tsv')
+    if (data / 'v2_associations.tsv').exists():
+        assoc = read_tsv(data / 'v2_associations.tsv')
+        check(len({r['v2_accession'] for r in assoc}) == len(assoc),
+              'invariant: a v2 record appears twice in v2_associations.tsv')
+        for r in assoc:
+            check(r['accession'] in origins or r['accession'] in retired,
+                  f"invariant: v2 record {r['v2_accession']} resolves to unknown {r['accession']}")
+            if r['outcome'] == 'merged into a v3 site':
+                check(r['v2_accession'] in retired,
+                      f"invariant: merged v2 record {r['v2_accession']} has no tombstone")
 
     # A value comes only from the call the matrix assigned.
     assigned = {(m['accession'], m['dataset_id']): m for m in t['evidence_matrix']
@@ -201,9 +260,11 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
     genome = load_genome('sacCer3')
     check(bool(genome) or not GENOMES.exists(), 'invariant: reference/genomes/sacCer3 unreadable')
     for e in t['elements']:
+        for acc in [a for a in e.get('origin_accessions', e['origin_accession']).split(';') if a]:
+            check(acc in origins, f"invariant: {e['accession']} links to unknown site {acc}")
         if e['origin_accession']:
-            check(e['origin_accession'] in origins,
-                  f"invariant: {e['accession']} links to unknown site {e['origin_accession']}")
+            check(e['origin_accession'] in e.get('origin_accessions', e['origin_accession']).split(';'),
+                  f"invariant: {e['accession']} primary link is not among its links")
         if e['start'] and genome:
             s, n = int(e['start']), int(e['end'])
             seq = genome[e['chromosome']][s - 1:n]
@@ -254,13 +315,16 @@ def pinned_snapshot(t: dict[str, list[dict[str, str]]], rel: dict) -> dict:
     origins = {o['accession']: o for o in t['origins']}
     linked = collections.defaultdict(list)
     for e in t['elements']:
-        if e['origin_accession']:
-            linked[e['origin_accession']].append(e['accession'])
+        for acc in [a for a in e.get('origin_accessions', e['origin_accession']).split(';') if a]:
+            linked[acc].append(e['accession'])
     snap = {'release': rel['release'], 'tier_counts': rel['tiers']['counts'],
             'n_origins': len(t['origins']), 'n_evidence': len(t['evidence']),
             'n_elements': len(t['elements']), 'n_refuted_fragments': len(t['refuted_fragments']),
             'n_studies': len(t['studies']), 'n_v2_sources': len(t['v2_sources']),
-            'n_matrix_rows': len(t['evidence_matrix']), 'origins': {}}
+            'n_matrix_rows': len(t['evidence_matrix']),
+            'n_calls': len(t['calls']) if 'calls' in t else None,
+            'n_v2_associations': len(t['v2_associations']) if 'v2_associations' in t else None,
+            'origins': {}}
     for a in PINNED_ORIGINS:
         o = origins.get(a)
         snap['origins'][a] = None if o is None else dict(
@@ -275,7 +339,7 @@ def pinned(t: dict[str, list[dict[str, str]]], rel: dict) -> None:
           f"pinned: tests/golden/release_pinned.json describes {golden['release']}, the "
           f"release is {have['release']}: review the pinned values for this release")
     for k in ('tier_counts', 'n_origins', 'n_evidence', 'n_elements', 'n_refuted_fragments',
-              'n_studies', 'n_v2_sources', 'n_matrix_rows'):
+              'n_studies', 'n_v2_sources', 'n_matrix_rows', 'n_calls', 'n_v2_associations'):
         check(golden[k] == have[k], f'pinned: {k} is {have[k]}, pinned {golden[k]}')
     for a, g in golden['origins'].items():
         h = have['origins'].get(a)
@@ -376,7 +440,9 @@ def main() -> None:
     rel = json.loads((data / 'release.json').read_text())
     t = {n[:-4]: read_tsv(data / n) for n in ('origins.tsv', 'evidence.tsv', 'elements.tsv',
                                               'evidence_matrix.tsv', 'refuted_fragments.tsv',
-                                              'studies.tsv', 'v2_sources.tsv')}
+                                              'studies.tsv', 'v2_sources.tsv', 'calls.tsv',
+                                              'v2_associations.tsv')
+         if (data / n).exists()}
     if args.write_pinned:
         PINNED.write_text(json.dumps(pinned_snapshot(t, rel), indent=1, ensure_ascii=False) + '\n')
         print(f'wrote {PINNED.relative_to(ROOT)}: review the diff before committing it')

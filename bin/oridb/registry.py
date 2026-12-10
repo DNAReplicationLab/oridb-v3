@@ -17,7 +17,7 @@ tier_use says what a dataset's calls may do:
 
 status `pending` registers a dataset whose call file is committed and verified but which
 is kept out of every released file until a later release; the build reads only `active`
-rows, and the per-call accounting preview (next/calls.tsv) shows both.
+rows, and the per-call accounting table (calls.tsv) lists both.
 
 The species table (reference/species.tsv) carries each species' assembly, the assembly
 OriDB v2 published it on, its accession prefix and its genome-browser link.

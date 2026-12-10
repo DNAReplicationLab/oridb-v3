@@ -51,23 +51,33 @@ def blocks(rel: dict) -> dict[str, str]:
     origins = read_tsv('origins.tsv')
     species = sorted({o['species'] for o in origins})
     counts = rel['tiers']['counts']
-    tiers = ['Confirmed', 'Likely', 'Unsupported', 'Not assessed']
+    # The tiers in the release's own order (release.json tiers.definitions).
+    tiers = list(rel['tiers']['definitions'])
     out = {}
 
     rows = ['| | ' + ' | '.join(f'*{s}*' for s in species) + ' |',
             '|---|' + '---:|' * len(species)]
-    rows.append('| Origins | ' + ' | '.join(n(sum(1 for o in origins if o['species'] == s))
-                                            for s in species) + ' |')
+    rows.append('| Rows of origins.tsv | ' + ' | '.join(n(sum(1 for o in origins if o['species'] == s))
+                                                       for s in species) + ' |')
     for t in tiers:
         rows.append(f'| {t} | ' + ' | '.join(n(counts.get(f'{s} | {t}', 0)) for s in species) + ' |')
     out['counts'] = '\n'.join([
         f"Release `{rel['release']}`, generated {rel['generated']}: "
-        f"{n(len(origins))} origins, {n(rel['files']['evidence.tsv']['rows'])} assay records, "
-        f"{n(rel['files']['elements.tsv']['rows'])} elements and "
+        f"{n(len(origins))} rows in `origins.tsv` (sites, OriDB v2 records that no site "
+        f"matches, and *S. pombe* sites), {n(rel['files']['evidence.tsv']['rows'])} assay "
+        f"records, {n(rel['files']['elements.tsv']['rows'])} elements and "
         f"{n(rel['files']['studies.tsv']['rows'])} cited publications. "
-        f"{n(rel['tiers']['novel_sites']['n'])} origin(s) have no OriDB v2 record; "
+        f"{n(rel['tiers']['novel_sites']['n'])} site(s) have no OriDB v2 record; "
         f"{n(rel.get('retired', {}).get('n', 0))} accession(s) have been withdrawn "
         '(`retired.tsv`).', '', *rows])
+    basis = rel['tiers'].get('counts_by_basis', {})
+    if basis:
+        out['counts'] += '\n\n| *S. cerevisiae* row | ' + ' | '.join(
+            t for t in tiers if any(k.endswith(' | ' + t) for k in basis)) + ' |\n|---|' + '---:|' * len(
+            [t for t in tiers if any(k.endswith(' | ' + t) for k in basis)]) + '\n' + '\n'.join(
+            f'| {b} | ' + ' | '.join(n(basis.get(f'{b} | {t}', 0)) for t in tiers
+                                      if any(k.endswith(' | ' + t) for k in basis)) + ' |'
+            for b in ('mcm_locus', 'okseq_only', 'assay_only', 'v2_record'))
 
     defs = rel['tiers']['definitions']
     out['tier-definitions'] = '\n'.join(
@@ -94,7 +104,7 @@ def blocks(rel: dict) -> dict[str, str]:
     matrix = read_tsv('evidence_matrix.tsv')
     sup = collections.Counter(m['dataset_id'] for m in matrix if m['supported'] == 'yes')
     held = collections.Counter(m['dataset_id'] for m in matrix if m['held_by'])
-    sc = ['| dataset | sites supported | calls held by a nearer site |', '|---|---:|---:|']
+    sc = ['| dataset | rows supported | calls held by another site |', '|---|---:|---:|']
     for d in rel['tiers']['datasets']:
         sc.append(f"| `{d['dataset_id']}` | {n(sup[d['dataset_id']])} | {n(held[d['dataset_id']])} |")
     out['support-counts'] = '\n'.join(sc)

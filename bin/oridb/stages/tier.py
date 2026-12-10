@@ -1,21 +1,37 @@
-"""Stage 6: the tier of every site, from the registered datasets.
+"""Stage 6: the evidence matrix, the tier, and the labels and flags of every row.
 
-    Confirmed     direct experimental evidence of an origin at this site: a positive
-                  plasmid (ARS) assay or a 2D gel. Set by attach_evidence.
-    Likely        no direct evidence, but at least two counting datasets support the
-                  site and at least one of them measures LICENSING. Two firing assays
-                  share a blind spot (an origin that is licensed and rarely fires), so
-                  two of them agreeing is weaker than one of each; requiring one of each
-                  would make "likely" mean "active" and write dormant origins out of
-                  the tier by definition.
-    Unsupported   datasets cover this species, and fewer than that support the site.
-    Not assessed  no dataset in the registry covers this species. The blank records
-                  missing coverage, not a negative result.
+    Confirmed     a positive assay (ARS or 2D gel) is attached to this site under the
+                  one-record-one-site rule (attach_evidence). Set there.
+    Likely        no attached assay; the site has a licensing call (Foss 2024 MCM ChEC,
+                  rank <= 500) and an assigned firing call (an Ok-seq peak).
+    Dubious       no attached assay; one dataset only: an MCM locus with no Ok-seq peak,
+                  or an Ok-seq-only site.
+    v2 record: not supported by v3 data
+                  a CLASS, not a tier: an OriDB v2 record that links to no v3 site,
+                  kept with its accession; its v2 tier is history (v2_status).
+    Not assessed  no dataset in the registry covers this species (S. pombe), so the
+                  test cannot be applied. The blank records missing coverage.
 
-The evidence matrix has one row per site per dataset of its species, supported or not;
-one call supports one site, the nearest (bin/oridb/support.py). Nothing is stored that
-cannot be recomputed from the matrix, so changing a threshold is a rerun, not a
-migration. A negative ARS assay never sets a tier: it is the ars_negative flag.
+`Unsupported` is no longer assigned to S. cerevisiae. It stays an accepted value of
+the schema only for S. pombe and for tombstones of earlier releases.
+
+Confirmed sites carry labels and flags and are never demoted (curator ruling, 21 Nov
+and 10 Dec 2026):
+
+  confirmed_qualifier  "chromosomal activity observed" (an assigned Ok-seq peak or a 2D
+                       gel), or "plasmid assay only".
+  flags                "contested": a positive ARS assay whose identical fragment was
+                       re-tested negative; "weak assay only": every positive record is
+                       a very weak ARS assay; "needs-curation": a one-to-many or
+                       many-to-one v2 link, or a shared positive fragment.
+
+The evidence matrix has one row per row of origins.tsv per dataset of its species. For
+a counting dataset a call-built site is supported by its own calls (the best-ranked MCM
+call; the Ok-seq peak whose value it carries), and any other row records the nearest
+call and, when that call lies within its limit, the site that holds it: every counting
+call belongs to exactly one site. A corroborating dataset (Reuter) is shown at every row
+whose limit holds a call, and never counted. A context dataset (timing, ORC without
+MCM) supports the nearest site only (bin/oridb/support.py), and is never counted.
 
 This stage also compares the Confirmed cerevisiae intervals with SGD's ARS features
 (reference/sgd_saccer3_ars_features.bed) for the known issue keyed sgd-coordinates.
@@ -25,8 +41,8 @@ from __future__ import annotations
 import collections
 
 from ..paths import REFERENCE
-from ..support import SITE_IMPRECISION_CAP_BP, assess, resolve_shared_calls
-from .sites import CLUSTER_BP
+from ..support import SITE_IMPRECISION_CAP_BP, nearest, resolve_shared_calls, tolerance
+from .associate_v2 import NEEDS_CURATION, V2_CLASS
 
 SGD_FEATURES = REFERENCE / 'sgd_saccer3_ars_features.bed'
 DATASET_KEYS = ('dataset_id', 'study_pmid', 'species', 'measures', 'counts_towards_tier',
@@ -35,58 +51,109 @@ DATASET_KEYS = ('dataset_id', 'study_pmid', 'species', 'measures', 'counts_towar
 MATRIX_COLUMNS = ['accession', 'dataset_id', 'measures', 'counts_towards_tier', 'supported',
                   'call', 'distance_bp', 'held_by', 'study_pmid']
 
-
-def build_matrix(sites, datasets, calls) -> list[dict[str, str]]:
-    matrix = []
-    by_id = {d['dataset_id']: d for d in datasets}
-    for site in sites:
-        for ds_id, (ok, n) in assess(site, datasets, calls).items():
-            spec = by_id[ds_id]
-            matrix.append(dict(
-                accession=site['accession'], dataset_id=ds_id, measures=spec['measures'],
-                counts_towards_tier=spec['counts_towards_tier'],
-                supported='yes' if ok else 'no',
-                call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
-                held_by='', study_pmid=spec['study_pmid']))
-    return matrix
-
-
-# The tier vocabulary. RESERVED names are not assigned by this release's rule: the
-# v3-first catalogue (Phase 10, user decision of 10 Dec 2026) tiers sites as Confirmed
-# (a positive assay), Likely (MCM and Ok-seq), Dubious (one dataset only), plus the
-# v2 record class and Not assessed. schema/released_tables.json lists the same names
-# and refuses a reserved one in this release.
-TIERS = ('Confirmed', 'Likely', 'Unsupported', 'Not assessed')
-RESERVED_TIERS = ('Dubious', 'v2 record: not supported by v3 data')
+# The tier vocabulary (schema/released_tables.json lists the same names).
+TIERS = ('Confirmed', 'Likely', 'Dubious', V2_CLASS, 'Not assessed', 'Unsupported')
+RESERVED_TIERS: tuple[str, ...] = ()
+QUALIFIERS = ('chromosomal activity observed', 'plasmid assay only')
+FLAGS = ('contested', 'weak assay only', NEEDS_CURATION)
 
 
 def meets_likely(kinds: list[str]) -> bool:
-    """The Likely rule over the `measures` of the counting datasets that support a
-    site: at least two, at least one of them licensing. Phase 10 replaces this function
-    (and adds Dubious for a site one dataset supports); the calibration uses it as is."""
-    return len(kinds) >= 2 and 'licensing' in kinds
+    """The Likely rule over the `measures` of the counting datasets that support a site:
+    a licensing call AND a firing call. The calibration uses this predicate."""
+    return 'licensing' in kinds and 'firing' in kinds
 
 
-def assign_tiers(sites, matrix, species_with_data) -> collections.Counter:
-    """n_support, support_kinds and status of every site; counts per species and tier."""
-    support = collections.defaultdict(list)
-    for m in matrix:
-        if m['supported'] == 'yes' and m['counts_towards_tier'] == 'yes':
-            support[m['accession']].append(m['measures'])
-    counts = collections.Counter()
-    for o in sites:
-        kinds = support.get(o['accession'], [])
-        o['n_support'] = str(len(kinds))
-        o['support_kinds'] = ';'.join(sorted(set(kinds)))
-        if o['status'] != 'Confirmed':
-            if o['species'] not in species_with_data:
-                o['status'] = 'Not assessed'
-            elif meets_likely(kinds):
-                o['status'] = 'Likely'
+def tier_of(row: dict, kinds: list[str], scored: bool) -> str:
+    """One row's tier (or class) from its attached assays and its counting support."""
+    if row['status'] == 'Confirmed':
+        return 'Confirmed'
+    if not scored:
+        return 'Not assessed'
+    if row.get('site_basis') == 'v2_record':
+        return V2_CLASS
+    return 'Likely' if meets_likely(kinds) else 'Dubious'
+
+
+def own_call(site: dict, dataset: dict):
+    """The call of a counting dataset that supports a call-built site, as
+    (distance, anchor, name), or None."""
+    pos = int(site['position'])
+    if dataset['role'] == 'licensing':
+        calls = site.get('mcm_calls') or []
+        if not calls:
+            return None
+        c = min(calls, key=lambda c: (c['rank'], c['anchor']))
+    else:
+        c = site.get('okseq_value_call')
+        if c is None:
+            return None
+    return (abs(c['anchor'] - pos), c['anchor'], c['name'])
+
+
+def build_matrix(rows, datasets, calls, holders) -> list[dict[str, str]]:
+    matrix = []
+    for site in rows:
+        pos = int(site.get('position') or (int(site['start']) + int(site['end'])) // 2)
+        start, end = int(site['start']), int(site['end'])
+        for d in datasets:
+            if d['species'] != site['species']:
+                continue
+            ds_id = d['dataset_id']
+            limit = tolerance(int(d['support_window_bp']), start, end, SITE_IMPRECISION_CAP_BP)
+            n = nearest(calls[ds_id], site['chromosome'], pos)
+            within = n is not None and n[0] <= limit
+            supported, held = 'no', ''
+            if d['tier_use'] == 'counts':
+                mine = own_call(site, d) if site.get('site_key') else None
+                if mine is not None:
+                    n, supported = mine, 'yes'
+                elif within:
+                    held = holders[ds_id].get(n[2], '')
+            elif d['tier_use'] == 'corroborates':
+                supported = 'yes' if within else 'no'
             else:
-                o['status'] = 'Unsupported'
-        counts[(o['species'], o['status'])] += 1
-    return counts
+                supported = 'yes' if within else 'no'
+            matrix.append(dict(
+                accession=site['accession'], dataset_id=ds_id, measures=d['measures'],
+                counts_towards_tier=d['counts_towards_tier'], supported=supported,
+                call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
+                held_by=held, study_pmid=d['study_pmid']))
+    return matrix
+
+
+def resolve_context(matrix, rows, datasets) -> None:
+    """A context dataset's call supports the nearest SITE only; a v2-record row shows a
+    call within its limit only when no site holds it."""
+    context = {d['dataset_id'] for d in datasets if d['tier_use'] == 'context'}
+    v2rows = {r['accession'] for r in rows if r.get('site_basis') == 'v2_record'}
+    on_sites = [m for m in matrix if m['dataset_id'] in context and m['accession'] not in v2rows]
+    resolve_shared_calls(on_sites)
+    owner = {(m['dataset_id'], m['call']): m['accession'] for m in on_sites if m['supported'] == 'yes'}
+    for m in matrix:
+        if m['dataset_id'] in context and m['accession'] in v2rows and m['supported'] == 'yes':
+            holder = owner.get((m['dataset_id'], m['call']))
+            if holder:
+                m['supported'], m['held_by'] = 'no', holder
+
+
+def label(row: dict, kinds: list[str], identical_negatives: set) -> None:
+    """confirmed_qualifier and flags."""
+    pos = row.get('positives') or []
+    flags = set(row.get('flags_set') or ())
+    q = ''
+    if row['status'] == 'Confirmed':
+        gel = any(getattr(r, 'method', r.get('method') if isinstance(r, dict) else '') ==
+                  '2D gel electrophoresis' for r in pos) or row['species'].startswith('Schizo')
+        q = QUALIFIERS[0] if ('firing' in kinds or gel) else QUALIFIERS[1]
+        ars = [r for r in pos if not isinstance(r, dict) and r.method == 'plasmid (ARS assay)']
+        if any((r.v2_chr, r.v2_start, r.v2_end) in identical_negatives for r in ars):
+            flags.add('contested')
+        if pos and all(not isinstance(r, dict) and r.method == 'plasmid (ARS assay)'
+                       and r.strength == 'very weak' for r in pos):
+            flags.add('weak assay only')
+    row['confirmed_qualifier'] = q
+    row['flags'] = ';'.join(f for f in FLAGS if f in flags)
 
 
 def sgd_comparison(sites) -> tuple[dict, dict]:
@@ -146,138 +213,193 @@ def sgd_comparison(sites) -> tuple[dict, dict]:
 
 def run(ctx) -> None:
     datasets = ctx.inputs.datasets
-    registry = datasets
-    origins = ctx.sites
+    rows = ctx.sites
     calls = {k: v.by_chrom for k, v in ctx.calls.items()}
-    # Every call set is on the current assembly. Refuse to score origins that are not.
+    # Every call set is on the current assembly. Refuse to score rows that are not.
     expected = {s['species']: s['assembly'] for s in ctx.inputs.species}
-    wrong = sorted({(o['species'], o['assembly']) for o in origins
+    wrong = sorted({(o['species'], o['assembly']) for o in rows
                     if o['assembly'] != expected.get(o['species'], o['assembly'])})
     if wrong:
         raise SystemExit('sites are not on the expected assembly: '
                          + '; '.join(f'{sp} on {asm}' for sp, asm in wrong))
-    species_with_data = {d['species'] for d in datasets if d['counts_towards_tier'] == 'yes'}
-    matrix = build_matrix(origins, datasets, calls)
-    for ds_id, n in sorted(resolve_shared_calls(matrix).items()):
-        print(f'  {n:4d} {ds_id} call(s) reassigned to the nearer site')
-    counts = assign_tiers(origins, matrix, species_with_data)
+    scored = {d['species'] for d in datasets if d['counts_towards_tier'] == 'yes'}
+    # Who holds every counting call: the site it created or joined.
+    holders = {d['dataset_id']: {} for d in datasets}
+    for o in rows:
+        for c in o.get('mcm_calls') or []:
+            holders[ctx.notes['site_construction']['licensing']['dataset_id']][c['name']] = o['accession']
+        for c in o.get('okseq_calls') or []:
+            holders[ctx.notes['site_construction']['firing']['dataset_id']][c['name']] = o['accession']
+    matrix = build_matrix(rows, datasets, calls, holders)
+    resolve_context(matrix, rows, datasets)
+    support = collections.defaultdict(list)
+    for m in matrix:
+        if m['supported'] == 'yes' and m['counts_towards_tier'] == 'yes':
+            support[m['accession']].append(m['measures'])
+    negs = ctx.notes['assays']['negatives']
+    identical = {(r.v2_chr, r.v2_start, r.v2_end) for r in negs if not r.held}
+    counts = collections.Counter()
+    for o in rows:
+        kinds = support.get(o['accession'], [])
+        o['n_support'] = str(len(kinds))
+        o['support_kinds'] = ';'.join(sorted(set(kinds)))
+        o['status'] = tier_of(o, kinds, o['species'] in scored)
+        label(o, kinds, identical)
+        counts[(o['species'], o['status'])] += 1
     ctx.matrix = matrix
-    novel_sites = [o for o in origins if not o['legacy_id']]
+    sc = [o for o in rows if o['species'] in scored]
+    new_sites = [o for o in sc if o.get('site_key') and not o['legacy_id']]
     n_fragments = len(ctx.refuted)
-    # A fragment has a site if any site records it. Read from the evidence rather than
-    # from the flag: a curated negative that covers only part of a site is recorded
-    # against it without flagging it, and still is not a fragment at no site.
     fragments_with_a_site = {f"{e['source_table']}:{e['source_id']}" for e in ctx.evidence
                              if e['method'] == 'plasmid (ARS assay, negative)'}
-    evidence_rows = ctx.evidence
-    # Sites carried from OriDB v2 that have no assay record of their own: v2 built them
-    # from genome-wide studies and recorded the origin it called but not, per origin,
-    # which study called it (v2_sources.tsv recomputes the link).
-    with_a_record = {e['accession'] for e in evidence_rows}
-    no_record = [o for o in origins if o['accession'] not in with_a_record and o['legacy_id']]
+    basis = collections.Counter((o['site_basis'], o['status']) for o in sc)
+    book = ctx.notes['site_construction']
+    cross = ctx.notes['crosswalk']
     rel = ctx.release
     rel['carried_from_v2'] = {
-        'n_sites_without_an_assay_record': len(no_record),
-        'n_sites': sum(1 for o in origins if o['legacy_id']),
-        'what_they_rest_on': 'genome-wide studies registered in OriDB v2 (sc_ori_studies / '
-                             'sp_ori_studies): ORC and MCM binding, and replication timing. '
-                             'v2 did not record per origin which of those studies called it.',
-        'by_status': {st: sum(1 for o in no_record if o['status'] == st)
-                      for st in sorted({o['status'] for o in no_record})},
+        'n_v2_records': len(ctx.v2_records),
+        'n_on_a_v3_site': len(cross['holder']),
+        'n_merged_into_a_v3_site': sum(1 for r in cross['retired'] if r['merged_into']),
+        'n_not_supported_by_v3_data': len(cross['unmatched']),
+        'what_unmatched_records_rest_on': 'genome-wide studies registered in OriDB v2 '
+                                          '(sc_ori_studies), mostly ORC and MCM binding and '
+                                          'replication timing; v2 did not record per origin '
+                                          'which of those studies called it '
+                                          '(v2_sources.tsv recomputes the link).',
+        'by_v2_status': {st: sum(1 for o in cross['unmatched'] if o['v2_status'] == st)
+                         for st in sorted({o['v2_status'] for o in cross['unmatched']})},
     }
+    lic, fir = book['licensing'], book['firing']
     rel['tiers'] = {
         'rule': {
-            'Confirmed': 'a positive plasmid (ARS) assay or a 2D gel record at this site',
-            'Likely': 'at least two datasets support the site and at least one measures '
-                      'licensing; firing assays share a blind spot, so two of them are not '
-                      'enough, and requiring one of each would make the tier mean "active"',
-            'Unsupported': 'datasets cover this species and fewer than that support the site',
+            'Confirmed': 'a positive ARS (plasmid) assay or 2D gel record is attached to this '
+                         'site: one record supports one site',
+            'Likely': 'no attached assay; the site has a licensing call (MCM, Foss 2024 rank '
+                      '<= %s) and an assigned firing call (an Ok-seq peak)' % lic['rank_max'],
+            'Dubious': 'no attached assay; one dataset only: an MCM locus with no Ok-seq '
+                       'peak, or an Ok-seq peak with no MCM locus',
+            V2_CLASS: 'an OriDB v2 record that links to no v3 site; a class, not a tier',
             'Not assessed': 'no dataset in the registry covers this species yet',
         },
-        # The prose every page and document prints, kept here beside the rule it
-        # describes so that the two cannot drift apart (code review D1, D2). Pages
-        # render [text](page#anchor) as a link; bin/render_docs.py stamps the same
-        # text into README.md and docs/. Sentences computed from the data - the
-        # calibration, which species are scored - are added by the page.
+        # The prose every page and document prints, kept beside the rule it describes
+        # so the two cannot drift apart (code review D1, D2).
         'definitions': {
-            'Confirmed': 'An individual experiment is recorded for this DNA: a cloned '
+            'Confirmed': 'An individual experiment is recorded for this site: a cloned '
                          'fragment let a plasmid replicate in yeast (an [ARS assay]'
                          '(guide.php#g-ars)), or a [2D gel](guide.php#g-2d-gel) examined '
-                         'replication intermediates at the chromosomal locus.',
-            'Likely': 'No such experiment, but at least two of the genome-wide datasets '
-                      'scored against every origin detect it, and at least one of those '
-                      'measures [MCM loading (licensing)](guide.php#g-licensing).',
-            'Unsupported': 'No such experiment, and the test for Likely is not met: fewer '
-                           'than two of the genome-wide datasets detect this origin, or '
-                           'those that do include no MCM dataset. This describes the '
-                           'evidence, not the origin: it is not a claim that no origin is '
-                           'here.',
+                         'replication intermediates at the chromosomal locus. Each assay '
+                         'record supports one site.',
+            'Likely': 'No such experiment, but both genome-wide datasets that build sites '
+                      'detect it: [MCM loading (licensing)](guide.php#g-licensing) and '
+                      'Ok-seq initiation (firing).',
+            'Dubious': 'No such experiment, and only one of the two genome-wide datasets '
+                       'detects this site: MCM loading without firing, or firing without '
+                       'an MCM call. This describes the evidence, not the origin: a '
+                       'dormant origin is licensed and rarely fires.',
+            V2_CLASS: 'An OriDB v2 record that no v3 site matches. It keeps its accession '
+                      'so that links and citations still resolve; its v2 tier is shown as '
+                      'history. This is not a tier and not a claim that no origin is '
+                      'there: one Confirmed origin in three would not meet the test for '
+                      'Likely either.',
             'Not assessed': 'No genome-wide dataset has yet been scored against origins of '
-                            'this species, so the test for Likely cannot be applied.',
+                            'this species, so the tiers cannot be applied.',
         },
         'confirmed_caveat': 'An ARS assay shows that the cloned fragment *can* act as an '
                             'origin; it does not show that the origin fires in its normal '
-                            'chromosomal context. Where genome-wide firing data (Ok-seq) '
-                            'also detect the origin, that indicates that it does fire in '
-                            'the chromosome, and the origin page says so.',
+                            'chromosomal context. A Confirmed site is labelled "chromosomal '
+                            'activity observed" where an Ok-seq peak or a 2D gel shows it '
+                            'firing in the chromosome, and "plasmid assay only" otherwise.',
         'steps': [
-            '**Confirmed** if the origin interval overlaps at least one positive ARS '
-            '(plasmid) assay record or one 2D gel record, from OriDB v2 or from the assays '
-            'curated since. Every 2D gel record in OriDB v2 is a positive result: the v2 '
-            'table holds only loci that showed chromosomal origin activity. An assay '
-            'record is attached to every origin its fragment overlaps.',
-            'Otherwise, if no counting dataset covers the species: **Not assessed**.',
-            'Otherwise **Likely** if at least two counting datasets detect the origin and '
-            'at least one of them measures MCM loading. Firing assays miss origins that '
-            'are licensed but rarely fire, so two firing datasets agreeing would be weaker '
-            'evidence; requiring one of each kind would make Likely mean "active" and '
-            'exclude dormant origins.',
-            'Otherwise **Unsupported**.',
+            '**Sites from calls.** The MCM calls (Foss 2024, rank <= %s) are merged into '
+            'loci by single linkage at %s bp, except that two calls lying in positive assays '
+            'that name different OriDB v2 origins are never joined. A locus is positioned at '
+            'its best-ranked call and spans its calls.' % (lic['rank_max'], book['merge_bp']),
+            '**Ok-seq peaks.** Each Ok-seq peak joins its nearest MCM locus, when the peak '
+            '+/- %s bp overlaps the locus. A peak that reaches no locus makes an Ok-seq-only '
+            'site of peak +/- %s bp; overlapping ones are one site.' % (book['window'], book['window']),
+            '**Assays.** Each positive assay record supports one site: the origin it names, '
+            'otherwise the site it covers most. A record that reaches no site makes an '
+            'assay-only site at its fragment. Every 2D gel record in OriDB v2 is a positive '
+            'result: the v2 table holds only loci that showed chromosomal origin activity.',
+            '**Tiers.** **Confirmed** if a positive assay record is attached. Otherwise '
+            '**Likely** if the site has an MCM call and an Ok-seq peak, and **Dubious** if '
+            'it has one of them.',
+            '**OriDB v2 records** link to the site whose position lies inside the v2 '
+            'interval or within the support limit of it, and keep their accession there. A '
+            'v2 record that links to no site is kept, with its accession, as "%s".' % V2_CLASS,
+            'S. pombe has no registered dataset yet: its sites are **Not assessed** unless '
+            'Confirmed.',
         ],
         'refutation': 'a negative ARS assay is carried as the ars_negative flag, never as a '
-                      'tier: it describes a tested interval, and a site can hold a positive '
-                      'and a negative assay at once',
-        # What a page needs to name, cite and explain each dataset: pages read the
-        # registry here and never from literals (code review C3, A9).
-        'datasets': [{k: d[k] for k in DATASET_KEYS} for d in registry],
-        # Every site with no v2 record behind it, not only the ones minted on this run,
-        # so that re-running the step does not erase the ones it minted last time.
-        'novel_sites': {'n': len(novel_sites),
-                        'rule': 'a cluster of calls spanning at most %d bp, from at least two '
-                                'datasets, one of them licensing, none of them within the '
-                                'support limit of a site carried from v2'
-                                % CLUSTER_BP,
-                        'accessions': [o['accession'] for o in novel_sites]},
+                      'tier, and only when one negative fragment or several together span '
+                      'the site; a fragment that covers part of the site is shown without '
+                      'the flag',
+        'datasets': [{k: d[k] for k in DATASET_KEYS} for d in datasets],
+        'site_construction': {
+            'licensing_dataset': lic['dataset_id'], 'rank_max': int(lic['rank_max']),
+            'merge_bp': book['merge_bp'], 'firing_dataset': fir['dataset_id'],
+            'firing_window_bp': book['window'],
+            'cannot_link': 'positive assays that name different OriDB v2 origins',
+            'n_cannot_link_splits': len(book['constrained_splits']),
+            'rank_cut_tuned_on': 'Confirmed sites: the rank cut of 500 was chosen against '
+                                 'Confirmed origins, so their recovery is partly circular',
+        },
+        'site_basis': {
+            'mcm_locus': 'a locus of MCM calls, positioned at its best-ranked call',
+            'okseq_only': 'an Ok-seq peak that reaches no MCM locus, interval peak +/- %s bp'
+                          % book['window'],
+            'assay_only': 'a positive assay that reaches no call-built site; interval the '
+                          'fragment, position its midpoint',
+            'v2_record': 'an OriDB v2 record that links to no v3 site, at its v2 interval',
+        },
+        'labels': {
+            'confirmed_qualifier': list(QUALIFIERS),
+            'flags': {
+                'contested': 'a positive ARS assay whose identical fragment was re-tested '
+                             'negative',
+                'weak assay only': 'every positive record at the site is a very weak ARS '
+                                   'assay',
+                NEEDS_CURATION: 'a one-to-many or many-to-one link to OriDB v2 records, or '
+                                'a positive fragment that holds more than one site',
+            },
+        },
+        'novel_sites': {'n': len(new_sites),
+                        'rule': 'a site built from calls or assays that links to no OriDB v2 '
+                                'record; it takes a new accession, frozen at the freeze gate',
+                        'accessions': [o['accession'] for o in new_sites]},
         'counts': {f'{sp} | {st}': n for (sp, st), n in sorted(counts.items())},
+        'counts_by_basis': {f'{b} | {st}': n for (b, st), n in sorted(basis.items())},
         'refuted': {
             'n_fragments': n_fragments,
             'n_fragments_without_a_site': n_fragments - len(fragments_with_a_site),
-            'n_sites_flagged': sum(1 for o in origins if o.get('ars_negative') == 'yes'),
+            'n_sites_flagged': sum(1 for o in rows if o.get('ars_negative') == 'yes'),
         },
     }
     rel['support_rule'] = {
-        'limit': 'For each origin and each dataset, the build finds the dataset\'s nearest '
-                 'call and measures the distance from the middle of the origin to the '
-                 'call\'s anchor point. The call can detect the origin if that distance is '
-                 'within the limit: the dataset\'s window plus half the width of the '
-                 'origin, the half-width counting for at most %d bp. The half-width allows '
-                 'for origins that OriDB v2 placed imprecisely; the cap stops a very wide '
-                 'record from collecting support by chance.' % SITE_IMPRECISION_CAP_BP,
-        'one_call_one_site': 'A call detects only the nearest origin it can reach. A '
-                             'neighbouring origin that also lies within range records the '
-                             'call as held by the nearer origin; its page names that origin '
-                             'and does not count the call.',
+        'limit': 'Where a dataset does not build sites, or for a row its calls did not '
+                 'build, the build finds the dataset\'s nearest call and measures the '
+                 'distance from the site\'s position to the call\'s anchor point. The call '
+                 'lies within the limit if that distance is within the dataset\'s window '
+                 'plus half the width of the site, the half-width counting for at most %d '
+                 'bp.' % SITE_IMPRECISION_CAP_BP,
+        'one_call_one_site': 'Every MCM call and every Ok-seq peak belongs to exactly one '
+                             'site, the one it created or joined. Another row that lies '
+                             'within range records the call as held by that site. Reuter '
+                             'calls corroborate every site within range and are never '
+                             'counted.',
         'anchors': 'Distances are measured in the release\'s 1-based coordinates, to the '
                    'call\'s anchor: the BED thickStart for datasets anchored on a peak, and '
                    'the middle of the called interval otherwise.',
         'site_imprecision_cap_bp': SITE_IMPRECISION_CAP_BP,
     }
     rel['ars_negative_definition'] = (
-        'A cloned fragment overlapping this origin failed to replicate a plasmid (a '
-        'negative ARS assay). The flag describes the fragment that was tested and is '
-        'separate from the tier, so an origin can be Confirmed and flagged at once.')
-    issue, block = sgd_comparison(origins)
+        'Cloned fragments spanning this whole site failed to replicate a plasmid (negative '
+        'ARS assays, one fragment or several together). The flag describes the fragments '
+        'that were tested and is separate from the tier, so a site can be Confirmed and '
+        'flagged at once. A fragment that covers only part of a site is shown without the '
+        'flag.')
+    issue, block = sgd_comparison(rows)
     ctx.issues['sgd'] = [issue]
     rel['sgd_comparison'] = block
     for (sp, st), n in sorted(counts.items()):
-        print(f'    {sp:28s} {st:14s} {n:5d}')
+        print(f'    {sp:28s} {st:36s} {n:5d}')
