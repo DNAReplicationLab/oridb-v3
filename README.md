@@ -95,7 +95,7 @@ It runs the data build, rebuilds OriDB's tracks in the hub checkout beside this 
 the commands that commit the hub, then regenerates `datahub.json` and `jbrowse.json` and
 checks that the hub's tracks were built from this release. Before it: change `RELEASE` and
 `RELEASE_DATE` in `bin/oridb/release.py` whenever a released table changes (CI enforces
-this), and add the release to `CHANGELOG.md` with `python3 bin/release_diff.py --git <previous
+this), set `version` and `date-released` in `CITATION.cff` to match (CI checks it), and add the release to `CHANGELOG.md` with `python3 bin/release_diff.py --git <previous
 commit> --markdown`. Details of the hub steps: [`docs/data-hub-build.md`](docs/data-hub-build.md).
 
 ## Tests
@@ -105,7 +105,8 @@ checksum verifier on PHP 8.1, 8.3 and 8.4; `pyflakes`; the stored-rank check; go
 the documentation check (`bin/render_docs.py --check`); the release-identity rule; a full
 rebuild compared with the committed release; every released table against the schema
 (`bin/validate_schema.py`, `schema/released_tables.json`, described column by column in
-[`docs/data-dictionary.md`](docs/data-dictionary.md)); and the Phase 2 regression cases. The GitHub
+[`docs/data-dictionary.md`](docs/data-dictionary.md)); the licence, source and citation
+records (`tests/licences.py`); and the Phase 2 regression cases. The GitHub
 Pages preview deploys only after the test workflow passes on `main`.
 
 `tests/golden_values.py` checks values recorded by hand, in two layers:
@@ -196,6 +197,18 @@ answer are the *known issues* on the site's Release notes page.
 
 ## Licence
 
-Code: MIT. Data: CC BY 4.0, with the original publications cited per record. Records
-derived from third-party publications (for example the ARS assay results transcribed from
-Liachko et al. 2013) remain subject to their source's terms; each record cites its source.
+- **Code:** MIT.
+- **OriDB's own curation** (the released tables as compiled by OriDB, accessions, tiers,
+  flags, the OriDB reference tables and the documentation): CC BY 4.0.
+- **Third-party material keeps its source's terms.** Every file in `reference/` has a row
+  in [`reference/LICENCES.md`](reference/LICENCES.md) with its source, the source's licence
+  (or "not stated") and a URL; CI fails on a file without one. The UCSC liftOver chain is
+  free for non-commercial use only, and its README travels with it. The vendored JBrowse
+  bundle is MIT, with its notices and source record in `public/assets/vendor/`. Records
+  derived from third-party publications (for example the ARS assay results transcribed
+  from Liachko et al. 2013, CC BY-NC 3.0) remain subject to their source's terms; each
+  record cites its source.
+
+The full statement is [`LICENSE`](LICENSE). To cite OriDB, see
+[`CITATION.cff`](CITATION.cff) or the site's How to cite page (`public/cite.php`): both
+OriDB papers, the release identifier, and the studies behind the records you use.

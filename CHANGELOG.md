@@ -5,6 +5,23 @@ Every change to released data gets a new release identifier (CI enforces this:
 Table counts are produced by `python3 bin/release_diff.py --git <previous> --markdown`, which
 compares rows by key; "changed" means the key is in both releases and a value differs.
 
+## Unreleased
+
+Site and repository only; no released file changes (implementation plan Phase 8).
+
+- **How to cite** is its own page (`cite.php`, site review R072): both OriDB papers in full
+  with DOI and PMID, a suggested citation with the served release identifier, BibTeX, the
+  licence and its scope. The footer links to it, and the Downloads section points to it.
+- **Footer** (R078): a maintainer line and an e-mail contact beside GitHub Discussions.
+- **`CITATION.cff`** (code review D5), checked in CI against the release identifier and date.
+- **Licences** (H1): `LICENSE` sets out what CC BY 4.0 covers (OriDB's own curation) and
+  that third-party material keeps its source's terms; `reference/LICENCES.md` records the
+  source and licence of every file under `reference/`. UCSC's chain-file README now sits
+  beside the chain file, as UCSC's terms require.
+- **Vendored JBrowse bundle** (H2): its licence, third-party notices and a source record
+  with checksums in `public/assets/vendor/`.
+- **CI**: a `licences` job (`tests/licences.py --pages`).
+
 ## 3.0.0-trial.3 (2026-12-10)
 
 **The *S. cerevisiae* catalogue is rebuilt v3-first** (implementation plan Phase 10; the

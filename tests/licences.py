@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Source and citation records (code review H2, D5; site review R072).
+"""Licence, source and citation records (code review H1, H2, D5; site review R072).
 
     python3 tests/licences.py [--pages]
 
-1. Vendored files. Every file in public/assets/vendor/ is listed in its SOURCE.json, and
+1. Licence table. Every file under reference/ (the downloaded, uncommitted
+   reference/genomes/ excepted) has exactly one row in reference/LICENCES.md, every row
+   names a file that exists, and every row gives an origin, a source, a licence (or
+   "not stated") and a URL.
+2. Vendored files. Every file in public/assets/vendor/ is listed in its SOURCE.json, and
    each listed third-party file has the sha256 and size recorded there, with its licence
    file present.
-2. CITATION.cff. Its version and date-released equal the release identifier and date in
+3. CITATION.cff. Its version and date-released equal the release identifier and date in
    public/data/release.json and bin/oridb/release.py, and it cites both OriDB papers.
 
 --pages also renders public/cite.php and the footer through PHP and checks that the cite
@@ -26,7 +30,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+REFERENCE = ROOT / 'reference'
+TABLE = REFERENCE / 'LICENCES.md'
 VENDOR = ROOT / 'public' / 'assets' / 'vendor'
+COLUMNS = ['file', 'origin', 'source', 'licence', 'url', 'note']
+ORIGINS = {'oridb', 'oridb-v2', 'third-party', 'transcribed', 'reanalysis'}
 # The two OriDB papers, as checked against PubMed (PMIDs 17065467 and 22121216).
 PAPERS = (
     {'doi': '10.1093/nar/gkl758', 'pmid': '17065467', 'year': '2007', 'pages': 'D40',
@@ -42,6 +50,50 @@ failures: list[str] = []
 def check(ok: bool, what: str) -> None:
     if not ok:
         failures.append(what)
+
+
+def licence_table() -> None:
+    if not TABLE.exists():
+        failures.append('reference/LICENCES.md is missing')
+        return
+    lines = TABLE.read_text(encoding='utf-8').splitlines()
+    header = '| ' + ' | '.join(COLUMNS) + ' |'
+    if header not in lines:
+        failures.append(f'reference/LICENCES.md: no table with the header {header}')
+        return
+    start = lines.index(header) + 2          # skip the |---| line
+    rows: dict[str, dict[str, str]] = {}
+    for n, ln in enumerate(lines[start:], start=start + 1):
+        if not ln.startswith('|'):
+            break
+        cells = [c.strip() for c in ln.strip().strip('|').split('|')]
+        if len(cells) != len(COLUMNS):
+            failures.append(f'reference/LICENCES.md line {n}: {len(cells)} cells, expected '
+                            f'{len(COLUMNS)}')
+            continue
+        row = dict(zip(COLUMNS, cells))
+        f = row['file']
+        check(f not in rows, f'reference/LICENCES.md: {f} has more than one row')
+        rows[f] = row
+        check(row['origin'] in ORIGINS, f'reference/LICENCES.md: {f}: origin '
+                                         f'{row["origin"]!r} is not one of {sorted(ORIGINS)}')
+        for col in ('source', 'licence'):
+            check(row[col] not in ('', '-'), f'reference/LICENCES.md: {f}: no {col}')
+        check(row['url'].startswith(('https://', 'http://')),
+              f'reference/LICENCES.md: {f}: url is not a URL')
+        if row['origin'] == 'oridb':
+            check(row['licence'] in ('CC BY 4.0', 'MIT'),
+                  f'reference/LICENCES.md: {f}: an oridb file is CC BY 4.0 or MIT, not '
+                  f'{row["licence"]!r}')
+    on_disk = sorted(p.relative_to(ROOT).as_posix() for p in REFERENCE.rglob('*')
+                     if p.is_file() and not p.name.startswith('.')
+                     and p.relative_to(REFERENCE).parts[0] != 'genomes')
+    missing = [f for f in on_disk if f not in rows]
+    extra = [f for f in rows if f not in on_disk]
+    check(not missing, f'reference/LICENCES.md has no row for: {", ".join(missing)}')
+    check(not extra, f'reference/LICENCES.md lists files that do not exist: {", ".join(extra)}')
+    if not missing and not extra:
+        print(f'ok    reference/LICENCES.md has one row for each of {len(on_disk)} files')
 
 
 def vendored() -> None:
@@ -142,6 +194,7 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--pages', action='store_true', help='also render cite.php and the footer')
     a = ap.parse_args()
+    licence_table()
     vendored()
     citation_file()
     if a.pages:

@@ -1,3 +1,45 @@
+OriDB v3: licences
+==================
+
+This repository holds three kinds of material under different terms.
+
+1. Code: the MIT licence (text below). This covers the software in bin/, public/
+   (except the data files and the vendored bundle named in 3), tests/ and
+   reference/calls/derive/.
+
+2. OriDB's own curation: Creative Commons Attribution 4.0 International
+   (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). This covers what
+   the OriDB maintainers wrote or decided: the released tables in public/data
+   as compiled by OriDB, the accessions, tiers, flags and other curation
+   decisions, the reference tables marked "oridb" in reference/LICENCES.md,
+   and the documentation. Please cite OriDB as described in CITATION.cff and
+   on the site's "How to cite" page (public/cite.php).
+
+3. Third-party material keeps its source's terms. CC BY 4.0 is not asserted
+   over it.
+   - Every file in reference/ and reference/calls/ has a row in
+     reference/LICENCES.md giving its source, the source's licence (or "not
+     stated" where none could be found), a URL and a note. CI checks that no
+     file is missing from that table (tests/licences.py).
+   - reference/sacCer1ToSacCer3.over.chain.gz is a UCSC Chain File: free for
+     non-commercial use by independent researchers and nonprofit
+     organisations; any other use needs a commercial licence from UCSC. Its
+     licence README is redistributed beside it, as UCSC requires
+     (reference/sacCer1ToSacCer3.over.chain.README.md).
+   - public/assets/vendor/jbrowse-lgv-4.3.0.umd.min.js is the JBrowse React
+     Linear Genome View bundle, redistributed unmodified under its own licence
+     (public/assets/vendor/LICENSE-jbrowse.txt; third-party notices in
+     public/assets/vendor/react-linear-genome-view.umd.production.min.js.LICENSE.txt;
+     source record in public/assets/vendor/SOURCE.json).
+   - Records in the released tables that are derived from third-party
+     publications (for example the ARS assay results transcribed from
+     Liachko et al. 2013) remain subject to their source's terms; each record
+     cites its source in studies.tsv. See also public/data/LICENSE.
+
+This statement describes what licences apply; it is not legal advice.
+
+--------------------------------------------------------------------------------
+
 MIT License
 
 Copyright (c) 2026 OriDB contributors

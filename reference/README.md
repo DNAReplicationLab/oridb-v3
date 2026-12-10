@@ -1,7 +1,7 @@
 # Reference files
 
-Everything under `reference/` is a committed input of the build, and every file is
-described below. The build reads these files and **never writes any of them** (code review
+Everything under `reference/` is a committed input of the build, apart from the Markdown
+documentation, and every file is described below. The build reads these files and **never writes any of them** (code review
 P8): the only commands that change a file here are `bin/freeze_accessions.py` (the two
 accession maps), `bin/update_calls_manifest.py` (the call-set checksums),
 `bin/refresh_pubmed_cache.py` (the citation cache) and `bin/extract_v2.py` (the v2
@@ -13,6 +13,11 @@ of every input file is recorded in `release.json` (`inputs`).
 : UCSC liftOver chain, sacCer1 (SGD Oct 2003) to sacCer3 (SGD R64, Apr 2011).
   Source: <https://hgdownload.soe.ucsc.edu/goldenPath/sacCer1/liftOver/sacCer1ToSacCer3.over.chain.gz>
   MD5 `c3aa03bde2422b6c083f478ac42d4cdc`. Committed so that the lift (`bin/oridb/lift.py`) is reproducible offline.
+
+`sacCer1ToSacCer3.over.chain.README.md`
+: UCSC's README for its chain files, unmodified. The chain file is free for non-commercial
+  use only, and UCSC requires this README to be redistributed in the same directory. Saved
+  with a `.md` name so that it is documentation, not a build input.
 
 The chain declares sacCer1 chromosomes as `chr1`..`chr16` and sacCer3 as `chrI`..`chrXVI`.
 Both naming schemes are UCSC's own for those assemblies; the change of convention between
@@ -178,6 +183,10 @@ the two builds is why the released data records `source_chromosome` separately.
   study (`study_pmid`), a stable `source_id`, and the published sacCer3 interval and
   sequence. Read by the `elements` stage; a functionally defined element takes no motif
   window.
+
+`LICENCES.md`
+: The source and licence of every file in this directory and below (H1). A file added here
+  needs a row there, or CI (`tests/licences.py`) fails.
 
 `genomes/` (not committed)
 : The two assemblies, downloaded by `bin/fetch_genomes.py` from UCSC on first use and

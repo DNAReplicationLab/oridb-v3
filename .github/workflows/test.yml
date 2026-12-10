@@ -126,8 +126,9 @@ jobs:
       - name: The data dictionary is generated from the schema
         run: python3 bin/render_docs.py --check
 
-  # Source and citation records (code review H2, D5): the vendored JBrowse bundle matches
-  # its recorded sha256, CITATION.cff names the release in release.json, and the cite page
+  # Licence, source and citation records (code review H1, H2, D5): every file under
+  # reference/ has a row in reference/LICENCES.md, the vendored JBrowse bundle matches its
+  # recorded sha256, CITATION.cff names the release in release.json, and the cite page
   # and footer give the OriDB papers and a contact.
   licences:
     runs-on: ubuntu-latest
@@ -139,7 +140,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.3'
-      - name: Vendored bundle, CITATION.cff, cite page
+      - name: Licence table, vendored bundle, CITATION.cff, cite page
         run: python3 tests/licences.py --pages
 
   # The scratch-copy regression cases from Phase 2: each copies the tree, makes the
