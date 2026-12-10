@@ -38,11 +38,19 @@ import collections
 import hashlib
 import json
 import os
-import importlib.util
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oridb import ranks  # noqa: E402
+from oridb.paths import ROOT  # noqa: E402
+from oridb.registry import load_calls, read_bed  # noqa: E402
+from oridb.tsv import read_tsv as _read_tsv, write_tsv  # noqa: E402
+from build_from_v2 import order_origin_columns  # noqa: E402
+
+
+def read_tsv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    return _read_tsv(path, hash_header=True)
 # The build directory (see bin/build_from_v2.py); only bin/write_release.py writes
 # release.json, from the metadata the steps leave in release.partial.json.
 DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
@@ -91,74 +99,6 @@ SITE_IMPRECISION_CAP_BP = 500
 # A novel site is published with an interval of at least this width, centred on its
 # licensing calls, so that a single-base MCM call becomes a searchable interval.
 MIN_NOVEL_WIDTH = 501
-
-
-def read_bed(path: Path) -> list[dict[str, str]]:
-    """A BED8+ call set. Track lines and a `#chrom` header row are ignored."""
-    calls = []
-    for line in path.read_text(encoding='utf-8').split('\n'):
-        if not line.strip() or line.startswith(('#', 'track', 'browser')):
-            continue
-        f = line.split('\t')
-        calls.append({'chrom': f[0], 'start': int(f[1]), 'end': int(f[2]),
-                      'name': f[3], 'thick': int(f[6]), 'value': f[8]})
-    return calls
-
-
-def load_sibling(name: str):
-    """Reuse a sibling script's code rather than duplicating it."""
-    spec = importlib.util.spec_from_file_location(name, ROOT / 'bin' / (name + '.py'))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def read_tsv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
-    lines = path.read_text(encoding='utf-8').rstrip('\n').split('\n')
-    header = lines[0].lstrip('#').split('\t')
-    return header, [dict(zip(header, ln.split('\t'))) for ln in lines[1:]]
-
-
-def write_tsv(path: Path, header: list[str], rows: list[dict[str, str]]) -> None:
-    with path.open('w', encoding='utf-8') as fh:
-        fh.write('\t'.join(header) + '\n')
-        for r in rows:
-            fh.write('\t'.join(str(r.get(c, '')).replace('\t', ' ') for c in header) + '\n')
-
-
-def load_calls(spec: dict[str, str]) -> dict[str, list[tuple[int, str]]]:
-    """Anchor position and call name per chromosome, sorted, after filtering."""
-    path = ROOT / spec['calls_file']
-    # BED with or without a leading '#' header line; without one, the standard
-    # column order applies and extra columns are unnamed (none are needed).
-    BED = ['chrom', 'start', 'end', 'name', 'score', 'strand', 'thickStart', 'thickEnd']
-    lines = [ln for ln in path.read_text().rstrip('\n').split('\n')
-             if ln.strip() and not ln.startswith('track')]
-    if lines[0].startswith('#'):
-        header = lines[0].lstrip('#').split('\t')
-        body = lines[1:]
-    else:
-        header, body = BED, lines
-    rows = [dict(zip(header, ln.split('\t'))) for ln in body]
-    key, _, value = spec['calls_filter'].partition('=')
-    rank_max = int(spec['rank_max']) if spec['rank_max'] else None
-    out: dict[str, list[tuple[int, str]]] = collections.defaultdict(list)
-    for r in rows:
-        if key and r.get(key) != value:
-            continue
-        if rank_max is not None and int(r['rank']) > rank_max:
-            continue
-        start, end = int(r['start']), int(r['end'])          # BED, half-open
-        # Both anchors in the release's 1-based convention. The thickStart branch
-        # always converted; the midpoint branch did not, so 1,300 distances were 1 bp
-        # out (code review P9). The interval is [start + 1, end] once 1-based, and
-        # its midpoint is taken the way a site's is, (first + last) // 2.
-        anchor = (int(r['thickStart']) + 1 if spec['anchor'] == 'thickStart'
-                  else (start + 1 + end) // 2)
-        out[r['chrom']].append((anchor, r['name']))
-    for c in out:
-        out[c].sort()
-    return out
 
 
 def nearest(calls: dict[str, list[tuple[int, str]]], chrom: str, point: int):
@@ -521,7 +461,6 @@ def main() -> None:
     # same pass that writes the values, so a rebuild can never leave behind a rank
     # belonging to a previous release's values; bin/build_origin_ranks.py is the
     # same code run on its own.
-    ranks = load_sibling('build_origin_ranks')
     rank_counts = ranks.apply_ranks(header, origins)
     for measure, per_species in sorted(rank_counts.items()):
         for species, n in per_species.items():
@@ -573,7 +512,7 @@ def main() -> None:
     # in place on every run after.
     matrix.sort(key=lambda m: (m['accession'], m['dataset_id']))
     write_tsv(DATA / 'origins.tsv',
-              load_sibling('build_from_v2').order_origin_columns(header), origins)
+              order_origin_columns(header), origins)
     write_tsv(DATA / 'evidence_matrix.tsv',
               ['accession', 'dataset_id', 'measures', 'counts_towards_tier', 'supported',
                'call', 'distance_bp', 'held_by', 'study_pmid'], matrix)

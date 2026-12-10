@@ -55,17 +55,20 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
-import glob
 import math
 import hashlib
-import importlib.util
 import json
 import os
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oridb import v2  # noqa: E402
+from oridb.coords import CHR_NUM, ROMAN  # noqa: E402
+from oridb.genome import load_fasta_dir, rc  # noqa: E402
+from oridb.paths import ROOT  # noqa: E402
+from oridb.tsv import read_rows as read_tsv, write_tsv  # noqa: E402
 # The build directory (see bin/build_from_v2.py). The two logos go beside it, in
 # build/assets, and bin/build_all.sh moves them into public/assets with the release.
 DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
@@ -82,8 +85,6 @@ TABLES = {
     'Eaton2010_ACS':        ('predicted', '20351051', 'sacCer1'),
     'Xu2006_ACS':           ('predicted', '17067396', 'sacCer2'),
 }
-ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
-         'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI']
 PROXIMITY_LIMIT = 5000  # bp; builds differ by at most a few hundred bp
 # The assembly every element is placed in, and the one the call sets below use.
 ELEMENT_ASSEMBLY = 'sacCer3'
@@ -130,7 +131,6 @@ B2_WIDTH = 32
 B2_CORE_INDEX = 2
 # Roman chromosome NAME -> number. Deliberately not called ROMAN: that name is
 # already the number -> numeral list above, and shadowing it breaks anchoring.
-CHR_NUM = {'chr' + n: i for i, n in enumerate(ROMAN) if n}
 FRAME_ORIGIN = 9
 
 # Stable key for the one known issue this step contributes to release.json.
@@ -178,23 +178,6 @@ IUPAC = {'W': 'AT', 'Y': 'CT', 'R': 'AG', 'A': 'A', 'C': 'C', 'G': 'G', 'T': 'T'
 # Dropping weak-scoring ones would bias the matrix towards its own consensus.
 
 
-def load_sibling(name: str):
-    """Reuse a sibling script's code rather than duplicating it."""
-    spec = importlib.util.spec_from_file_location(name, ROOT / 'bin' / (name + '.py'))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def load_builder():
-    """Reuse the v2 extract reader from build_from_v2.py rather than duplicating it."""
-    return load_sibling('build_from_v2')
-
-
-def rc(s: str) -> str:
-    return s.translate(str.maketrans('ACGT', 'TGCA'))[::-1]
-
-
 def core_score(window: str) -> int:
     """How many of the 11 core bases satisfy the canonical ACS."""
     if len(window) < MOTIF_CORE:
@@ -221,29 +204,6 @@ def motif_window(seqs: dict[str, str], chrom: str, start: int, end: int,
             return None
         w = rc(chrseq[a - 1:b])
     return w if set(w) <= set('ACGT') and len(w) == MOTIF_WIDTH else None
-
-
-def load_fasta_dir(d: str) -> dict[str, str]:
-    seqs = {}
-    for p in sorted(glob.glob(os.path.join(d, 'chr*.fa'))):
-        text = Path(p).read_text()
-        name = text.split('\n', 1)[0][1:].strip().split()[0]
-        seqs[name] = ''.join(text.split('\n')[1:]).upper()
-    return seqs
-
-
-def read_tsv(path: Path) -> list[dict[str, str]]:
-    lines = path.read_text(encoding='utf-8').rstrip('\n').split('\n')
-    header = lines[0].split('\t')
-    return [dict(zip(header, l.split('\t'))) for l in lines[1:]]
-
-
-def write_tsv(path: Path, header: list[str], rows: list[dict[str, str]]) -> None:
-    with path.open('w', encoding='utf-8') as fh:
-        fh.write('\t'.join(header) + '\n')
-        for r in rows:
-            fh.write('\t'.join(str(r.get(c, '')).replace('\t', ' ').replace('\n', ' ')
-                               for c in header) + '\n')
 
 
 def read_pubmed_cache(path: Path) -> dict[str, dict[str, str]]:
@@ -302,7 +262,6 @@ def main() -> None:
     ap.add_argument('--sacCer3', required=True, help='directory of sacCer3 chr*.fa')
     args = ap.parse_args()
 
-    v2 = load_builder()
     sc3 = load_fasta_dir(args.sacCer3)
     nuclear = {k: v for k, v in sc3.items() if k != 'chrM'}
 

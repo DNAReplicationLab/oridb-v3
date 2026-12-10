@@ -20,7 +20,7 @@
 #    other tables than release.json describes. write_release.py --site-files then
 #    records their checksums.
 # Before step 1: if a released table will change, set RELEASE and RELEASE_DATE in
-# bin/build_from_v2.py and add a section to CHANGELOG.md (CI checks both).
+# bin/oridb/release.py and add a section to CHANGELOG.md (CI checks both).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HUB=${ORIDB_HUB:-../oridb-data-hub}

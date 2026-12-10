@@ -53,7 +53,7 @@ def main() -> None:
     changed = sorted(f for f in set(old_md5) | set(new_md5) if old_md5.get(f) != new_md5.get(f))
     if changed and old['release'] == new['release']:
         failures.append(f"released data changed ({', '.join(changed)}) but the identifier is still "
-                        f"{new['release']}: bump RELEASE and RELEASE_DATE in bin/build_from_v2.py")
+                        f"{new['release']}: bump RELEASE and RELEASE_DATE in bin/oridb/release.py")
     if old['release'] != new['release']:
         log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8') if (ROOT / 'CHANGELOG.md').exists() else ''
         if f"## {new['release']}" not in log:

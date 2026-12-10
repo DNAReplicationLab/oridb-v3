@@ -83,7 +83,7 @@ bin/release.sh
 It runs the data build, rebuilds OriDB's tracks in the hub checkout beside this one, prints
 the commands that commit the hub, then regenerates `datahub.json` and `jbrowse.json` and
 checks that the hub's tracks were built from this release. Before it: change `RELEASE` and
-`RELEASE_DATE` in `bin/build_from_v2.py` whenever a released table changes (CI enforces
+`RELEASE_DATE` in `bin/oridb/release.py` whenever a released table changes (CI enforces
 this), and add the release to `CHANGELOG.md` with `python3 bin/release_diff.py --git <previous
 commit> --markdown`. Details of the hub steps: [`docs/data-hub-build.md`](docs/data-hub-build.md).
 

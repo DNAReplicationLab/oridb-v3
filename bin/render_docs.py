@@ -25,7 +25,9 @@ import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oridb.paths import ROOT  # noqa: E402
+from oridb.tsv import read_rows  # noqa: E402
 DATA = ROOT / 'public' / 'data'
 SITE = 'https://v3.oridb.org/'
 MARK = re.compile(r'(<!-- BEGIN generated:([a-z0-9-]+) -->\n)(.*?)(<!-- END generated:\2 -->)',
@@ -33,9 +35,7 @@ MARK = re.compile(r'(<!-- BEGIN generated:([a-z0-9-]+) -->\n)(.*?)(<!-- END gene
 
 
 def read_tsv(name: str) -> list[dict[str, str]]:
-    lines = (DATA / name).read_text(encoding='utf-8').rstrip('\n').split('\n')
-    header = lines[0].split('\t')
-    return [dict(zip(header, ln.split('\t'))) for ln in lines[1:]]
+    return read_rows(DATA / name)
 
 
 def md(text: str) -> str:

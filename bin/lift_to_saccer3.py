@@ -37,7 +37,6 @@ in `source_chromosome`; OriDB v2 itself stored a bare integer.
 from __future__ import annotations
 
 import argparse
-import glob
 import hashlib
 import json
 import os
@@ -49,7 +48,11 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("pyliftover is required: pip install pyliftover")
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oridb.coords import CHR_NUM  # noqa: E402
+from oridb.genome import load_fasta_dir  # noqa: E402
+from oridb.paths import ROOT  # noqa: E402
+from oridb.tsv import read_tsv, write_tsv  # noqa: E402
 # The build directory (see bin/build_from_v2.py); release.partial.json carries the
 # release metadata to bin/write_release.py, the only writer of release.json.
 DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
@@ -60,22 +63,7 @@ CHAIN = ROOT / 'reference' / 'sacCer1ToSacCer3.over.chain.gz'
 # refuted_fragments.tsv by fragment_id. See reference/README.md.
 EXCEPTIONS = ROOT / 'reference' / 'lift_exceptions.tsv'
 
-ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
-         'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI']
-ROMAN_TO_NUM = {'chr' + r: i for i, r in enumerate(ROMAN) if r}
-
-
-def read_tsv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
-    lines = path.read_text(encoding='utf-8').rstrip('\n').split('\n')
-    header = lines[0].split('\t')
-    return header, [dict(zip(header, l.split('\t'))) for l in lines[1:]]
-
-
-def write_tsv(path: Path, header: list[str], rows: list[dict[str, str]]) -> None:
-    with path.open('w', encoding='utf-8') as fh:
-        fh.write('\t'.join(header) + '\n')
-        for r in rows:
-            fh.write('\t'.join(str(r.get(c, '')) for c in header) + '\n')
+ROMAN_TO_NUM = CHR_NUM
 
 
 def record_id(filename: str, r: dict[str, str]) -> str:
@@ -119,18 +107,6 @@ def chain_blocks(path: Path) -> dict[str, list[tuple[int, int]]]:
     for v in blocks.values():
         v.sort()
     return blocks
-
-
-def load_fasta_dir(d: str | None) -> dict[str, str]:
-    """Read every chr*.fa in a directory, keyed by the name in the FASTA header."""
-    if d is None:
-        return {}
-    seqs = {}
-    for p in sorted(glob.glob(os.path.join(d, 'chr*.fa'))):
-        text = Path(p).read_text()
-        name = text.split('\n', 1)[0][1:].strip().split()[0]
-        seqs[name] = ''.join(text.split('\n')[1:]).upper()
-    return seqs
 
 
 def main() -> None:
