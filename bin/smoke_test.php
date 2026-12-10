@@ -328,7 +328,7 @@ if ($wrongAssembly !== [] || $noLift > 0) {
     echo 'FAIL  origins are not on the current assembly: '
        . implode('; ', array_keys($wrongAssembly))
        . ($noLift > 0 ? "; {$noLift} without a lift_status" : '')
-       . " - bin/lift_to_saccer3.py did not run\n";
+       . " - the lift did not run\n";
     $failures++;
 } else {
     echo "ok    every origin is on the current assembly, with a lift status\n";
@@ -436,7 +436,7 @@ foreach ($origins as $o) {
 }
 if ($withValue === 0) {
     echo "FAIL  no origin carries an activity or a replication time - "
-       . "bin/build_elements.py did not annotate\n";
+       . "the elements stage did not annotate\n";
     $failures++;
 } else {
     printf("ok    %d origin(s) carry an activity or a replication time\n", $withValue);
@@ -519,7 +519,7 @@ if ($relic === null) {
     }
 }
 
-// An accession names one site, so it appears once. build_tiers.py used to append
+// An accession names one site, so it appears once. the tier step used to append
 // its minted novel sites on every run without checking whether a row already held
 // that accession, taking origins.tsv from 1,580 to 1,590 rows and the matrix from
 // 4,195 to 4,245 on a second run, and growing without bound after that. Every copy
@@ -739,7 +739,7 @@ if ($notRefused !== []) {
 // Every registered dataset must be citable. Without this, a dataset renders on
 // every origin page as a bare "PMID nnnn (citation not yet in the study table)",
 // which is what happened to Foss 2024 when a commit on another branch carried an
-// older bin/build_elements.py forward and dropped the step that adds them.
+// older element step forward and dropped the step that adds them.
 $studyPmids = [];
 foreach ($readTsv('studies.tsv') as $st) {
     $studyPmids[$st['pmid']] = true;
@@ -787,9 +787,9 @@ if ($dupes > 0) {
 // the record it describes.
 require_once $root . '/public/app/bootstrap.php';
 $capPy = preg_match('/^SITE_IMPRECISION_CAP_BP\s*=\s*(\d+)/m',
-    read_input($root . '/bin/build_tiers.py'), $m) === 1 ? (int) $m[1] : -1;
+    read_input($root . '/bin/oridb/support.py'), $m) === 1 ? (int) $m[1] : -1;
 if ($capPy !== ORIDB_SITE_IMPRECISION_CAP_BP) {
-    echo "FAIL  the site-imprecision cap differs: build_tiers.py {$capPy}, explain.php "
+    echo "FAIL  the site-imprecision cap differs: bin/oridb/support.py {$capPy}, explain.php "
        . ORIDB_SITE_IMPRECISION_CAP_BP . "\n";
     $failures++;
 }

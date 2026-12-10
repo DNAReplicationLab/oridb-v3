@@ -55,7 +55,7 @@ case_p1() {
             fail "p1: build failed after removing ODB-SC-0837 from the map ($(tail -1 "$d.log"))"; return
         fi
     fi
-    grep -q UnboundLocalError "$d.log" && { fail "p1: build_tiers.py crashed"; return; }
+    grep -q UnboundLocalError "$d.log" && { fail "p1: the build crashed minting a site"; return; }
     local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976302" && $6=="976802" {print $1}' "$data/origins.tsv")
     if [ -z "$row" ] || [ "$row" = "ODB-SC-0837" ]; then
         fail "p1: no newly minted site at chrXV:976302-976802 (got '$row')"; return
@@ -119,7 +119,7 @@ case_p3() {
     local e; e=$(copy p3b)
     cp "$d/reference/curated_ars_assays.tsv" "$e/reference/"
     printf 'evidence.tsv\tRegression:gap1\tregression test\n' >> "$e/reference/lift_exceptions.tsv"
-    if (cd "$e" && python3 bin/build_from_v2.py && python3 bin/lift_to_saccer3.py \
+    if (cd "$e" && python3 bin/build.py --until attach_evidence \
             --sacCer1 reference/genomes/sacCer1 --sacCer3 reference/genomes/sacCer3) > "$e.log" 2>&1; then
         pass "p3: the same record passes the lift once listed in reference/lift_exceptions.tsv"
     else
@@ -127,7 +127,7 @@ case_p3() {
     fi
     local f; f=$(copy p3c)
     printf 'origins.tsv\tODB-SC-0001\tregression test\n' >> "$f/reference/lift_exceptions.tsv"
-    if (cd "$f" && python3 bin/build_from_v2.py && python3 bin/lift_to_saccer3.py \
+    if (cd "$f" && python3 bin/build.py --until attach_evidence \
             --sacCer1 reference/genomes/sacCer1 --sacCer3 reference/genomes/sacCer3) > "$f.log" 2>&1; then
         fail "p3: a stale exception (a record that maps) was accepted"
     elif grep -q 'lists record(s) that are not unmapped' "$f.log"; then

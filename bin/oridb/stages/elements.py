@@ -1,9 +1,4 @@
-#!/usr/bin/env python3
-"""Build the origin element layer (A and B2): public/data/elements.tsv.
-
-Step 3 of the data pipeline, after build_from_v2.py and lift_to_saccer3.py.
-
-    python3 bin/build_elements.py --sacCer3 DIR
+"""Stage 8: the origin element layer (A and B2), elements.tsv, and the two motif logos.
 
 OriDB v2 holds four A-element tables, all registered in sc_elements_studies:
 
@@ -28,52 +23,25 @@ anchor_status per record:
   ambiguous               several occurrences, none near the stored coordinate
   unanchored              the sequence does not occur in sacCer3
 
-This step has two further jobs, both of which touch files other than elements.tsv.
-
-  studies.tsv   Every study the element layer cites must have a citation record.
-                Those v2's cached PubMed table predates - Reuter et al.
-                2024, for one - are looked up in reference/pubmed_cache.tsv. A
-                PMID that is in neither stops the build; this step never goes
-                to the network. bin/refresh_pubmed_cache.py adds to the cache.
-
-  origins.tsv   Two per-origin values from modern call sets committed in docs/:
-                Ok-seq activity (the fraction of cells in which the origin fires)
-                and a COMPOSITE median replication time, each with the distance
-                to the call that supplied it. An origin whose nearest call is not
-                unambiguously its own gets an empty value, never a zero. The rule
-                and its justification are in docs/history/origin_activity_timing.md.
-
-Elements are linked to origins by position, not by any v2 identifier: an element
-is `contained` if it lies wholly inside a released origin, `overlapping` if it
-straddles a boundary, and `unlinked` otherwise. Most unlinked elements belong to
-Likely or Dubious origins, which this release does not yet carry; they are kept
-so the layer is complete and will attach when those tiers are added.
+Elements are linked to sites by position, not by any v2 identifier, after every site
+exists (code review L12): an element is `contained` if it lies wholly inside a site,
+`overlapping` if it straddles a boundary, and `unlinked` otherwise. Every study an
+element cites is given a citation record by the release stage.
 """
 
 from __future__ import annotations
 
-import argparse
 import collections
 import csv
 import math
-import hashlib
-import json
-import os
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from oridb import v2  # noqa: E402
-from oridb.coords import CHR_NUM, ROMAN  # noqa: E402
-from oridb.genome import load_fasta_dir, rc  # noqa: E402
-from oridb.paths import ROOT  # noqa: E402
-from oridb.tsv import read_rows as read_tsv, write_tsv  # noqa: E402
-# The build directory (see bin/build_from_v2.py). The two logos go beside it, in
-# build/assets, and bin/build_all.sh moves them into public/assets with the release.
-DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
-ASSETS_OUT = DATA.parent / 'assets'
-PARTIAL = 'release.partial.json'
+from .. import v2
+from ..coords import CHR_NUM, ROMAN
+from ..genome import load_fasta_dir, rc
+from ..paths import ASSETS_OUT, ROOT
 
 # element table -> (evidence class, study-level PubMed ID, source assembly per the v2 audit)
 # sc_confirmed_ACS is the exception: it cites a study PER RECORD, in its own
@@ -136,22 +104,6 @@ FRAME_ORIGIN = 9
 # Stable key for the one known issue this step contributes to release.json.
 ISSUE_ID = 'elements-unplaced'
 
-# --- citations ------------------------------------------------------------
-# studies.tsv is filled from v2's cached PubMed table, which stops at
-# the papers v2 knew about: a study the element layer cites but v2 never saw -
-# Reuter et al. 2024, for one - would otherwise be rendered as a bare table
-# name. Any such PMID is looked up in a committed cache, which this build only
-# reads. bin/refresh_pubmed_cache.py fetches a missing record from NCBI and adds
-# it, so the build is a function of committed inputs and needs no network.
-PUBMED_CACHE = 'pubmed_cache.tsv'
-STUDY_COLUMNS = ['pmid', 'doi', 'year', 'journal', 'first_author', 'n_authors', 'title']
-
-# --- per-origin activity and replication time ------------------------------
-# The two per-origin value datasets are cited here even though bin/build_tiers.py
-# now reads them: every study this release cites needs a studies.tsv row.
-OKSEQ_PMID = '23562327'  # McGuffee, Smith & Whitehouse 2013
-TREP_PMID = '24089142'   # Muller et al. 2014
-
 # Curation: four sc_confirmed_ACS records carry offset 8 where their study uses 7.
 # All four reproduce their Nieduszynski 2006 (PMID 16847347) table S1 proACS
 # sequence and position exactly, and across all 228 table S1 proACS the 11 bp core
@@ -206,12 +158,6 @@ def motif_window(seqs: dict[str, str], chrom: str, start: int, end: int,
     return w if set(w) <= set('ACGT') and len(w) == MOTIF_WIDTH else None
 
 
-def read_pubmed_cache(path: Path) -> dict[str, dict[str, str]]:
-    if not path.exists():
-        return {}
-    return {r['pmid']: r for r in read_tsv(path)}
-
-
 # Logo geometry, in CSS pixels. Published in release.json so that the element
 # alignment on an origin page can put its columns under the logo's columns
 # without either side hard-coding the other's numbers.
@@ -256,13 +202,8 @@ def write_logo(path: Path, freqs: list[dict[str, float]], info: list[float],
     path.write_text('\n'.join(out) + '\n')
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--sacCer3', required=True, help='directory of sacCer3 chr*.fa')
-    args = ap.parse_args()
-
-    sc3 = load_fasta_dir(args.sacCer3)
+def run(ctx) -> None:
+    sc3 = load_fasta_dir(ctx.sacCer3)
     nuclear = {k: v for k, v in sc3.items() if k != 'chrM'}
 
     # ---- collect the four element tables -------------------------------------
@@ -464,7 +405,7 @@ def main() -> None:
               f'{minted[0][2]} to {minted[-1][2]}')
 
     # ---- link to released origins by position --------------------------------
-    origin_rows = read_tsv(DATA / 'origins.tsv')
+    origin_rows = ctx.sites
     origins = [o for o in origin_rows if o['assembly'] == 'sacCer3']
     by_chr: dict[str, list[dict[str, str]]] = {}
     for o in origins:
@@ -618,110 +559,14 @@ def main() -> None:
               'source_name', 'score', 'source_offset', 'acs_offset', 'core_index',
               'published_start', 'published_end',
               'core_match', 'motif_score', 'motif_score_pct', 'motif_window']
-    write_tsv(DATA / 'elements.tsv', header, placed + unplaced)
-
-    # ---- make sure every element study is cited in studies.tsv ---------------
-    studies = read_tsv(DATA / 'studies.tsv')
-    known = {s['pmid'] for s in studies}
-    pm = {str(r['pubmed_id']): r for r in v2.load_table('local_pubmed')}
-    added = []
-    # The two per-origin value datasets are cited on every origin page that
-    # carries an activity or a replication time, so they need citation records
-    # even though no element record points at them.
-    # Every dataset in reference/datasets.tsv is cited on the origin pages it is
-    # tested against, so each needs a citation record even though no element
-    # record points at it. This block has been written once and lost once, to a
-    # commit on another branch that carried an older copy of this file forward;
-    # bin/smoke_test.php now fails if a registered dataset has no citation.
-    registry = ROOT / 'reference' / 'datasets.tsv'
-    registry_pmids = set()
-    if registry.exists():
-        for row in csv.DictReader(registry.open(), delimiter='\t'):
-            if row.get('study_pmid'):
-                registry_pmids.add(row['study_pmid'].strip())
-    cited = ({r['study_pmid'] for r in records if r['study_pmid']}
-             | {OKSEQ_PMID, TREP_PMID} | registry_pmids)
-    cache_path = ROOT / 'reference' / PUBMED_CACHE
-    cached = read_pubmed_cache(cache_path)
-    for pmid in sorted(cited):
-        if pmid and pmid not in known and pmid in pm:
-            r = pm[pmid]
-            known.add(pmid)
-            authors = [a.strip() for a in v2.unescape(str(r['author_list'])).split(';') if a.strip()]
-            study = {'pmid': pmid, 'doi': v2.unescape(str(r['doi'])),
-                     'year': v2.unescape(str(r['date']))[:4],
-                     'journal': v2.unescape(str(r['journal'])),
-                     'first_author': authors[0] if authors else '',
-                     'n_authors': str(len(authors)),
-                     'title': v2.unescape(str(r['article_title']))}
-            # The committed cache SUPPLEMENTS a v2 record here exactly as it does in
-            # build_from_v2.py: v2 carries no DOI for most of the pre-2002 literature,
-            # where the journals have since registered one retrospectively. Only an
-            # empty field is ever filled - the cache never overwrites v2. Without this
-            # the DOI of a paper cited solely by the element layer was dropped, which
-            # is why a clean rebuild used to differ from the published studies.tsv.
-            for field in STUDY_COLUMNS:
-                if study[field] == '' and cached.get(pmid, {}).get(field, '') != '':
-                    study[field] = cached[pmid][field]
-            studies.append(study)
-            added.append(pmid)
-    # Anything the element layer cites that v2's cached PubMed table never held
-    # is resolved from the committed cache, and failing that from NCBI. Without
-    # this a study renders as a raw table name, which is what PMID 39181881
-    # (Reuter et al. 2024) did: it postdates v2.
-    # The build never goes to the network for this and never rewrites the cache:
-    # it once fetched a missing PMID from NCBI mid-build and rewrote the committed
-    # cache without its source column, and carried on with a warning when NCBI was
-    # unreachable (code review P7). A PMID with no record is now fatal, and
-    # bin/refresh_pubmed_cache.py is the one thing that adds to the cache.
-    outstanding = sorted(p for p in cited if p and p not in known)
-    if outstanding:
-        unresolved_pmids = [p for p in outstanding if p not in cached]
-        if unresolved_pmids:
-            sys.exit(f'build_elements: no citation record for PMID(s) {", ".join(unresolved_pmids)}: '
-                     'the element layer or reference/datasets.tsv cites them, but neither '
-                     "v2's cached PubMed table nor reference/pubmed_cache.tsv holds them. "
-                     f'Run bin/refresh_pubmed_cache.py {" ".join(unresolved_pmids)}, check '
-                     'the new rows, commit the cache and rebuild.')
-        for pmid in outstanding:
-            rec = cached[pmid]
-            studies.append({c: rec.get(c, '') for c in STUDY_COLUMNS})
-            known.add(pmid)
-            added.append(pmid)
-        print(f'  citations: {len(outstanding)} from reference/{PUBMED_CACHE}')
-    # One form for every first author, as build_from_v2.py writes them (R103).
-    for st in studies:
-        st['first_author'] = v2.normalise_author(st['first_author'])
-    if added:
-        studies.sort(key=lambda s: s['pmid'])
-        write_tsv(DATA / 'studies.tsv', list(studies[0]), studies)
-
-    # ---- per-origin Ok-seq activity and replication time ---------------------
-    # Both values are read off modern call sets and attached to an origin only
-    # when the pairing is unambiguous (see assign_calls). An origin with no
-    # qualifying call gets an EMPTY value, never a zero: for a firing assay,
-    # no call means the origin was not detected firing, which is a real state -
-    # it may be licensed and rarely activated - and is not a measured zero.
-    # The call sets below are sacCer3. If build_from_v2.py has run but
-    # lift_to_saccer3.py has not, these origins are still on sacCer1 and every
-    # comparison here is meaningless - it annotates nothing and says so only by
-    # the counts, which is how a whole release once shipped unlifted. Stop instead.
-    wrong = sorted({o['assembly'] for o in origin_rows
-                    if o['accession'].startswith('ODB-SC-') and o['assembly'] != ELEMENT_ASSEMBLY})
-    if wrong:
-        sys.exit(f'origins.tsv holds cerevisiae origins on {", ".join(wrong)}, not '
-                 f'{ELEMENT_ASSEMBLY}: run bin/lift_to_saccer3.py before this step')
-    if any('lift_status' not in o or o['lift_status'] == '' for o in origin_rows):
-        sys.exit('origins.tsv has no lift_status: run bin/lift_to_saccer3.py before this step')
-
-    # The per-origin Ok-seq and Trep values USED to be assigned here. They are now
-    # assigned by bin/build_tiers.py, which runs after this step and is what mints
-    # the novel sites: assigned here, every minted site went out with no activity
-    # and no replication time, because it did not exist yet. This step no longer
-    # writes origins.tsv at all - it only reads it, to link elements by position.
+    ctx.elements = placed + unplaced
+    ctx.notes['element_header'] = header
+    # Every study the element layer cites needs a citation record; the release
+    # stage builds studies.tsv from these and from the evidence (citations()).
+    ctx.notes['element_pmids'] = {r['study_pmid'] for r in records if r['study_pmid']}
 
     # ---- release metadata ----------------------------------------------------
-    rel = json.loads((DATA / PARTIAL).read_text())
+    rel = ctx.release
     rel['acs_motif'] = {
         'width': MOTIF_WIDTH,
         'window': f'-{MOTIF_UP} to +{MOTIF_UP + MOTIF_CORE - 1 + MOTIF_DOWN - MOTIF_UP}',
@@ -778,24 +623,10 @@ def main() -> None:
         'link_counts': link_counts,
         'skipped_not_acgt': dict(sorted(skipped.items())),
     }
-    # The v2 tables this step reads join those build_from_v2.py read (P12).
-    rel['provenance']['source_tables'] = sorted(set(rel['provenance']['source_tables'])
-                                                | v2.LOADED)
-    rel['files']['elements.tsv'] = {
-        'md5': hashlib.md5((DATA / 'elements.tsv').read_bytes()).hexdigest(),
-        'rows': len(records),
-    }
-    rel['files']['studies.tsv'] = {
-        'md5': hashlib.md5((DATA / 'studies.tsv').read_bytes()).hexdigest(),
-        'rows': len(studies),
-    }
     unresolved = counts['ambiguous'] + counts['unanchored']
-    # This step can be rerun on its own, so drop any copy a previous run left
-    # before appending: an unconditional append duplicates the issue each time.
-    rel['known_issues'] = [i for i in rel['known_issues']
-                           if not (isinstance(i, dict) and i.get('id') == ISSUE_ID)]
+    ctx.issues['elements'] = []
     if unresolved:
-        rel['known_issues'].append({
+        ctx.issues['elements'].append({
             'id': ISSUE_ID,
             'text': f'{unresolved} of {len(records)} origin elements could not be placed in '
                     'sacCer3 from their sequence alone - either the sequence does not occur '
@@ -803,16 +634,9 @@ def main() -> None:
                     'coordinate v2 recorded. They are published without coordinates rather '
                     'than placed on a guess; see anchor_status in elements.tsv.',
             'accessions': []})
-    (DATA / PARTIAL).write_text(json.dumps(rel, indent=2) + '\n')
 
-    print(f'elements.tsv: {len(records)} records')
+    print(f'  elements: {len(records)} records')
     if skipped:
         print(f'  WARNING: skipped, sequence not ACGT: {dict(skipped)}', file=sys.stderr)
     print(f'  anchoring: {counts}')
     print(f'  linking:   {link_counts}')
-    if added:
-        print(f'  studies.tsv: added PMIDs {sorted(added)}')
-
-
-if __name__ == '__main__':
-    main()

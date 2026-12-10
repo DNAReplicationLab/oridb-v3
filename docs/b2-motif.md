@@ -14,7 +14,7 @@ holds **A elements**, which carry a separate matrix documented in
 different records: a B2 score and an A score are not on the same scale and must not be
 compared.
 
-Everything here is produced by `bin/build_elements.py`; the numbers are read back from
+Everything here is produced by `bin/oridb/stages/elements.py`; the numbers are read back from
 `public/data/release.json` and `public/data/elements.tsv` after a build.
 
 ## What the B2 element is
@@ -109,7 +109,7 @@ The evidence, measured on that T:
 The interval is anchored on `published_end`, which is consistent across the table: eleven
 records carry a `published_start` that is one base high (ten of them) or an interval a base
 too wide (one), and all eleven put the conserved T at position 27 once anchored this way,
-which is an independent check on the anchor. `bin/build_elements.py` therefore takes the
+which is an independent check on the anchor. `bin/oridb/stages/elements.py` therefore takes the
 element as `[published_end - 31, published_end]` and reads its sequence off the assembly
 rather than trusting the stored 31 bp string.
 

@@ -3,7 +3,7 @@
 `sacCer1ToSacCer3.over.chain.gz`
 : UCSC liftOver chain, sacCer1 (SGD Oct 2003) to sacCer3 (SGD R64, Apr 2011).
   Source: <https://hgdownload.soe.ucsc.edu/goldenPath/sacCer1/liftOver/sacCer1ToSacCer3.over.chain.gz>
-  MD5 `c3aa03bde2422b6c083f478ac42d4cdc`. Committed so that `bin/lift_to_saccer3.py` is reproducible offline.
+  MD5 `c3aa03bde2422b6c083f478ac42d4cdc`. Committed so that the lift (`bin/oridb/lift.py`) is reproducible offline.
 
 The chain declares sacCer1 chromosomes as `chr1`..`chr16` and sacCer3 as `chrI`..`chrXVI`.
 Both naming schemes are UCSC's own for those assemblies; the change of convention between
@@ -31,7 +31,7 @@ the two builds is why the released data records `source_chromosome` separately.
 
 `curated_ars_assays.tsv`
 : Individual ARS assays published after the OriDB v2 dump closed, one row per fragment
-  tested, on the assembly they were published on (sacCer1). Read by `bin/build_from_v2.py`
+  tested, on the assembly they were published on (sacCer1). Read by the build's `attach_evidence` stage
   and attached to sites as the v2 records are. Columns: `source` and `source_id` (the study
   table and its row, which together name the record), `pmid`, `assembly`, `chromosome`,
   `start`, `end`, `result` (positive or negative), `strength` (strong, weak, very weak, or
@@ -48,21 +48,21 @@ the two builds is why the released data records `source_chromosome` separately.
   Additional file 10 of Xu et al. 2006 (PMID 17067396), where "+" is stored as `strong`.
 
 `pubmed_cache.tsv`
-: Citation records keyed by PMID, read by `bin/build_from_v2.py`, doing two jobs. A row with
+: Citation records keyed by PMID, read by the build's `release` stage, doing two jobs. A row with
   every field **stands in** for a study v2 never held, because v2's cached PubMed table stops
   in 2012. A row carrying only a `doi` **supplements** the v2 record, filling that one field
   and leaving the rest alone — v2 stored no DOI for the pre-2002 literature, where the
   journals have since registered one. The build only ever fills an empty field; the cache
   never overwrites v2. The `source` column says where each row came from and how it was
   checked, so an added citation can be audited rather than trusted. Current content: 6 full
-  records and 26 DOI-only rows. Also read by `bin/build_elements.py`. The build never writes
+  records and 26 DOI-only rows. The build never writes
   this file and never goes to the network: a cited PMID that neither v2 nor this cache holds
   stops the build with a message naming it. Add it with `bin/refresh_pubmed_cache.py PMID`,
   which fetches only PMIDs not already here, keeps every column including `source`, and
   leaves existing rows alone; check the new row and commit it.
 
 `lift_exceptions.tsv`
-: Records allowed to come out of `bin/lift_to_saccer3.py` with `lift_status` `unmapped`,
+: Records allowed to come out of the lift (`bin/oridb/lift.py`) with `lift_status` `unmapped`,
   that is, with an endpoint the sacCer1-to-sacCer3 chain cannot map. Such a record keeps its
   sacCer1 coordinates, and `evidence.tsv` has no assembly column to show it, so an unlisted
   unmapped record stops the lift before anything is written. Columns: `file` (`origins.tsv`,
@@ -72,7 +72,7 @@ the two builds is why the released data records `source_chromosome` separately.
   Current content: none (header only); no v2 or curated record is unmapped.
 
 `origin_accessions.tsv`
-: The frozen accession of every site that has no v2 record, written by `bin/build_tiers.py`
+: The frozen accession of every site that has no v2 record, read by the build's `sites` stage
   when it first mints one. A row is never rewritten; a withdrawn site is marked in
   `retired_in` and `retired_because`, and `merged_into` names the site it was merged into
   where there is one, so its number is never issued again.
@@ -80,7 +80,7 @@ the two builds is why the released data records `source_chromosome` separately.
 `retired_v2_sites.tsv`
 : OriDB v2 origins withdrawn since publication: `accession`, `legacy_id` (checked against
   the extract), `retired_in`, `reason` and `merged_into` (required). The overlay through
-  which a v2 site is withdrawn without editing the frozen extract. `bin/build_from_v2.py`
+  which a v2 site is withdrawn without editing the frozen extract. the build's `sites` stage
   drops the site after accessions are minted, so nothing is renumbered, and checks that
   every record naming the merged-into site is attached to it. Withdrawn accessions of both
   kinds are published in `public/data/retired.tsv`. Current content: ODB-SC-0088, merged
@@ -88,13 +88,13 @@ the two builds is why the released data records `source_chromosome` separately.
 
 `element_accessions.tsv`
 : The frozen `ODB-EL` accession of every element, keyed by `source_table` and `source_id`.
-  `bin/build_elements.py` issues a new element the next number above the highest here and
+  The `elements` stage issues a new element the next number above the highest here and
   appends the row (CRLF line endings, as the file has always had), so adding a source never
   renumbers a published element. Commit the new rows with the build that issued them.
 
 `sgd_saccer3_ars_features.bed`
 : The SGD replication-origin annotation OriDB's intervals are compared against, extracted
   from UCSC's `sgdOther` table for sacCer3 by taking every feature whose name begins with
-  `ARS` (389 of them, retrieved 2026-11-22). Committed so that `bin/compare_sgd.py` is
+  `ARS` (389 of them, retrieved 2026-11-22). Committed so that the `tier` stage's SGD comparison is
   reproducible offline; refresh it from UCSC when SGD's annotation changes. BED, so 0-based
   half-open, where the released tables are 1-based and fully closed.

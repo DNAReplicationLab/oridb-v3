@@ -3,7 +3,7 @@
 
 The build reads reference/pubmed_cache.tsv and never writes it: a PMID that the
 release cites, and that neither v2's cached PubMed table nor the cache holds,
-stops bin/build_from_v2.py or bin/build_elements.py with a message naming it.
+stops the build (bin/oridb/stages/release.py) with a message naming it.
 This script is the one way a record gets into the cache. It is run by hand, its
 result is checked and committed, and the next build then reads it offline.
 

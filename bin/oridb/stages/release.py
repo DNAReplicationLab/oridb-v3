@@ -1,0 +1,159 @@
+"""Stage 9: the release. The only stage that writes a released file.
+
+It builds studies.tsv (one citation record for every study the release cites), the
+lift summary, orders the release metadata the stages contributed, writes the eight
+tables into the build directory, and writes release.json (bin/oridb/release.py).
+"""
+from __future__ import annotations
+
+import sys
+
+from .. import lift, release as rel_writer
+from ..paths import BUILD
+from ..tsv import write_tsv
+from ..v2 import LOADED, normalise_author, unescape
+from .inputs import ASSAY_STRENGTH, CURATED_ASSAYS, RETIRED_V2
+from .tier import MATRIX_COLUMNS
+
+# The published column order of origins.tsv. A column not listed here keeps its place
+# after the listed ones, so adding one needs no change until it is given a home.
+ORIGIN_COLUMNS = (
+    'accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'name',
+    'systematic', 'other_names', 'status', 'v2_status', 'ars_negative',
+    'ars_negative_fragments', 'evidence', 'legacy_id', 'source_assembly',
+    'source_chromosome', 'source_start', 'source_end', 'lift_status',
+    'okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
+    'median_replication_time_composite_min', 'replication_time_call',
+    'replication_time_distance_bp', 'n_support', 'support_kinds',
+    'okseq_activity_rank', 'okseq_activity_rank_of', 'okseq_activity_percentile',
+    'replication_time_rank', 'replication_time_rank_of', 'replication_time_percentile')
+RETIRED_COLUMNS = ['accession', 'retired_in', 'reason', 'merged_into']
+STUDY_COLUMNS = ['pmid', 'doi', 'year', 'journal', 'first_author', 'n_authors', 'title']
+# The two per-origin value datasets are cited on every origin page that carries a
+# value, so they need citation records even though no record points at them.
+OKSEQ_PMID = '23562327'  # McGuffee, Smith & Whitehouse 2013
+TREP_PMID = '24089142'   # Muller et al. 2014
+# The published order of release.json's top-level keys, and of the known issues by the
+# stage that raised them. Stages contribute in stage order; the file keeps one order.
+KEY_ORDER = ('release', 'generated', 'description', 'inclusion_rule', 'curated_assays',
+             'assemblies', 'coordinate_convention', 'files', 'v2_sources', 'provenance',
+             'retired_v2_sites', 'known_issues', 'lift', 'acs_motif', 'b2_motif', 'elements',
+             'carried_from_v2', 'tiers', 'support_rule', 'ars_negative_definition',
+             'per_origin_values', 'retired', 'sgd_comparison')
+ISSUE_ORDER = ('v2', 'lift', 'elements', 'sgd')
+
+
+def citations(ctx) -> list[dict[str, str]]:
+    """A studies.tsv row for every PMID the release cites: assay records, v2 studies,
+    elements, the value datasets and every registered dataset.
+
+    v2's cached PubMed table stops in 2012, so a later study comes from the committed
+    cache (reference/pubmed_cache.tsv) outright. The cache also SUPPLEMENTS a v2 record
+    (v2 carries no DOI for the pre-2002 literature): only an empty field is ever
+    filled, and the cache never overwrites v2. A cited PMID in neither stops the build;
+    bin/refresh_pubmed_cache.py adds to the cache, and the build never goes to the
+    network (code review P7)."""
+    cited = ({e['pmid'] for e in ctx.evidence if e['pmid']}
+             | {v['pmid'] for v in ctx.v2_sources if v['pmid']}
+             | ctx.notes.get('element_pmids', set()) | {OKSEQ_PMID, TREP_PMID}
+             | {d['study_pmid'].strip() for d in ctx.inputs.datasets if d.get('study_pmid')})
+    by_pmid = {str(r['pubmed_id']): r for r in ctx.inputs.v2['local_pubmed']}
+    cache = {r['pmid']: r for r in ctx.inputs.pubmed_cache}
+    unresolved = sorted(p for p in cited if p not in by_pmid and p not in cache)
+    if unresolved:
+        sys.exit(f'release: no citation record for PMID(s) {", ".join(unresolved)}: '
+                 "neither v2's cached PubMed table nor reference/pubmed_cache.tsv holds "
+                 f'them. Run bin/refresh_pubmed_cache.py {" ".join(unresolved)}, check the '
+                 'new rows, commit the cache and rebuild.')
+    studies = []
+    for pmid in sorted(cited):
+        if pmid not in by_pmid:
+            studies.append({k: cache[pmid].get(k, '') for k in STUDY_COLUMNS})
+            continue
+        r = by_pmid[pmid]
+        authors = [a.strip() for a in unescape(str(r['author_list'])).split(';') if a.strip()]
+        study = dict(pmid=pmid, doi=unescape(str(r['doi'])),
+                     year=unescape(str(r['date']))[:4], journal=unescape(str(r['journal'])),
+                     first_author=authors[0] if authors else '', n_authors=str(len(authors)),
+                     title=unescape(str(r['article_title'])))
+        for field in STUDY_COLUMNS:
+            if study[field] == '' and cache.get(pmid, {}).get(field, '') != '':
+                study[field] = cache[pmid][field]
+        studies.append(study)
+    for study in studies:
+        study['first_author'] = normalise_author(study['first_author'])
+    return studies
+
+
+def metadata(ctx) -> dict:
+    """The release.json body, in the published key order."""
+    m = ctx.inputs.manifest
+    rel = dict(ctx.release)
+    rel.update({
+        'release': rel_writer.RELEASE,
+        'generated': rel_writer.release_date(),
+        'description': 'OriDB v3.0: every origin OriDB v2 held, carried forward with its '
+                       'evidence records, with ARS assays published since added, and '
+                       'with the tier recomputed from modern data.',
+        'inclusion_rule': 'An origin is Confirmed if its interval overlaps at least one '
+                          'plasmid (ARS) assay positive or one 2D gel electrophoresis '
+                          'record, whether that record comes from OriDB v2 or from the '
+                          'assays curated since. The remaining tiers are set by '
+                          'bin/build_tiers.py from the evidence matrix; see '
+                          'docs/tier-rebuild.md.',
+        'assemblies': {
+            'ASM294v2': {'species': 'Schizosaccharomyces pombe', 'ucsc_db': 'GCA_000002945.3',
+                         'sequence_naming': 'PomBase roman (I, II, III)',
+                         'note': 'Current assembly; no lift-over required.'},
+            'sacCer3': {
+                'species': 'Saccharomyces cerevisiae', 'ucsc_db': 'sacCer3',
+                'sequence_naming': 'UCSC roman (chrI..chrXVI)',
+                'note': ('Lifted from sacCer1 with the UCSC chain file. Each record keeps its '
+                         'original sacCer1 position in source_chromosome/source_start/'
+                         'source_end and the outcome of a base-for-base sequence check in '
+                         'lift_status.')}},
+        'coordinate_convention': '1-based, fully closed intervals',
+        'files': {},
+        'provenance': {'source': 'reference/v2/, a frozen extract of the OriDB v2 tables '
+                                 'this pipeline reads (OriDB v2.1.0 cerevisiae / '
+                                 'v1.0.0 pombe)',
+                       'source_tables': sorted(LOADED),
+                       'archival_source': {
+                           'description': 'The v2 MySQL dump the extract was taken from, '
+                                          'held offline and not part of this repository. '
+                                          'Needed only to recreate the extract, with '
+                                          'bin/extract_v2.py.',
+                           **m['source_dump'],
+                           'extracted': m['extracted']},
+                       'curated_files': ['reference/' + CURATED_ASSAYS.name,
+                                         'reference/' + ASSAY_STRENGTH.name,
+                                         'reference/' + RETIRED_V2.name]},
+        'known_issues': [i for slot in ISSUE_ORDER for i in ctx.issues.get(slot, [])],
+    })
+    unknown = sorted(set(rel) - set(KEY_ORDER))
+    if unknown:
+        sys.exit(f'release: no place in release.json for {unknown}; add it to KEY_ORDER')
+    return {k: rel[k] for k in KEY_ORDER if k in rel}
+
+
+def run(ctx) -> None:
+    ctx.studies = citations(ctx)
+    lifted = [('origins.tsv', ctx.sites), ('evidence.tsv', ctx.evidence),
+              ('refuted_fragments.tsv', ctx.refuted)]
+    block, issue = lift.summary(lifted, ctx.inputs.lifter.verify)
+    ctx.release['lift'] = block
+    ctx.issues['lift'] = [issue]
+    release = metadata(ctx)
+
+    origins = sorted(ctx.sites, key=lambda o: (o['species'], o['chromosome'], int(o['start'])))
+    matrix = sorted(ctx.matrix, key=lambda m: (m['accession'], m['dataset_id']))
+    BUILD.mkdir(parents=True, exist_ok=True)
+    write_tsv(BUILD / 'origins.tsv', list(ORIGIN_COLUMNS), origins)
+    write_tsv(BUILD / 'evidence.tsv', list(ctx.evidence[0]), ctx.evidence)
+    write_tsv(BUILD / 'studies.tsv', list(ctx.studies[0]), ctx.studies)
+    write_tsv(BUILD / 'refuted_fragments.tsv', list(ctx.refuted[0]), ctx.refuted)
+    write_tsv(BUILD / 'retired.tsv', RETIRED_COLUMNS, ctx.retired)
+    write_tsv(BUILD / 'v2_sources.tsv', list(ctx.v2_sources[0]), ctx.v2_sources)
+    write_tsv(BUILD / 'elements.tsv', ctx.notes['element_header'], ctx.elements)
+    write_tsv(BUILD / 'evidence_matrix.tsv', MATRIX_COLUMNS, matrix)
+    rel_writer.write_release(release)

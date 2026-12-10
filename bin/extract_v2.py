@@ -21,7 +21,7 @@ What is preserved
 -----------------
 The RAW value of every field, exactly as the dump's INSERT statements carry it:
 MySQL escape sequences (\\' and \\\\) unresolved, and the latin1-decoded bytes of
-the mis-encoded UTF-8 in local_pubmed left as they are. build_from_v2.unescape()
+the mis-encoded UTF-8 in local_pubmed left as they are. oridb.v2.unescape()
 resolves both downstream, and it must see the same strings it saw when reading
 the dump directly, or 87 author names and titles would change. The extract is
 written UTF-8, which round-trips those strings exactly.
@@ -49,21 +49,21 @@ MANIFEST = OUT / 'manifest.json'
 
 # Every v2 table the pipeline reads, and the columns to keep ('*' = all of them).
 TABLES: dict[str, tuple[str, ...] | str] = {
-    # build_from_v2.py: origins, the assays that confirm them, the fragments that refute them
+    # the v2 evidence (bin/oridb/stages/): origins, the assays that confirm them, the fragments that refute them
     'sc_ori': '*',
     'sp_ori': '*',
     'sc_cloned_ori': '*',
     'sc_cloned_no_ori': '*',
     'sc_2D_gel': '*',
     'sp_2D_gel': '*',
-    # build_from_v2.py and build_elements.py: cached citations
+    # the release stage: cached citations
     'local_pubmed': ('pubmed_id', 'doi', 'date', 'journal', 'author_list', 'article_title'),
-    # build_elements.py: the element layer
+    # the elements stage: the element layer
     'sc_confirmed_ACS': '*',
     'Nieduszynski2006_ACS': '*',
     'Eaton2010_ACS': '*',
     'Xu2006_ACS': '*',
-    # build_from_v2.py: what a site carried from v2 rests on. v2 listed most of its
+    # associate_v2: what a site carried from v2 rests on. v2 listed most of its
     # origins from genome-wide studies, registered here with a PubMed ID, but it did
     # not record per origin which study called it. These are the registries and the
     # call tables they point at, from which that link is recomputed. Only the

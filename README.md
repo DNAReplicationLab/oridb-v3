@@ -46,6 +46,7 @@ public/           web root: one PHP file per page, plus assets/ and api/
   app/            application code: bootstrap, Data accessor, templates (HTTP-denied)
   data/           released flat files: the TSVs and release.json (HTTP-denied)
 bin/              build, release and test scripts
+  oridb/          the build: shared library and stages (bin/build.py runs it)
 reference/        committed inputs: the v2 extract, the chain, the dataset registry and the
                   curated tables (see reference/README.md)
 docs/             method and operations notes; docs/history/ holds superseded notes
@@ -72,7 +73,7 @@ bin/build_all.sh
 
 It takes no arguments and needs no network beyond fetching the two assemblies from UCSC on
 first use. A rebuild from unchanged inputs is byte-identical to the committed release, which
-is what CI checks. What each step does: [`docs/pipeline.md`](docs/pipeline.md).
+is what CI checks. What each stage does: [`docs/pipeline.md`](docs/pipeline.md).
 
 ## Cutting a release
 
@@ -110,7 +111,7 @@ into scratch copies and reports which check catches each.
 - [`docs/data-hub-build.md`](docs/data-hub-build.md): The Data hub page, the browser panel and OriDB's own tracks in the hub.
 - [`docs/deployment-ukhost4u.md`](docs/deployment-ukhost4u.md): Deploying the trial to the existing UKhost4U account.
 - [`docs/github-setup.md`](docs/github-setup.md): Getting the trial repository onto GitHub.
-- [`docs/pipeline.md`](docs/pipeline.md): The data build, step by step.
+- [`docs/pipeline.md`](docs/pipeline.md): The data build, stage by stage.
 - [`docs/tier-rebuild.md`](docs/tier-rebuild.md): Rebuilding the origin tiers.
 - [`docs/history/`](docs/history/): superseded proposals, reviews and decision logs, kept as a record and not maintained.
 <!-- END generated:method-notes -->

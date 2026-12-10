@@ -3,8 +3,8 @@
 
     python3 bin/fetch_genomes.py [--dir reference/genomes] [--check]
 
-Two steps of the pipeline read sequence: lift_to_saccer3.py checks every lifted
-interval base for base, and build_elements.py locates each element in sacCer3 by
+Two parts of the build read sequence: the lift (bin/oridb/lift.py) checks every lifted
+interval base for base, and the elements stage locates each element in sacCer3 by
 its stored sequence rather than trusting a coordinate. Both assemblies therefore
 have to be present for a build to mean anything, and until now they were two
 directory paths on the maintainer's laptop - which is what made a clean clone

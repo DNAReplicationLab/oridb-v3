@@ -56,7 +56,7 @@ def apply_ranks(header: list[str], rows: list[dict[str, str]]) -> dict[str, dict
     for value_col, prefix, better in MEASUREMENTS:
         if value_col not in header:
             sys.exit(f'origins.tsv has no {value_col} column: '
-                     'run bin/build_elements.py before this step')
+                     'run the values stage first')
         for suffix in SUFFIXES:
             if f'{prefix}_{suffix}' not in header:
                 header.append(f'{prefix}_{suffix}')

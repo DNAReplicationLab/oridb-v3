@@ -5,7 +5,7 @@
 > measurements quoted in the prose name the build they were made on.
 
 How every site in OriDB v3 is placed in a tier, which datasets decide it, where each
-threshold came from, and what changing one would cost. Produced by `bin/build_tiers.py`.
+threshold came from, and what changing one would cost. Produced by the build's `tier` stage (`bin/oridb/stages/tier.py`).
 
 The 2012 tiers were a judgement about the literature of the time. This rebuild replaces
 them with a rule evaluated against genome-wide datasets re-analysed on the current
@@ -46,7 +46,7 @@ section.
 
 The v2 dump stops in 2012. Individual ARS assays published later are curated in
 [`reference/curated_ars_assays.tsv`](../reference/curated_ars_assays.tsv), on the assembly
-they were published on, and `bin/build_from_v2.py` attaches them exactly as it attaches the
+they were published on, and the `attach_evidence` stage attaches them exactly as it attaches the
 v2 records: a positive makes the site Confirmed, a negative is recorded. The first source is
 Table S3 of Liachko et al. 2013 (160 manual assays), reviewed in
 [`liachko2013-review.md`](liachko2013-review.md). It confirmed eleven sites, five that were
@@ -321,7 +321,7 @@ The costs are deliberately asymmetric.
 **Cheap — a rerun.** Thresholds, windows, which datasets count, the tier rule itself. The
 tier is stored nowhere: it is derived at build time from `evidence_matrix.tsv`, which
 records every dataset tested against every site, supported or not. Changing a number in
-`reference/datasets.tsv` and re-running `bin/build_tiers.py` takes seconds and rewrites
+`reference/datasets.tsv` and re-running `bin/build_all.sh` takes seconds and rewrites
 every derived file.
 
 **Expensive — a migration.** Anything that changes which sites *exist*, because sites carry

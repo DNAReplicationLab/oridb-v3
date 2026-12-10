@@ -1,0 +1,76 @@
+"""Stage 1: load every committed input, verified, and nothing else.
+
+The v2 extract is checked against its manifest table by table (bin/oridb/v2.py). The
+overlay tables under reference/ are read as committed. No derivation happens here: a
+later stage can rely on every input being present and unmodified, and Phase 10 can add
+an input without touching any other stage.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from .. import v2
+from ..lift import Lifter
+from ..paths import REFERENCE
+from ..registry import load_datasets
+from ..tsv import read_reference, read_tsv
+
+CURATED_ASSAYS = REFERENCE / 'curated_ars_assays.tsv'
+ASSAY_STRENGTH = REFERENCE / 'ars_assay_strength.tsv'
+PUBMED_CACHE = REFERENCE / 'pubmed_cache.tsv'
+# v2 origins withdrawn since they were first published, each with the release that
+# withdrew it, the reason and the site it was merged into. The v2 extract itself is
+# frozen; this overlay is how a v2 record is withdrawn (see reference/README.md).
+RETIRED_V2 = REFERENCE / 'retired_v2_sites.tsv'
+ORIGIN_ACCESSIONS = REFERENCE / 'origin_accessions.tsv'
+GENOMES_TSV = REFERENCE / 'genomes.tsv'
+# The v2 tables the build reads besides the genome-wide study tables, which the
+# registries sc_ori_studies / sp_ori_studies name.
+V2_TABLES = ('sc_ori', 'sp_ori', 'sc_cloned_ori', 'sc_cloned_no_ori', 'sc_2D_gel',
+             'sp_2D_gel', 'local_pubmed', 'sc_ori_studies', 'sp_ori_studies')
+# Registry rows of v2's genome-wide study tables that are assay tables: their records
+# are published per record in evidence.tsv, so they are not linked again as studies.
+ASSAY_TABLES = ('sc_cloned_ori', 'sc_2D_gel', 'sp_cloned_ori', 'sp_2D_gel')
+ELEMENT_TABLES = ('sc_confirmed_ACS', 'Nieduszynski2006_ACS', 'Eaton2010_ACS', 'Xu2006_ACS')
+
+
+@dataclass
+class Inputs:
+    manifest: dict
+    v2: dict[str, list[dict[str, str]]]
+    curated_assays: list[dict[str, str]]
+    assay_strength: list[dict[str, str]]
+    retired_v2: list[dict[str, str]]
+    pubmed_cache: list[dict[str, str]]
+    origin_accessions: list[dict[str, str]]
+    datasets: list[dict[str, str]]
+    chrom_length: dict[str, int]
+    lifter: Any
+
+
+def run(ctx) -> None:
+    manifest = v2.v2_manifest()
+    tables = {name: v2.load_table(name, manifest) for name in V2_TABLES}
+    for registry in ('sc_ori_studies', 'sp_ori_studies'):
+        for st in tables[registry]:
+            if st['ori_table'] not in ASSAY_TABLES and st['ori_table'] not in tables:
+                tables[st['ori_table']] = v2.load_table(st['ori_table'], manifest)
+    for name in ELEMENT_TABLES:
+        tables[name] = v2.load_table(name, manifest)
+    frozen = read_tsv(ORIGIN_ACCESSIONS, hash_header=True)[1] if ORIGIN_ACCESSIONS.exists() else []
+    chrom_length = {}
+    if GENOMES_TSV.exists():
+        chrom_length = {g['sequence']: int(g['length'])
+                        for g in read_tsv(GENOMES_TSV, hash_header=True)[1]
+                        if g['assembly'] in ('sacCer3', 'ASM294v2')}
+    ctx.inputs = Inputs(
+        manifest=manifest, v2=tables,
+        curated_assays=read_reference(CURATED_ASSAYS),
+        assay_strength=read_reference(ASSAY_STRENGTH),
+        retired_v2=read_reference(RETIRED_V2),
+        pubmed_cache=read_reference(PUBMED_CACHE),
+        origin_accessions=frozen,
+        datasets=load_datasets(),
+        chrom_length=chrom_length,
+        lifter=Lifter(ctx.sacCer1, ctx.sacCer3))

@@ -12,7 +12,7 @@ it. An **A element** is the record in the database: either an element defined by
 (*confirmed*) or a computational prediction (*predicted*), scored against the ACS but not
 the same thing as a match to it. Most A-element records are predictions. The element layer also holds **B2 elements**, which carry their own matrix.
 
-Everything here is produced by `bin/build_elements.py`; the numbers below are read back
+Everything here is produced by `bin/oridb/stages/elements.py`; the numbers below are read back
 from `public/data/release.json` and `public/data/elements.tsv` after a build.
 
 ## Why a matrix was needed
@@ -46,7 +46,7 @@ site is not in doubt — only the core position inside the 15-mer. Across all 22
 proACS sequences the core starts at index 2 of the 15-mer — the 11 bp core with 2 bp of
 flank either side — as the best or tied-best match to the consensus in 221 cases, scoring
 9 or more of 11 in 218. Index 2 is `offset` 7. These four are therefore transcription
-errors, and `OFFSET_CORRECTIONS` in `bin/build_elements.py` sets them to 7. The
+errors, and `OFFSET_CORRECTIONS` in `bin/oridb/stages/elements.py` sets them to 7. The
 uncorrected value stays in the `source_offset` column of `elements.tsv`, so the change is
 visible and reversible.
 

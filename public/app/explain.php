@@ -85,7 +85,7 @@ function measures_label(string $kind): string
 /**
  * How far from an origin's midpoint a call may lie and still detect it: the
  * dataset's window plus half the origin's width, the half-width capped. This is
- * bin/build_tiers.py's tolerance(); the smoke test checks the cap is the same
+ * bin/oridb/support.py's tolerance(); the smoke test checks the cap is the same
  * number in both places and that every published "yes" lies within this limit.
  */
 const ORIDB_SITE_IMPRECISION_CAP_BP = 500;
@@ -132,7 +132,7 @@ function tier_definitions(bool $long = false): array
         static fn (string $s): bool => !Data::speciesIsScored($s)));
 
     // The wording lives in release.json beside the rule it describes, written by
-    // bin/build_tiers.py, and README.md and docs/ are stamped from the same text by
+    // bin/oridb/stages/tier.py, and README.md and docs/ are stamped from the same text by
     // bin/render_docs.py, so a page and a document cannot state two rules (code
     // review D1, D2). Only the sentences computed from the data are added here.
     $text = Data::release()['tiers']['definitions'] ?? [];

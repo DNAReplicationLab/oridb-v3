@@ -51,7 +51,6 @@ def release_date() -> str:
     return stamp
 
 
-PARTIAL = 'release.partial.json'
 
 # The released tables. A build that does not produce every one of them, or produces
 # anything else, has gone wrong: the build directory starts empty, so a step that
@@ -198,46 +197,29 @@ def dump(release: dict) -> str:
     return json.dumps(release, indent=2, ensure_ascii=False) + '\n'
 
 
-def write_build() -> None:
-    partial_path = BUILD / PARTIAL
-    if not partial_path.exists():
-        sys.exit(f'write_release: no {partial_path}: run bin/build_all.sh')
-    release = json.loads(partial_path.read_text(encoding='utf-8'))
-
-    present = sorted(p.name for p in BUILD.iterdir() if p.name != PARTIAL)
+def write_release(release: dict, build: Path = BUILD) -> None:
+    """Complete the release metadata from the tables the build wrote, and write
+    release.json beside them. The build directory must hold exactly the released
+    tables: it starts empty, so a table a stage did not write is missing here rather
+    than last build's copy."""
+    present = sorted(p.name for p in build.iterdir())
     missing = [t for t in TABLES if t not in present]
     extra = [p for p in present if p not in TABLES]
     if missing or extra:
         sys.exit(f'write_release: build/data should hold exactly the released tables; '
                  f'missing {missing}, unexpected {extra}')
-    declared = release.get('files', {})
-    if sorted(declared) != sorted(TABLES):
-        sys.exit(f'write_release: the steps described {sorted(declared)}, '
-                 f'expected {sorted(TABLES)}')
-    stale = []
-    files = {}
-    for name in TABLES:
-        path = BUILD / name
-        md5 = hashlib.md5(path.read_bytes()).hexdigest()
-        n = rows(path)
-        if declared[name].get('md5') != md5 or declared[name].get('rows') != n:
-            stale.append(f"{name} (recorded md5 {declared[name].get('md5')}, rows "
-                         f"{declared[name].get('rows')}; file has {md5}, {n})")
-        files[name] = {'md5': md5, **digest(path), 'rows': n}
-    if stale:
-        sys.exit('write_release: a step rewrote a table without refreshing its checksum: '
-                 + '; '.join(stale))
-    release['files'] = files
+    release['files'] = {name: {'md5': hashlib.md5((build / name).read_bytes()).hexdigest(),
+                               **digest(build / name), 'rows': rows(build / name)}
+                        for name in TABLES}
     release['data_sources'] = data_sources(release)
     release['inputs'] = inputs()
-    release['site_files'] = site_files(BUILD.parent / 'assets')
+    release['site_files'] = site_files(build.parent / 'assets')
     release['build'] = build_block()
     release['digests'] = ('files carry md5, which the hub and the pages compare, and '
                           'sha256; inputs and site_files carry sha256. Rows exclude the '
                           'header line.')
-    (BUILD / 'release.json').write_text(dump(release), encoding='utf-8')
-    partial_path.unlink()
-    print(f'release.json: {release["release"]}, {len(files)} tables, '
+    (build / 'release.json').write_text(dump(release), encoding='utf-8')
+    print(f'release.json: {release["release"]}, {len(release["files"])} tables, '
           f'{len(release["inputs"])} inputs, {len(release["site_files"])} site files')
 
 

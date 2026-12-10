@@ -90,11 +90,9 @@ def raw_build(d: Path) -> bool:
     shutil.rmtree(d / 'build', ignore_errors=True)
     (d / 'build' / 'data').mkdir(parents=True)
     s1, s3 = 'reference/genomes/sacCer1', 'reference/genomes/sacCer3'
-    for cmd in (['bin/build_from_v2.py'], ['bin/lift_to_saccer3.py', '--sacCer1', s1, '--sacCer3', s3],
-                ['bin/build_elements.py', '--sacCer3', s3], ['bin/build_tiers.py'],
-                ['bin/compare_sgd.py'], ['bin/write_release.py']):
-        if subprocess.run([sys.executable] + cmd, cwd=d, env=env, capture_output=True).returncode:
-            return False
+    if subprocess.run([sys.executable, 'bin/build.py', '--sacCer1', s1, '--sacCer3', s3],
+                      cwd=d, env=env, capture_output=True).returncode:
+        return False
     for f in (d / 'build' / 'data').iterdir():
         shutil.copy(f, d / 'public' / 'data' / f.name)
     for f in (d / 'build' / 'assets').iterdir():
@@ -290,41 +288,42 @@ def d21(d):  # half the v2 study links dropped
 
 
 def c01(d):  # the site-imprecision cap tripled
-    sed(d / 'bin' / 'build_tiers.py', 'SITE_IMPRECISION_CAP_BP = 500', 'SITE_IMPRECISION_CAP_BP = 1500')
+    sed(d / 'bin' / 'oridb' / 'support.py', 'SITE_IMPRECISION_CAP_BP = 500', 'SITE_IMPRECISION_CAP_BP = 1500')
 
 
 def c02(d):  # Likely needs only one dataset
-    sed(d / 'bin' / 'build_tiers.py', "elif len(kinds) >= 2 and 'licensing' in kinds:",
+    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', "elif len(kinds) >= 2 and 'licensing' in kinds:",
         "elif len(kinds) >= 1:")
 
 
 def c03(d):  # one call allowed to support several sites
-    sed(d / 'bin' / 'build_tiers.py', 'for ds_id, n in sorted(resolve_shared_calls(matrix).items()):',
+    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', 'for ds_id, n in sorted(resolve_shared_calls(matrix).items()):',
         'for ds_id, n in sorted({}.items()):')
 
 
 def c04(d):  # an off-by-one in the lift
-    sed(d / 'bin' / 'lift_to_saccer3.py', 'ns, ne = pa + 1, pb + 1', 'ns, ne = pa, pb')
+    sed(d / 'bin' / 'oridb' / 'lift.py', 'ns, ne = pa + 1, pb + 1', 'ns, ne = pa, pb')
 
 
 def c05(d):  # minus-strand elements published as the plus-strand sequence
-    p = d / 'bin' / 'build_elements.py'
+    p = d / 'bin' / 'oridb' / 'stages' / 'elements.py'
     s = p.read_text()
-    new = re.sub(r"(\n    write_tsv\(DATA / 'elements.tsv', header, placed \+ unplaced\))",
+    new = re.sub(r"(\n    ctx.elements = placed \+ unplaced)",
                  "\n    for r in placed:\n        if r.get('strand') == '-':\n"
                  "            r['sequence'] = rc(r['sequence'])\\1", s, count=1)
-    if new == s or 'def rc(' not in s:
+    if new == s or 'rc' not in s:
         raise SystemExit('seed failed: c05')
     p.write_text(new)
 
 
 def c06(d):  # the 2D gel table no longer read
-    sed(d / 'bin' / 'build_from_v2.py', "                          ('2D gel electrophoresis', 'sc_2D_gel', 'enzyme')]),",
-        "                          ]),")
+    sed(d / 'bin' / 'oridb' / 'stages' / 'attach_evidence.py',
+        "                  ('2D gel electrophoresis', 'sc_2D_gel', 'enzyme')],",
+        "                  ],")
 
 
 def c07(d):  # efficiency ranked lowest-first
-    sed(d / 'bin' / 'build_origin_ranks.py', "('okseq_activity_oem', 'okseq_activity', 'high')",
+    sed(d / 'bin' / 'oridb' / 'ranks.py', "('okseq_activity_oem', 'okseq_activity', 'high')",
         "('okseq_activity_oem', 'okseq_activity', 'low')")
 
 

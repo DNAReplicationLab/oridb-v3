@@ -31,7 +31,7 @@ The dump remains the archival source of record and is kept offline. Its sha256 i
 
 The **raw** value of every field as the dump's `INSERT` statements carry it: MySQL
 escape sequences unresolved, and the latin1-decoded bytes of the mis-encoded UTF-8 in
-`local_pubmed` left as they are. `build_from_v2.unescape()` resolves both downstream and
+`local_pubmed` left as they are. `oridb.v2.unescape()` resolves both downstream and
 must see the same strings it saw when reading the dump directly, or 81 author names and
 titles would change. Row order is preserved too, because several downstream steps sort
 stably and dump order is therefore visible in the released files.
@@ -62,7 +62,7 @@ call table. The 14 call tables they point at are extracted too, trimmed to `id`,
 and several of those tables are wide.
 
 They are here because v2 recorded *which origin* it called but not, per origin, *which
-study called it*. `bin/build_from_v2.py` recomputes that link by overlap and publishes it
+study called it*. The build's `associate_v2` stage recomputes that link by overlap and publishes it
 as `public/data/v2_sources.tsv`, so an origin page can cite the work a site rests on. 1,557
 of the 1,570 carried sites are covered by at least one of these studies; the 13 that are
 not are all Confirmed, with assay records of their own.

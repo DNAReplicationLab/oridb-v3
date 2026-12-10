@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 # Run the whole data pipeline, in order, stopping at the first failure.
 #
-# The steps depend on each other's output and each one silently produces a
-# complete-looking set of files from the wrong input: a release once shipped with
-# unlifted sacCer1 coordinates, no per-origin values and no element links, because
-# step 2 did not run and nothing downstream noticed. Use this script rather than
-# the separate commands, and never redirect its stderr away.
+# Use this script rather than bin/build.py on its own: it is the one command that
+# builds, checks and publishes a release. Never redirect its stderr away.
 #
 #   bin/build_all.sh
 #
@@ -13,10 +10,11 @@
 # frozen extract in reference/v2/, and the two assemblies are fetched from UCSC into
 # reference/genomes/ on first use and verified against reference/genomes.tsv.
 #
-# The steps write into build/data, which starts empty, so a step that writes nothing
-# is a missing file rather than last build's copy. bin/write_release.py writes
-# release.json from what the steps recorded, the data checks run against build/data,
-# and only then is the release moved into public/data, in one rename. If the page
+# bin/build.py runs the stages (bin/oridb/stages/), which pass tables to each other in
+# memory; only its last stage writes, into build/data, which starts empty, so a table
+# the build did not make is a missing file rather than last build's copy. The data
+# checks run against build/data, and only then is the release moved into public/data,
+# in one rename. If the page
 # smoke test then fails, the previous public/data is put back (code review T6).
 set -euo pipefail
 
@@ -30,13 +28,8 @@ export ORIDB_BUILD_DIR="$PWD/build/data"
 rm -rf build/data build/assets build/data.prev build/assets.prev build/data.failed
 mkdir -p build/data build/assets
 
-echo "== 0/6 fetch_genomes"   >&2; python3 bin/fetch_genomes.py
-echo "== 1/6 build_from_v2"   >&2; python3 bin/build_from_v2.py
-echo "== 2/6 lift_to_saccer3" >&2; python3 bin/lift_to_saccer3.py --sacCer1 "$sac1" --sacCer3 "$sac3"
-echo "== 3/6 build_elements"  >&2; python3 bin/build_elements.py --sacCer3 "$sac3"
-echo "== 4/6 build_tiers"     >&2; python3 bin/build_tiers.py
-echo "== 5/6 compare_sgd"     >&2; python3 bin/compare_sgd.py
-echo "== 6/6 write_release"   >&2; python3 bin/write_release.py
+echo "== 1/2 fetch_genomes" >&2; python3 bin/fetch_genomes.py
+echo "== 2/2 build"         >&2; python3 bin/build.py --sacCer1 "$sac1" --sacCer3 "$sac3"
 
 echo "== data checks (build/data)" >&2
 python3 bin/build_origin_ranks.py --check --data-dir build/data
