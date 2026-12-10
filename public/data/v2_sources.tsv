@@ -362,11 +362,6 @@ ODB-SC-0107	Szilard2010_ori	20139982	Chromatin immunoprecipitation of MCM associ
 ODB-SC-0107	Shor2009_ori	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).	1	500	1425
 ODB-SC-0107	Muller2010_ori	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).	1	500	584
 ODB-SC-0108	Feng2006_ori	16429127	Origin sites mapped by microarray detection of single stranded DNA in HU challenged cells.	1	4000	1825
-ODB-SC-0109	Wyrick2001_ori	11743203	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	500	599
-ODB-SC-0109	Xu2006_ori	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	2	467
-ODB-SC-0109	Feng2006_ori	16429127	Origin sites mapped by microarray detection of single stranded DNA in HU challenged cells.	1	4000	1825
-ODB-SC-0109	Shor2009_ori	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).	1	500	1425
-ODB-SC-0109	Muller2010_ori	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).	1	500	584
 ODB-SC-0110	Xu2006_ori	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	2	467
 ODB-SC-0110	Crabbe2010_ori	20972444	DNA synthesis in HU measured by incorporation of BrdU followed by ChIP and microarray detection.	1	500	
 ODB-SC-0110	Szilard2010_ori	20139982	Chromatin immunoprecipitation of MCM associated DNA analysed by microarray.	1	500	209
@@ -1196,11 +1191,6 @@ ODB-SC-0346	Crabbe2010_ori	20972444	DNA synthesis in HU measured by incorporatio
 ODB-SC-0346	Szilard2010_ori	20139982	Chromatin immunoprecipitation of MCM associated DNA analysed by microarray.	1	500	209
 ODB-SC-0346	Shor2009_ori	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).	1	500	1425
 ODB-SC-0346	Muller2010_ori	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).	1	500	584
-ODB-SC-0347	Wyrick2001_ori	11743203	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	500	599
-ODB-SC-0347	Xu2006_ori	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	2	467
-ODB-SC-0347	Yabuki2002_ori	12167157	Origin site identified as early replicating sequence (change in copy number measured on microarrays).	1	5000	5983
-ODB-SC-0347	Shor2009_ori	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).	1	500	1425
-ODB-SC-0347	Muller2010_ori	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).	1	500	584
 ODB-SC-0349	Wyrick2001_ori	11743203	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	500	599
 ODB-SC-0349	Xu2006_ori	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	2	467
 ODB-SC-0349	Crabbe2010_ori	20972444	DNA synthesis in HU measured by incorporation of BrdU followed by ChIP and microarray detection.	1	500	
@@ -1384,10 +1374,6 @@ ODB-SC-0400	Alvino2007_ori	17636020	Origin site identified as early replicating 
 ODB-SC-0400	Crabbe2010_ori	20972444	DNA synthesis in HU measured by incorporation of BrdU followed by ChIP and microarray detection.	1	500	
 ODB-SC-0400	Shor2009_ori	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).	1	500	1425
 ODB-SC-0400	Muller2010_ori	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).	2	500	584
-ODB-SC-0401	Wyrick2001_ori	11743203	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	2	500	599
-ODB-SC-0401	Xu2006_ori	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	2	467
-ODB-SC-0401	Shor2009_ori	19997491	Chromatin immunoprecipitation of ORC from wild-`type` and orc2-1 cells (analysed by microarray).	1	500	1425
-ODB-SC-0401	Muller2010_ori	20595233	Chromatin immunoprecipitation of ORC from wild-`type` and orc1-bah-delta cells (analysed by microarray).	2	500	584
 ODB-SC-0402	Crabbe2010_ori	20972444	DNA synthesis in HU measured by incorporation of BrdU followed by ChIP and microarray detection.	1	500	
 ODB-SC-0403	Wyrick2001_ori	11743203	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	500	599
 ODB-SC-0403	Xu2006_ori	17067396	Chromatin immunoprecipitation of ORC and MCM associated DNA analysed by microarray.	1	2	467

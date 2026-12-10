@@ -47,7 +47,9 @@ pmid	doi	year	journal	first_author	n_authors	title
 3284655	10.1016/0092-8674(88)90164-x	1988	Cell	Palzkill, T G	2	A yeast replication origin consists of multiple copies of a small conserved sequence.
 3529036	10.1093/nar/14.15.6247	1986	Nucleic Acids Res.	Palzkill, T G	3	DNA sequence analysis of ARS elements from chromosome III of Saccharomyces cerevisiae: identification of a new conserved sequence.
 38315095	10.7554/eLife.88087	2024	Elife	Foss, E J	7	Identification of 1600 replication origins in S. cerevisiae.
+388229	10.1038/282039a0	1979	Nature	Stinchcomb, D T	3	Isolation and characterisation of a yeast chromosomal replicator.
 39181881	10.1038/s41467-024-51538-9	2024	Nat Commun	Reuter, L M	7	MCM2-7 loading-dependent ORC release ensures genome-wide origin licensing.
+6092645	10.1016/0022-2836(84)90313-9	1984	J Mol Biol	Feldman, J B	3	Identification of sites required for repression of a silent mating type locus in yeast.
 6327056	10.1016/0092-8674(84)90326-x	1984	Cell	Kearsey, S	1	Structural requirements for the function of a yeast chromosomal replicator.
 6392851	10.1128/mcb.4.11.2455-2466.1984	1984	Mol. Cell. Biol.	Celniker, S E	5	Deletion mutations affecting autonomously replicating sequence ARS1 of Saccharomyces cerevisiae.
 7028571	10.1016/0378-1119(81)90125-6	1981	Gene	Hsiao, C L	2	Characterization of a yeast replication origin (ars2) and construction of stable minichromosomes containing cloned yeast centromere DNA (CEN3).
@@ -57,6 +59,7 @@ pmid	doi	year	journal	first_author	n_authors	title
 8593680	10.1007/BF00518162	1995	Curr. Genet.	Gammie, A E	2	Identification and characterization of CEN12 in the budding yeast Saccharomyces cerevisiae.
 8600446	10.1093/nar/24.5.816	1996	Nucleic Acids Res.	Huang, R Y	2	Multiple DNA elements in ARS305 determine replication origin activity in a yeast chromosome.
 8682291	10.1101/gad.10.13.1595	1996	Genes Dev.	Friedman, K L	6	Multiple determinants controlling activation of yeast replication origins late in S phase.
+8686374	10.1002/(SICI)1097-0061(199602)12:2&lt;101::A	1996	Yeast	Tanaka, S	3	Systematic mapping of autonomously replicating sequences on chromosome V of Saccharomyces cerevisiae using a novel strategy.
 9016592	10.1093/nar/25.3.530	1997	Nucleic Acids Res.	Okuno, Y	3	Identification of a predominant replication origin in fission yeast.
 9380711	10.1073/pnas.94.20.10786	1997	Proc. Natl. Acad. Sci. U.S.A.	Theis, J F	2	The ARS309 chromosomal replicator of Saccharomyces cerevisiae depends on an exceptional ARS consensus sequence.
 9457075	10.1006/excr.1997.3835	1998	Exp. Cell Res.	Sanchez, J A	3	Ribosomal DNA replication in the fission yeast, Schizosaccharomyces pombe.

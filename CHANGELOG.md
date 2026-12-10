@@ -5,14 +5,99 @@ Every change to released data gets a new release identifier (CI enforces this:
 Table counts are produced by `python3 bin/release_diff.py --git <previous> --markdown`, which
 compares rows by key; "changed" means the key is in both releases and a value differs.
 
-## Unreleased
+## 3.0.0-trial.3 (2026-12-10)
 
-- **Licence caveat (interim).** The footer, the Downloads page and the README now say that
-  records derived from third-party publications (for example the ARS assay results
-  transcribed from Liachko et al. 2013) remain subject to their source's terms, and that
-  each record cites its source. `public/data/LICENSE` gains the same caveat with the next
-  release, 3.0.0-trial.3: it is a released file, and this change is not worth an
-  identifier of its own. The question of the Liachko rows' licence (CD8) is still open.
+**The *S. cerevisiae* catalogue is rebuilt v3-first** (implementation plan Phase 10; the
+curator's decisions of 9 and 10 December 2026). Sites are built from genome-wide calls and
+from positive assays; every OriDB v2 record is then linked to the site it matches. *S.
+pombe* is unchanged apart from four new columns (Phase 11 rebuilds it).
+
+| File | Rows before | Rows after | Added | Removed | Changed | Columns changed (rows) |
+|---|---:|---:|---:|---:|---:|---|
+| `origins.tsv` | 1,570 | 1,678 | 111 | 3 | 826 | lift_status, source_* (505), end (454), start (453), status (396), n_support (317), Ok-seq and timing values, calls and ranks (13 to 296), ars_negative_fragments (49), ars_negative (43), support_kinds (29), evidence (4), systematic (1); new columns `position`, `site_basis`, `confirmed_qualifier`, `flags` |
+| `evidence.tsv` | 815 | 796 | 15 | 34 | 58 | detail (48: the partial-negative wording), pmid (10: Phase 9 citations) |
+| `studies.tsv` | 63 | 66 | 3 | 0 | 0 | - |
+| `refuted_fragments.tsv` | 296 | 296 | 0 | 0 | 0 | byte-identical |
+| `retired.tsv` | 10 | 13 | 3 | 0 | 0 | - |
+| `v2_sources.tsv` | 3,927 | 3,913 | 0 | 14 | 0 | - |
+| `elements.tsv` | 1,667 | 1,667 | 0 | 0 | 88 | relation (78), origin_accession (70); new column `origin_accessions` |
+| `evidence_matrix.tsv` | 4,145 | 5,622 | 1,492 | 15 | 2,638 | distance_bp (2,255), counts_towards_tier (826), supported (45), held_by (27), call (10) |
+| `calls.tsv` | - | 1,995 | new | | | one row per registered call |
+| `v2_associations.tsv` | - | 1,570 | new | | | the v2-to-v3 crosswalk |
+| `release.json` | | | | | | `tiers` (rule, definitions, steps, site construction, labels, counts by basis), `calibration`, `calls`, `v2_associations`, `carried_from_v2`, `retired`, `support_rule`, `ars_negative_definition`, `inputs`, `site_files` |
+| `LICENSE` | | | | | | the third-party caveat (moved from Unreleased) |
+
+Counts (rows of `origins.tsv` for *S. cerevisiae*, by how the row was made):
+
+| row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
+|---|---:|---:|---:|---:|
+| MCM locus (453) | 359 | 13 | 81 | |
+| Ok-seq-only site (109) | 6 | | 103 | |
+| assay-only site (55) | 55 | | | |
+| OriDB v2 record matched by no site (320) | | | | 320 |
+| total (937) | 420 | 13 | 184 | 320 |
+
+112 sites have no v2 record and take new frozen accessions (ODB-SC-0840 to ODB-SC-0950,
+and ODB-SC-0837, which keeps its locus). 107 rows carry the ARS-negative flag under the
+spanning rule (103 if it were applied to the trial.2 v2 intervals; 146 under the old
+any-overlap rule).
+
+**The v2-to-v3 crosswalk** (`v2_associations.tsv`; *S. cerevisiae*, 829 records):
+
+| OriDB v2 tier | on a v3 site: Confirmed | Likely | Dubious | merged into a site | not supported by v3 data | withdrawn earlier |
+|---|---:|---:|---:|---:|---:|---:|
+| Confirmed | 409 | 0 | 0 | 0 | 0 | 1 (ODB-SC-0088) |
+| Likely | 8 | 9 | 63 | 2 (ODB-SC-0347, -0401) | 134 | 0 |
+| Dubious | 3 | 1 | 12 | 1 (ODB-SC-0109) | 186 | 0 |
+
+Every merged accession redirects to its site (`retired.tsv`, 410 with `merged_into`); none
+vanishes. ODB-SC-0831 and ODB-SC-0088 stay retired. 18 v2 records need curation (nine
+one-to-many links, seven many-to-one sites, six shared positive fragments).
+
+- **Sites from calls.** Foss 2024 MCM calls of rank <= 500 merged at 1,160 bp with
+  cannot-link constraints from positive assays that name different v2 origins (none splits
+  a locus at this cut); each McGuffee 2013 Ok-seq peak joins its nearest MCM locus when
+  peak +/- 1,160 bp overlaps it, otherwise makes an Ok-seq-only site. Every MCM call and
+  every Ok-seq peak relates to a site (`calls.tsv`).
+- **One assay record, one site.** The origin the record names (its v2 `name`, a curated
+  `site`, or, for a record with no name, the v2 record its fragment overlaps most),
+  otherwise the site it covers most. A record that reaches no call-built site makes an
+  assay-only site at its fragment.
+- **Confirmed** needs an attached positive assay; ODB-SC-0104, -0109 and -0651 lose it,
+  as accepted (their 2D gels name ARS313, ARS315 and ARS1413). No other origin Confirmed
+  in trial.2 loses it. **Likely** is an MCM call plus an Ok-seq peak; **Dubious** is one of
+  them; "v2 record: not supported by v3 data" is a class for unmatched v2 records.
+  Unsupported is no longer assigned to *S. cerevisiae*.
+- **Labels and flags** on Confirmed sites: chromosomal activity observed (275) or plasmid
+  assay only (145); contested (26), weak assay only (8), needs-curation.
+- **Reuter 2024.** The MCM footprint table and the filtered ChExMix Mcm4 loci (now
+  registered, with `reference/calls/derive/reuter2024_chexmix_mcm4.py`, which reproduces
+  the call file byte for byte from GEO) corroborate only.
+- **ARS-negative** only when one or several negative fragments span the site.
+- **Values and ranks** come from each site's own Ok-seq peak and its nearest timing peak;
+  the rank denominators change (383 Ok-seq values, 209 timing values).
+- **Elements** link to every row whose linkage interval holds them (20 link to more than
+  one).
+- **Calibration** (`release.json` `calibration`): 261 of 420 Confirmed sites meet the test
+  for Likely (62.1%); the chance rate by the code review's method is 0.32% (1.4 expected
+  among 419 non-Confirmed v2 records, 12 observed). The Phase 5 figure of 0.36% against
+  the review's 0.31% is a difference of method, not of data: Phase 5 placed each random
+  interval on its own record's chromosome, and the review's figure is reproduced (0.318%,
+  1.29 expected) by placing it on a chromosome drawn by length; the trial.1 and trial.2.1
+  data give the same rate (0.376%) under the same-chromosome method, and seeds vary it by
+  about 0.005 percentage points.
+- **Citations (Phase 9, R032).** `reference/assay_citations.tsv` gives a PubMed ID to 10
+  v2 assay records stored without one (ARS301, ARS302, ARS303, ARS320, ARS416, ARS502,
+  ARS503, ARS519, ARS521, ARS523); `reference/pubmed_cache.tsv` gains Feldman et al. 1984
+  and a DOI for Stinchcomb et al. 1979. 10 evidence rows gain a PMID; studies 63 to 66.
+- **Registry.** `reuter2024_mcm` becomes `corroborates`; the ChExMix set is active;
+  `hub_dataset` and `hub_track` are filled for Foss 2024 and the Reuter sets (the hub now
+  serves them, Phase 7).
+- **Pages.** Origin pages give the site's position, how it was made (an assay-only site
+  says that its position is its fragment's midpoint), the v2 records behind it, the
+  qualifier and flags; Guide, Home, Methods, release notes and the banner describe the
+  v3-first tiers; Methods states that the Reuter sets are indexed on OriDB and used only
+  as corroboration, and that the rank cut was tuned on Confirmed sites.
 
 ## 3.0.0-trial.2.1 (2026-12-10)
 

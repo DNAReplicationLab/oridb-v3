@@ -8,15 +8,23 @@ that serves them. Trial site: [v3.oridb.org](https://v3.oridb.org/). Runtime: PH
 later, no database, no Composer.
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.2.1`, generated 2026-12-10: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.3`, generated 2026-12-10: 1,678 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 796 assay records, 1,667 elements and 66 cited publications. 112 site(s) have no OriDB v2 record; 13 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
-| Origins | 829 | 741 |
-| Confirmed | 423 | 48 |
-| Likely | 16 | 0 |
-| Unsupported | 390 | 0 |
+| Rows of origins.tsv | 937 | 741 |
+| Confirmed | 420 | 48 |
+| Likely | 13 | 0 |
+| Dubious | 184 | 0 |
+| v2 record: not supported by v3 data | 320 | 0 |
 | Not assessed | 0 | 693 |
+
+| *S. cerevisiae* row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
+|---|---:|---:|---:|---:|
+| mcm_locus | 359 | 13 | 81 | 0 |
+| okseq_only | 6 | 0 | 103 | 0 |
+| assay_only | 55 | 0 | 0 | 0 |
+| v2_record | 0 | 0 | 0 | 320 |
 <!-- END generated:counts -->
 
 The block above, and every other block between `generated` markers in this README and in
@@ -31,12 +39,13 @@ the rule in full on [Methods](https://v3.oridb.org/methods.php). They are the sa
 here, because both are printed from the release.
 
 <!-- BEGIN generated:tier-definitions -->
-- **Confirmed.** An individual experiment is recorded for this DNA: a cloned fragment let a plasmid replicate in yeast (an [ARS assay](https://v3.oridb.org/guide.php#g-ars)), or a [2D gel](https://v3.oridb.org/guide.php#g-2d-gel) examined replication intermediates at the chromosomal locus.
-- **Likely.** No such experiment, but at least two of the genome-wide datasets scored against every origin detect it, and at least one of those measures [MCM loading (licensing)](https://v3.oridb.org/guide.php#g-licensing).
-- **Unsupported.** No such experiment, and the test for Likely is not met: fewer than two of the genome-wide datasets detect this origin, or those that do include no MCM dataset. This describes the evidence, not the origin: it is not a claim that no origin is here.
-- **Not assessed.** No genome-wide dataset has yet been scored against origins of this species, so the test for Likely cannot be applied.
+- **Confirmed.** An individual experiment is recorded for this site: a cloned fragment let a plasmid replicate in yeast (an [ARS assay](https://v3.oridb.org/guide.php#g-ars)), or a [2D gel](https://v3.oridb.org/guide.php#g-2d-gel) examined replication intermediates at the chromosomal locus. Each assay record supports one site.
+- **Likely.** No such experiment, but both genome-wide datasets that build sites detect it: [MCM loading (licensing)](https://v3.oridb.org/guide.php#g-licensing) and Ok-seq initiation (firing).
+- **Dubious.** No such experiment, and only one of the two genome-wide datasets detects this site: MCM loading without firing, or firing without an MCM call. This describes the evidence, not the origin: a dormant origin is licensed and rarely fires.
+- **v2 record: not supported by v3 data.** An OriDB v2 record that no v3 site matches. It keeps its accession so that links and citations still resolve; its v2 tier is shown as history. This is not a tier and not a claim that no origin is there: one Confirmed origin in three would not meet the test for Likely either.
+- **Not assessed.** No genome-wide dataset has yet been scored against origins of this species, so the tiers cannot be applied.
 
-A negative ARS assay is a flag, not a tier: A cloned fragment overlapping this origin failed to replicate a plasmid (a negative ARS assay). The flag describes the fragment that was tested and is separate from the tier, so an origin can be Confirmed and flagged at once.
+A negative ARS assay is a flag, not a tier: Cloned fragments spanning this whole site failed to replicate a plasmid (negative ARS assays, one fragment or several together). The flag describes the fragments that were tested and is separate from the tier, so a site can be Confirmed and flagged at once. A fragment that covers only part of a site is shown without the flag.
 <!-- END generated:tier-definitions -->
 
 ## Layout
@@ -154,18 +163,20 @@ into scratch copies and reports which check catches each.
 | `OriDB v2: sp_ori_studies` | registry of genome-wide studies | 6 | - |
 | `curated_ars_assays.tsv` | ARS assays published since OriDB v2 | 160 | 23241746 |
 | `ars_assay_strength.tsv` | assay strength for v2 records | 42 | 17067396 |
+| `assay_citations.tsv` | citations for v2 assay records stored without one | 10 | - |
 | `retired_v2_sites.tsv` | v2 origins withdrawn, and merged into | 1 | - |
-| `origin_accessions.tsv` | accessions of sites with no v2 record | 10 | - |
+| `origin_accessions.tsv` | accessions of sites with no v2 record | 121 | - |
 | `reuter2024_A_elements.tsv` | predicted A elements | 332 | 39181881 |
 | `reuter2024_B2_elements.tsv` | predicted B2 elements | 303 | 39181881 |
 | `literature_B_elements.tsv` | B elements defined by mutation | 10 | - |
-| `pubmed_cache.tsv` | citation records not held by v2 | 32 | - |
+| `pubmed_cache.tsv` | citation records not held by v2 | 34 | - |
 | `sgd_saccer3_ars_features.bed` | SGD ARS features, for comparison only | 389 | - |
 | `dataset foss2024_mcm` | licensing calls, counted towards the tier | 500 | 38315095 |
 | `dataset mcguffee2013_okseq` | firing calls, counted towards the tier | 383 | 23562327 |
-| `dataset reuter2024_mcm` | licensing calls, counted towards the tier | 308 | 39181881 |
+| `dataset reuter2024_mcm` | licensing calls, recorded but not counted towards the tier | 308 | 39181881 |
 | `dataset reuter2024_orc_nonorigin` | orc-without-mcm calls, recorded but not counted towards the tier | 242 | 39181881 |
 | `dataset muller2014_trep` | timing calls, recorded but not counted towards the tier | 212 | 24089142 |
+| `dataset reuter2024_chexmix_mcm4` | licensing calls, recorded but not counted towards the tier | 350 | 39181881 |
 | `UCSC chain sacCer1 to sacCer3` | lift of S. cerevisiae coordinates | - | - |
 <!-- END generated:data-sources -->
 

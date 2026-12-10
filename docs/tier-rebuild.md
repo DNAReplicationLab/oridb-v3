@@ -22,22 +22,32 @@ calls, assays attached to every site they overlap), the rule here supersedes it.
 ## The tiers
 
 <!-- BEGIN generated:tier-steps -->
-1. **Confirmed** if the origin interval overlaps at least one positive ARS (plasmid) assay record or one 2D gel record, from OriDB v2 or from the assays curated since. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity. An assay record is attached to every origin its fragment overlaps.
-2. Otherwise, if no counting dataset covers the species: **Not assessed**.
-3. Otherwise **Likely** if at least two counting datasets detect the origin and at least one of them measures MCM loading. Firing assays miss origins that are licensed but rarely fire, so two firing datasets agreeing would be weaker evidence; requiring one of each kind would make Likely mean "active" and exclude dormant origins.
-4. Otherwise **Unsupported**.
+1. **Sites from calls.** The MCM calls (Foss 2024, rank <= 500) are merged into loci by single linkage at 1160 bp, except that two calls lying in positive assays that name different OriDB v2 origins are never joined. A locus is positioned at its best-ranked call and spans its calls.
+2. **Ok-seq peaks.** Each Ok-seq peak joins its nearest MCM locus, when the peak +/- 1160 bp overlaps the locus. A peak that reaches no locus makes an Ok-seq-only site of peak +/- 1160 bp; overlapping ones are one site.
+3. **Assays.** Each positive assay record supports one site: the origin it names, otherwise the site it covers most. A record that reaches no site makes an assay-only site at its fragment. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity.
+4. **Tiers.** **Confirmed** if a positive assay record is attached. Otherwise **Likely** if the site has an MCM call and an Ok-seq peak, and **Dubious** if it has one of them.
+5. **OriDB v2 records** link to the site whose position lies inside the v2 interval or within the support limit of it, and keep their accession there. A v2 record that links to no site is kept, with its accession, as "v2 record: not supported by v3 data".
+6. S. pombe has no registered dataset yet: its sites are **Not assessed** unless Confirmed.
 <!-- END generated:tier-steps -->
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.2.1`, generated 2026-12-10: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.3`, generated 2026-12-10: 1,678 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 796 assay records, 1,667 elements and 66 cited publications. 112 site(s) have no OriDB v2 record; 13 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
-| Origins | 829 | 741 |
-| Confirmed | 423 | 48 |
-| Likely | 16 | 0 |
-| Unsupported | 390 | 0 |
+| Rows of origins.tsv | 937 | 741 |
+| Confirmed | 420 | 48 |
+| Likely | 13 | 0 |
+| Dubious | 184 | 0 |
+| v2 record: not supported by v3 data | 320 | 0 |
 | Not assessed | 0 | 693 |
+
+| *S. cerevisiae* row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
+|---|---:|---:|---:|---:|
+| mcm_locus | 359 | 13 | 81 | 0 |
+| okseq_only | 6 | 0 | 103 | 0 |
+| assay_only | 55 | 0 | 0 | 0 |
+| v2_record | 0 | 0 | 0 | 320 |
 <!-- END generated:counts -->
 
 The table of how the 2012 tiers moved is on the site's Release notes page.
@@ -124,9 +134,10 @@ plus its call file, then a rerun.
 |---|---|---|---|---|---:|---:|
 | `foss2024_mcm` | 38315095 | licensing | counts | yes | 500 bp | 500 |
 | `mcguffee2013_okseq` | 23562327 | firing | counts | yes | 1,160 bp | - |
-| `reuter2024_mcm` | 39181881 | licensing | counts | no | 500 bp | - |
+| `reuter2024_mcm` | 39181881 | licensing | corroborates | no | 500 bp | - |
 | `reuter2024_orc_nonorigin` | 39181881 | orc-without-mcm | context | no | 500 bp | - |
 | `muller2014_trep` | 24089142 | timing | context | yes | 5,520 bp | - |
+| `reuter2024_chexmix_mcm4` | 39181881 | licensing | corroborates | no | 500 bp | - |
 
 `counts`: counts towards the tier and may create a site. `corroborates`: shown beside a site, never counted, never creates or promotes one. `context`: recorded in the evidence matrix, excluded from the tier.
 <!-- END generated:datasets -->
@@ -139,9 +150,9 @@ of the site's **midpoint**, and when that site is the nearest one to the call. T
 the site prints it:
 
 <!-- BEGIN generated:support-rule -->
-> For each origin and each dataset, the build finds the dataset's nearest call and measures the distance from the middle of the origin to the call's anchor point. The call can detect the origin if that distance is within the limit: the dataset's window plus half the width of the origin, the half-width counting for at most 500 bp. The half-width allows for origins that OriDB v2 placed imprecisely; the cap stops a very wide record from collecting support by chance.
+> Where a dataset does not build sites, or for a row its calls did not build, the build finds the dataset's nearest call and measures the distance from the site's position to the call's anchor point. The call lies within the limit if that distance is within the dataset's window plus half the width of the site, the half-width counting for at most 500 bp.
 >
-> A call detects only the nearest origin it can reach. A neighbouring origin that also lies within range records the call as held by the nearer origin; its page names that origin and does not count the call.
+> Every MCM call and every Ok-seq peak belongs to exactly one site, the one it created or joined. Another row that lies within range records the call as held by that site. Reuter calls corroborate every site within range and are never counted.
 >
 > Distances are measured in the release's 1-based coordinates, to the call's anchor: the BED thickStart for datasets anchored on a peak, and the middle of the called interval otherwise.
 <!-- END generated:support-rule -->
@@ -183,13 +194,14 @@ before the support rule changed, and is kept as a record of the sensitivity, not
 Sites supported, per dataset, in this release:
 
 <!-- BEGIN generated:support-counts -->
-| dataset | sites supported | calls held by a nearer site |
+| dataset | rows supported | calls held by another site |
 |---|---:|---:|
-| `foss2024_mcm` | 430 | 3 |
-| `mcguffee2013_okseq` | 290 | 9 |
-| `reuter2024_mcm` | 307 | 2 |
-| `reuter2024_orc_nonorigin` | 45 | 0 |
-| `muller2014_trep` | 210 | 77 |
+| `foss2024_mcm` | 453 | 2 |
+| `mcguffee2013_okseq` | 383 | 9 |
+| `reuter2024_mcm` | 307 | 0 |
+| `reuter2024_orc_nonorigin` | 43 | 0 |
+| `muller2014_trep` | 209 | 86 |
+| `reuter2024_chexmix_mcm4` | 350 | 0 |
 <!-- END generated:support-counts -->
 
 **Replication timing is recorded but excluded from the tier.** A timing peak locates where

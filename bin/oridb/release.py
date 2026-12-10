@@ -37,7 +37,7 @@ from .tsv import read_bed_records as read_rows
 # nothing. Bump both, and add a CHANGELOG.md section, whenever a released file changes
 # (tests/release_identity.py enforces it). ORIDB_RELEASE_DATE overrides the date for a
 # one-off.
-RELEASE = '3.0.0-trial.2.1'
+RELEASE = '3.0.0-trial.3'
 RELEASE_DATE = '2026-12-10'
 
 
