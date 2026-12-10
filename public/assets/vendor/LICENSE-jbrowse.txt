@@ -1,0 +1,50 @@
+JBrowse React Linear Genome View, version 4.3.0
+================================================
+
+File:     jbrowse-lgv-4.3.0.umd.min.js (unmodified; renamed from
+          dist/react-linear-genome-view.umd.production.min.js)
+Package:  @jbrowse/react-linear-genome-view2 4.3.0, npm registry
+          https://www.npmjs.com/package/@jbrowse/react-linear-genome-view2
+Source:   https://github.com/GMOD/jbrowse-components
+          (products/jbrowse-react-linear-genome-view)
+Author:   "JBrowse Team" (package.json)
+Licence:  MIT, as declared by the package (package.json "license": "MIT" and
+          the "License" section of its README). The package ships no separate
+          LICENSE file; the MIT text is reproduced below. Note that the
+          jbrowse-components repository as a whole carries an Apache License 2.0
+          file at its root; the published package declares MIT.
+
+The bundle includes third-party libraries. Their copyright and licence notices,
+which the bundle's first line points to, are reproduced unmodified in
+react-linear-genome-view.umd.production.min.js.LICENSE.txt in this directory.
+
+The package README asks academic users to cite the most recent JBrowse paper,
+linked from https://jbrowse.org/.
+
+Where this file came from, with its checksums: SOURCE.json in this directory.
+tests/licences.py checks the bundle against that record.
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+(The package states no copyright line; package.json names its author as
+"JBrowse Team".)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

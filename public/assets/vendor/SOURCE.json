@@ -1,0 +1,42 @@
+{
+  "description": "Third-party files vendored in public/assets/vendor/, each with where it came from and its checksum. tests/licences.py recomputes every sha256 and fails on a mismatch or on a file in this directory that is not listed. To upgrade the bundle, replace the file, update this record and the licence file, and review the diff.",
+  "files": {
+    "jbrowse-lgv-4.3.0.umd.min.js": {
+      "package": "@jbrowse/react-linear-genome-view2",
+      "version": "4.3.0",
+      "published": "2026-05-21",
+      "registry": "https://www.npmjs.com/package/@jbrowse/react-linear-genome-view2/v/4.3.0",
+      "tarball": "https://registry.npmjs.org/@jbrowse/react-linear-genome-view2/-/react-linear-genome-view2-4.3.0.tgz",
+      "tarball_integrity": "sha512-V52Ysp72M9XVjDkRMXCJ8x/3jFHxbT+x1uQTaJYvGkAkGZCVnDLufW3jtKuO/dMBDG2bgDJpOqZKIDNZUhENmA==",
+      "tarball_shasum": "b0d10c995afac331e9f19d480be0d5eb1259f086",
+      "path_in_tarball": "package/dist/react-linear-genome-view.umd.production.min.js",
+      "modified": false,
+      "source_repository": "https://github.com/GMOD/jbrowse-components",
+      "licence": "MIT",
+      "licence_file": "LICENSE-jbrowse.txt",
+      "notices_file": "react-linear-genome-view.umd.production.min.js.LICENSE.txt",
+      "sha256": "5b9117a4a7a9c99068d2f56912b609b230bd08dd4113ee2442bb8ec6f146f16b",
+      "bytes": 5716337,
+      "verified": "2026-12-10: byte-identical to path_in_tarball in the tarball above, whose sha512 matched tarball_integrity"
+    },
+    "react-linear-genome-view.umd.production.min.js.LICENSE.txt": {
+      "package": "@jbrowse/react-linear-genome-view2",
+      "version": "4.3.0",
+      "tarball": "https://registry.npmjs.org/@jbrowse/react-linear-genome-view2/-/react-linear-genome-view2-4.3.0.tgz",
+      "path_in_tarball": "package/dist/react-linear-genome-view.umd.production.min.js.LICENSE.txt",
+      "modified": false,
+      "licence": "notices of the third-party libraries in the bundle, each under its own licence",
+      "sha256": "32ad4020bd39916384e212fda86acd3b78f9db37b68910e18b3f6c610ab566be",
+      "bytes": 3754,
+      "verified": "2026-12-10: byte-identical to path_in_tarball"
+    },
+    "LICENSE-jbrowse.txt": {
+      "written_by": "OriDB",
+      "licence": "MIT (the package's declared licence, with the record of its source)"
+    },
+    "SOURCE.json": {
+      "written_by": "OriDB",
+      "licence": "this record"
+    }
+  }
+}
