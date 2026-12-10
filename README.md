@@ -186,4 +186,6 @@ answer are the *known issues* on the site's Release notes page.
 
 ## Licence
 
-Code: MIT. Data: CC BY 4.0, with the original publications cited per record.
+Code: MIT. Data: CC BY 4.0, with the original publications cited per record. Records
+derived from third-party publications (for example the ARS assay results transcribed from
+Liachko et al. 2013) remain subject to their source's terms; each record cites its source.

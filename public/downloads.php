@@ -154,5 +154,8 @@ require ORIDB_APP_DIR . '/header.php';
   Please also cite the studies behind the records you use; they are listed on
   <a href="studies.php">Studies</a>. A DOI for this release will be minted when it is deposited.
   The data are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+  Records derived from third-party publications (for example the ARS assay results
+  transcribed from Liachko <em>et al.</em> 2013) remain subject to their source&rsquo;s terms;
+  each record cites its source.
 </p>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

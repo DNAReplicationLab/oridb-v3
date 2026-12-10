@@ -5,6 +5,15 @@ Every change to released data gets a new release identifier (CI enforces this:
 Table counts are produced by `python3 bin/release_diff.py --git <previous> --markdown`, which
 compares rows by key; "changed" means the key is in both releases and a value differs.
 
+## Unreleased
+
+- **Licence caveat (interim).** The footer, the Downloads page and the README now say that
+  records derived from third-party publications (for example the ARS assay results
+  transcribed from Liachko et al. 2013) remain subject to their source's terms, and that
+  each record cites its source. `public/data/LICENSE` gains the same caveat with the next
+  release, 3.0.0-trial.3: it is a released file, and this change is not worth an
+  identifier of its own. The question of the Liachko rows' licence (CD8) is still open.
+
 ## 3.0.0-trial.2.1 (2026-12-10)
 
 No released table changed: all eight tables are byte-identical to 3.0.0-trial.2, and so

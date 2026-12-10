@@ -13,7 +13,10 @@
       OriDB data release <?= h(Data::release()['release']) ?>, generated
       <?= h(Data::release()['generated']) ?> (the date the data files were built, not the date
       the site last changed). Data released under
-      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; records derived
+      from third-party publications (for example the ARS assay results transcribed from
+      Liachko <em>et al.</em> 2013) remain subject to their source&rsquo;s terms, and each
+      record cites its source.
     </p>
     <p class="small">
       OriDB was first described in Nieduszynski <em>et al.</em> (2007) <cite>Nucleic Acids
