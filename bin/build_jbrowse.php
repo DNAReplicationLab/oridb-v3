@@ -19,6 +19,13 @@ declare(strict_types=1);
  *     one reference track per measurement type, drawn by default, so the panel's
  *     default set is taken from there rather than listed here by hand.
  *
+ * One thing datahub.json does not carry, and the panel needs: how the hub DRAWS each
+ * profile - whether its y-axis is fixed at viewLimits or follows the data (autoScale),
+ * the reference line it marks (yLineMark), its colours, and whether a call set is shaded
+ * by score. Those are read from the hub's trackDb chain under --hub-root, the checkout
+ * this script already reads the sequence files from, so the panel shows a profile on the
+ * scale UCSC does (site review R117).
+ *
  * Output: public/assets/jbrowse.json, read by assets/origin-browser.js. It goes in
  * assets/ rather than data/ because the panel fetches it over HTTP from the reader's
  * browser, and public/data carries a deny-all .htaccess.
@@ -40,23 +47,91 @@ if (!is_readable($hubFile)) {
 $hub = json_decode((string) file_get_contents($hubFile), true, 512, JSON_THROW_ON_ERROR);
 $base = rtrim((string) $hub['hub']['base_url'], '/') . '/';
 
-/** A hub track's `type` line decides which JBrowse track and adapter it becomes. */
 /**
- * The lower bound of a trackDb `viewLimits`, in the values the file actually holds.
+ * Display settings of every stanza in one genome's trackDb chain, keyed by track name.
+ *
+ * Only what the panel needs, and with a container's setting inherited by its subtracks,
+ * as UCSC inherits it. An include is relative to the file that names it.
+ *
+ * @return array<string,array<string,string>>
+ */
+function hub_display_settings(string $hubRoot, string $rel): array
+{
+    $path = $hubRoot . '/' . $rel;
+    if (!is_readable($path)) {
+        return [];
+    }
+    $stanzas = [];
+    $cur = [];
+    $flush = static function () use (&$cur, &$stanzas): void {
+        if (isset($cur['track'])) {
+            $stanzas[$cur['track']] = $cur;
+        }
+        $cur = [];
+    };
+    foreach (preg_split('/\R/', (string) file_get_contents($path)) as $raw) {
+        $line = trim($raw);
+        if (str_starts_with($line, 'include ')) {
+            $flush();
+            $dir = dirname($rel);
+            $stanzas += hub_display_settings($hubRoot, ($dir === '.' ? '' : $dir . '/') . substr($line, 8));
+            continue;
+        }
+        if ($line === '' || $line[0] === '#') {
+            $flush();
+            continue;
+        }
+        [$key, $value] = array_pad(explode(' ', $line, 2), 2, '');
+        if ($key === 'track') {
+            $flush();
+        }
+        $cur[$key] = trim($value);
+    }
+    $flush();
+    $keys = ['autoScale', 'yLineOnOff', 'yLineMark', 'color', 'altColor', 'spectrum', 'scoreMin'];
+    $out = [];
+    foreach ($stanzas as $name => $st) {
+        $parent = isset($st['parent']) ? ($stanzas[explode(' ', $st['parent'])[0]] ?? []) : [];
+        foreach ($keys as $k) {
+            $v = $st[$k] ?? (isset($parent['container']) ? ($parent[$k] ?? null) : null);
+            if ($v !== null) {
+                $out[$name][$k] = $v;
+            }
+        }
+    }
+    return $out;
+}
+
+/** A UCSC colour, "r,g,b", as CSS; null when it is not one. */
+function css_colour(string $rgb, float $towardsWhite = 0.0): ?string
+{
+    if (!preg_match('/^\s*(\d+),(\d+),(\d+)\s*$/', $rgb, $m)) {
+        return null;
+    }
+    $c = array_map(static fn (string $x): int => (int) round((int) $x + (255 - (int) $x) * $towardsWhite),
+        [$m[1], $m[2], $m[3]]);
+    return sprintf('#%02x%02x%02x', ...$c);
+}
+
+/**
+ * Both bounds of a trackDb `viewLimits`, in the values the file actually holds.
  *
  * A negated track is stored the right way up and turned over for display, so UCSC's
  * limits are written in the negated space: `viewLimits -85:-25` on a replication time
- * means the file runs from 25 to 85 minutes, and the floor is 25, not -85.
+ * means the file runs from 25 to 85 minutes.
+ *
+ * @return array{0:float,1:float}|null
  */
-function view_limit_floor(string $viewLimits, bool $negated): ?float
+function view_limits(string $viewLimits, bool $negated): ?array
 {
     if (!preg_match('/^\s*(-?[\d.]+)\s*:\s*(-?[\d.]+)\s*$/', $viewLimits, $m)) {
         return null;
     }
-    [$low, $high] = [(float) $m[1], (float) $m[2]];
-    return $negated ? -max($low, $high) : min($low, $high);
+    [$low, $high] = [min((float) $m[1], (float) $m[2]), max((float) $m[1], (float) $m[2])];
+    return $negated ? [-$high, -$low] : [$low, $high];
 }
 
+/** A hub track's `type` line decides which JBrowse track and adapter it becomes. */
 function adapter_for(string $type, string $url): ?array
 {
     if (str_starts_with($type, 'bigWig')) {
@@ -106,6 +181,10 @@ foreach ($hub['genomes'] as $g) {
     // curated name is what lets the hub rename a genome without breaking the panel.
     $genome = $g['genome'];
     $assembly = $g['assembly'] ?? $genome;
+    $settings = hub_display_settings($opts['hub-root'], $genome . '/trackDb.txt');
+    if ($settings === []) {
+        $missing[] = "{$genome}/trackDb.txt";
+    }
     $twoBit = "{$genome}/{$genome}.2bit";
     $alias  = "{$genome}/{$genome}.refNameAliases.txt";
     foreach ([$twoBit, $alias, "{$genome}.chrom.sizes"] as $rel) {
@@ -167,16 +246,15 @@ foreach ($hub['genomes'] as $g) {
                     // negateValues, so an early replication time is a peak and an
                     // origin reads as one.
                     //
-                    // Two further settings come from the hub rather than from a
-                    // judgement made here. A floor, because JBrowse pulls a linear
-                    // y-axis down to zero whenever the data are all positive, and a
-                    // replication time that runs from 27 to 83 minutes is then drawn
-                    // in the top two thirds of the panel with the origins flattened
-                    // against the frame: the hub's `viewLimits` already states the
-                    // range the profile is worth reading over, so its lower bound is
-                    // used as `minScore`. The upper bound is deliberately NOT used -
-                    // the maximum stays on local autoscale, so a window still fills
-                    // the panel. And `graphTypeDefault points` is a trackDb saying
+                    // Further settings come from the hub rather than from a judgement
+                    // made here. The scale (below): JBrowse pulls a linear y-axis down
+                    // to zero whenever the data are all positive, and a replication
+                    // time that runs from 27 to 83 minutes is then drawn in the top two
+                    // thirds of the panel; the hub's `viewLimits` already states the
+                    // range the profile is worth reading over. (Until R117 only its
+                    // lower bound was used, and the maximum floated with the window, so
+                    // a fork-direction profile had no fixed zero and a capped occupancy
+                    // track rescaled to its tallest peak.) And `graphTypeDefault points` is a trackDb saying
                     // this profile is a continuous trace rather than a
                     // bar chart, and is drawn here by turning the fill off: a filled
                     // area under a replication time is a block of colour whose top
@@ -191,7 +269,21 @@ foreach ($hub['genomes'] as $g) {
                     // replication time is drawn as a trough against an axis that says
                     // it is a peak. The XY plot takes `inverted` as a render prop and
                     // honours it.
+                    //
+                    // Since R117 the hub's own choice of scale is followed whole. Where the
+                    // hub fixes the axis (autoScale off) - fork direction from -1 to +1,
+                    // copy number, replication time in minutes - both bounds of viewLimits
+                    // are given, so zero sits at the same height in every window and a
+                    // value can be read off the axis as it can at UCSC. Where the hub lets
+                    // the axis follow the data (autoScale on or group: occupancy, whose
+                    // range no fixed window fits), the panel autoscales too, with no bound.
+                    // A reference line (yLineMark) has no JBrowse 4.3 equivalent; it is
+                    // drawn as the pivot of the XY plot's two colours instead - the hub's
+                    // colour above the line, a paler tint below - so the line is where the
+                    // colour changes. For fork direction the pivot is zero, which is also
+                    // the bars' baseline.
                     $display = null;
+                    $set = $settings[$t['track']] ?? [];
                     if ($a['track'] === 'QuantitativeTrack') {
                         $display = [
                             'type' => 'LinearWiggleDisplay',
@@ -202,12 +294,35 @@ foreach ($hub['genomes'] as $g) {
                         if ($inverted) {
                             $display['inverted'] = true;
                         }
-                        $floor = view_limit_floor((string) ($t['viewLimits'] ?? ''), $inverted);
-                        if ($floor !== null) {
-                            $display['minScore'] = $floor;
+                        $fixed = ($set['autoScale'] ?? 'off') === 'off';
+                        $limits = $fixed ? view_limits((string) ($t['viewLimits'] ?? ''), $inverted) : null;
+                        if ($limits !== null) {
+                            $display['minScore'] = $limits[0];
+                            $display['maxScore'] = $limits[1];
                         }
+                        $renderer = [];
                         if (($t['graphType'] ?? '') === 'points') {
-                            $display['renderers'] = ['XYPlotRenderer' => ['filled' => false]];
+                            $renderer['filled'] = false;
+                        }
+                        $pos = css_colour((string) ($set['color'] ?? ''));
+                        if ($pos !== null) {
+                            $neg = css_colour((string) ($set['altColor'] ?? ''))
+                                ?? css_colour((string) $set['color'], 0.55);
+                            $renderer['posColor'] = $pos;
+                            $renderer['negColor'] = $neg;
+                            $pivot = ($set['yLineOnOff'] ?? 'off') === 'on' && isset($set['yLineMark'])
+                                ? (float) $set['yLineMark'] : null;
+                            if ($pivot !== null) {
+                                // Stored values are the right way up; a negated track's
+                                // line is written in the negated space, like its limits.
+                                $renderer['bicolorPivotValue'] = $inverted ? -$pivot : $pivot;
+                            } else {
+                                // No reference line: one colour throughout.
+                                $renderer['negColor'] = $pos;
+                            }
+                        }
+                        if ($renderer !== []) {
+                            $display['renderers'] = ['XYPlotRenderer' => $renderer];
                         }
                     }
                     $byUrl[$t['url']] = [
@@ -232,6 +347,23 @@ foreach ($hub['genomes'] as $g) {
                             'displayId' => $assembly . '-' . $t['track'] . '-display',
                             'renderer' => ['type' => 'SvgFeatureRenderer',
                                            'color1' => TIER_COLOUR_JEXL],
+                        ]];
+                    }
+                    // A call set the hub shades by score (`spectrum on`) is shaded here too,
+                    // in its own colour, from pale (a weak call) to full (score 1000), with
+                    // scoreMin as the floor. Without this every call was drawn alike, and
+                    // a Pu-seq origin firing in 0.1% of cells looked like one firing in
+                    // 80% (site review R115).
+                    if (!$oridb && $a['track'] === 'FeatureTrack' && ($set['spectrum'] ?? 'off') === 'on'
+                        && preg_match('/^\s*(\d+),(\d+),(\d+)\s*$/', (string) ($set['color'] ?? ''), $c)) {
+                        $floor = max(0, min(1000, (int) ($set['scoreMin'] ?? 0)));
+                        $byUrl[$t['url']]['displays'] = [[
+                            'type' => 'LinearBasicDisplay',
+                            'displayId' => $assembly . '-' . $t['track'] . '-display',
+                            'renderer' => ['type' => 'SvgFeatureRenderer',
+                                           'color1' => "jexl:'rgba({$c[1]},{$c[2]},{$c[3]},'"
+                                               . "+(get(feature,'score')<{$floor}?" . ($floor / 1000)
+                                               . ":get(feature,'score')/1000)+')'"],
                         ]];
                     }
                     // Elements are drawn compact and unlabelled, in a row tall enough

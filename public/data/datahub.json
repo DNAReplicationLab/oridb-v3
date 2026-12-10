@@ -161,11 +161,15 @@
                         "exclusion_reason": "the hub carries the G1 and G2 arrest conditions; the release time course and the per-replicate peak calls were not requested and the peak calls are unfiltered"
                     },
                     "n_samples": 6,
-                    "calls": null,
+                    "calls": {
+                        "file": "chipexo.footprints.mcm_dh_g1.bb",
+                        "definition": "footprints published with the paper: MCM2-7 double hexamers in G1, ORC in G2, and ORC at sites the authors annotate as non-origins",
+                        "caveat": "indexed on the OriDB origin list rather than called genome-wide, so the absence of a footprint is not evidence against a site; transcribed from the paper's tables, with no conversion code committed"
+                    },
                     "groups": [
                         {
                             "track": "ov_mcm",
-                            "shortLabel": "MCM4 strands (Reuter 2024)",
+                            "shortLabel": "MCM (Reuter 2024)",
                             "longLabel": "MCM2-7 occupancy at licensed origins, from Mcm4-Flag ChIP-exo in G1-arrested cells (Reuter et al. 2024): plus-strand coverage above the axis and minus below, replicate 1; the gap between the two peaks is the protected footprint",
                             "container": "multiWig",
                             "section": "oridb_overview",
@@ -202,7 +206,7 @@
                         },
                         {
                             "track": "reuter2024_orc_mcm_g1",
-                            "shortLabel": "ORC2 vs MCM4 G1 (Reuter 2024)",
+                            "shortLabel": "ORC/MCM (Reuter)",
                             "longLabel": "Orc2-Flag against Mcm4-Flag ChIP-exo in G1-arrested cells (Reuter et al. 2024): where ORC sits and where the MCM2-7 double hexamer it loaded ends up; CPM, replicate 1 of each",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -239,7 +243,7 @@
                         },
                         {
                             "track": "reuter2024_orc2_g1_vs_g2",
-                            "shortLabel": "ORC2 G1 vs G2 (Reuter 2024)",
+                            "shortLabel": "ORC G1/2 (Reuter)",
                             "longLabel": "Orc2-Flag ChIP-exo in G1 against G2 arrest (Reuter et al. 2024): the loss of ORC occupancy at origins once licensing is complete; CPM, replicate 1 of each",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -276,7 +280,7 @@
                         },
                         {
                             "track": "reuter2024_mcm4_g1_reps",
-                            "shortLabel": "MCM4 G1 reps (Reuter 2024)",
+                            "shortLabel": "MCM G1x2 (Reuter)",
                             "longLabel": "Mcm4-Flag ChIP-exo in G1, the two biological replicates against each other (Reuter et al. 2024); Pearson r = 0.997 genome-wide",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -313,7 +317,7 @@
                         },
                         {
                             "track": "reuter2024_orc2_g1_reps",
-                            "shortLabel": "ORC2 G1 reps (Reuter 2024)",
+                            "shortLabel": "ORC G1x2 (Reuter)",
                             "longLabel": "Orc2-Flag ChIP-exo in G1, the two biological replicates against each other (Reuter et al. 2024); Pearson r = 0.9925 genome-wide",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -350,7 +354,7 @@
                         },
                         {
                             "track": "reuter2024_orc2_g2_reps",
-                            "shortLabel": "ORC2 G2 reps (Reuter 2024)",
+                            "shortLabel": "ORC G2x2 (Reuter)",
                             "longLabel": "Orc2-Flag ChIP-exo in G2, the two biological replicates against each other (Reuter et al. 2024); Pearson r = 0.9945 genome-wide",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -387,7 +391,7 @@
                         },
                         {
                             "track": "reuter2024_mcm4_g1_strand",
-                            "shortLabel": "MCM4 G1 strands (Reuter 2024)",
+                            "shortLabel": "MCM G1+- (Reuter)",
                             "longLabel": "Mcm4-Flag, G1 arrest (Reuter et al. 2024): plus-strand coverage above the axis and minus-strand below, both replicates; the gap between the two strand peaks is the protected footprint",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -452,7 +456,7 @@
                         },
                         {
                             "track": "reuter2024_orc2_g1_strand",
-                            "shortLabel": "ORC2 G1 strands (Reuter 2024)",
+                            "shortLabel": "ORC G1+- (Reuter)",
                             "longLabel": "Orc2-Flag, G1 arrest (Reuter et al. 2024): plus-strand coverage above the axis and minus-strand below, both replicates; the gap between the two strand peaks is the protected footprint",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -517,7 +521,7 @@
                         },
                         {
                             "track": "reuter2024_orc2_g2_strand",
-                            "shortLabel": "ORC2 G2 strands (Reuter 2024)",
+                            "shortLabel": "ORC G2+- (Reuter)",
                             "longLabel": "Orc2-Flag, G2 arrest (Reuter et al. 2024): plus-strand coverage above the axis and minus-strand below, both replicates; the gap between the two strand peaks is the protected footprint",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -579,6 +583,66 @@
                                     "priority": 17
                                 }
                             ]
+                        },
+                        {
+                            "track": "oridb_footprint",
+                            "shortLabel": "Licensing",
+                            "longLabel": "Licensing: ORC and MCM2-7 occupancy, footprints and binding sites",
+                            "container": "",
+                            "section": "oridb_footprint",
+                            "tracks": [
+                                {
+                                    "track": "reuter2024_fp_mcm_dh_g1",
+                                    "shortLabel": "MCM fp (Reuter)",
+                                    "longLabel": "MCM2-7 double-hexamer footprints in G1 published by Reuter et al. (2024), 308; indexed on OriDB's origin list, so a missing footprint is not evidence against a site",
+                                    "type": "bigBed 6 +",
+                                    "file": "chipexo.footprints.mcm_dh_g1.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.mcm_dh_g1.bb",
+                                    "bytes": 70577,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": false,
+                                    "priority": 20,
+                                    "bed": "chipexo.footprints.mcm_dh_g1.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.mcm_dh_g1.bed",
+                                    "rows": 308
+                                },
+                                {
+                                    "track": "reuter2024_fp_orc_g2",
+                                    "shortLabel": "ORC fp (Reuter)",
+                                    "longLabel": "ORC footprints in G2 published by Reuter et al. (2024), 323; indexed on OriDB's origin list",
+                                    "type": "bigBed 6 +",
+                                    "file": "chipexo.footprints.orc_g2.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.orc_g2.bb",
+                                    "bytes": 58641,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": false,
+                                    "priority": 21,
+                                    "bed": "chipexo.footprints.orc_g2.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.orc_g2.bed",
+                                    "rows": 323
+                                },
+                                {
+                                    "track": "reuter2024_fp_orc_nonorigin",
+                                    "shortLabel": "ORC-only (Reuter)",
+                                    "longLabel": "ORC footprints that Reuter et al. (2024) annotate as non-origin sites, 242: ORC bound with no MCM2-7 loaded",
+                                    "type": "bigBed 6 +",
+                                    "file": "chipexo.footprints.orc_nonorigin.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.orc_nonorigin.bb",
+                                    "bytes": 43331,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": false,
+                                    "priority": 22,
+                                    "bed": "chipexo.footprints.orc_nonorigin.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.orc_nonorigin.bed",
+                                    "rows": 242
+                                }
+                            ]
                         }
                     ]
                 },
@@ -617,8 +681,8 @@
                             "tracks": [
                                 {
                                     "track": "ov_init",
-                                    "shortLabel": "Init zones (McGuffee 2013)",
-                                    "longLabel": "Initiation zones called from the Okazaki-fragment initiation signal (McGuffee et al. 2013)",
+                                    "shortLabel": "IZ (McGuffee)",
+                                    "longLabel": "Initiation zones called from the Okazaki-fragment initiation signal (McGuffee et al. 2013), shaded by efficiency (OEM)",
                                     "type": "bigBed 8 +",
                                     "file": "okseq.initiation_sites.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.initiation_sites.bb",
@@ -634,8 +698,8 @@
                                 },
                                 {
                                     "track": "ov_fd",
-                                    "shortLabel": "Fork dir (McGuffee 2013)",
-                                    "longLabel": "Replication fork directionality from Okazaki fragment strand ratio (McGuffee et al. 2013)",
+                                    "shortLabel": "RFD (McGuffee)",
+                                    "longLabel": "Replication fork directionality from Okazaki-fragment strand ratio (McGuffee et al. 2013): +1 all forks rightward, -1 all leftward; an origin is where it rises through zero",
                                     "type": "bigWig",
                                     "file": "okseq.directionality.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.directionality.bw",
@@ -649,16 +713,16 @@
                             ]
                         },
                         {
-                            "track": "mcguffee2013_fd",
-                            "shortLabel": "Fork dir (McGuffee 2013)",
-                            "longLabel": "McGuffee et al. (2013): replication fork directionality from Okazaki fragment strand ratio, wild type",
-                            "container": "multiWig",
+                            "track": "oridb_forkdir",
+                            "shortLabel": "Fork direction",
+                            "longLabel": "Fork direction and polymerase usage: Okazaki fragments, ribonucleotide mapping, strand asymmetry",
+                            "container": "",
                             "section": "oridb_forkdir",
                             "tracks": [
                                 {
-                                    "track": "fd_okseq_directionality",
-                                    "shortLabel": "FD",
-                                    "longLabel": "Fork directionality (C-W)/(C+W), 250 bp windows, WT_A + WT_B",
+                                    "track": "mcguffee2013_fd",
+                                    "shortLabel": "RFD (McGuffee)",
+                                    "longLabel": "McGuffee et al. (2013): replication fork directionality from Okazaki fragment strand ratio, wild type",
                                     "type": "bigWig",
                                     "file": "okseq.directionality.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.directionality.bw",
@@ -673,7 +737,7 @@
                         },
                         {
                             "track": "mcguffee2013_initiation",
-                            "shortLabel": "Init signal (McGuffee 2013)",
+                            "shortLabel": "Init (McGuffee)",
                             "longLabel": "McGuffee et al. (2013): initiation signal - derivative of fork directionality, and origin efficiency (OEM)",
                             "container": "multiWig",
                             "section": "oridb_initiation",
@@ -710,7 +774,7 @@
                         },
                         {
                             "track": "mcguffee2013_strands",
-                            "shortLabel": "Okazaki (McGuffee 2013)",
+                            "shortLabel": "Ok-seq (McGuffee)",
                             "longLabel": "McGuffee et al. (2013): Okazaki fragment coverage by strand, fragments per million, 250 bp windows",
                             "container": "multiWig",
                             "section": "oridb_forkdir",
@@ -747,14 +811,14 @@
                         },
                         {
                             "track": "oridb_initiation",
-                            "shortLabel": "Initiation mapping",
+                            "shortLabel": "Initiation",
                             "longLabel": "Origin position and efficiency: initiation site and zone mapping",
                             "container": "",
                             "section": "oridb_initiation",
                             "tracks": [
                                 {
                                     "track": "mcguffee2013_init_sites",
-                                    "shortLabel": "Init zones (McGuffee 2013)",
+                                    "shortLabel": "IZ (McGuffee)",
                                     "longLabel": "Initiation zones called from Okazaki fragment directionality (McGuffee et al. 2013, re-analysed by OriDB); score = 1000 x OEM",
                                     "type": "bigBed 8 +",
                                     "file": "okseq.initiation_sites.bb",
@@ -779,8 +843,8 @@
                     "organism": "Saccharomyces cerevisiae",
                     "assembly": "sacCer3",
                     "bin_size_bp": 1000,
-                    "measurement": "relative DNA copy number (replication timing)",
-                    "scale": "1 = unreplicated, 2 = fully replicated",
+                    "measurement": "relative DNA copy number through S phase (replication timing), and the median replication time (Trep) and its local minima derived from the sync-seq time course",
+                    "scale": "copy-number tracks: 1 = unreplicated, 2 = fully replicated; Trep: minutes after release from alpha-factor arrest; Trep minima: features",
                     "source": {
                         "doi": "10.1093/nar/gkt878",
                         "pubmed": "24089142",
@@ -805,7 +869,7 @@
                             "tracks": [
                                 {
                                     "track": "ov_timing",
-                                    "shortLabel": "Trep (Muller 2014)",
+                                    "shortLabel": "Trep (Muller)",
                                     "longLabel": "Replication timing: Trep in minutes from sync-seq (Muller et al. 2014); early replication plots high",
                                     "type": "bigWig",
                                     "file": "syncseq.trep.bw",
@@ -821,7 +885,7 @@
                         },
                         {
                             "track": "muller2014_timecourse",
-                            "shortLabel": "Timecourse (Muller 2014)",
+                            "shortLabel": "Sync-seq (Muller)",
                             "longLabel": "Muller et al. (2014): S. cerevisiae genome replication time course from alpha-factor release",
                             "container": "multiWig",
                             "section": "oridb_timing",
@@ -928,7 +992,7 @@
                         },
                         {
                             "track": "muller2014_sortseq_ploidy",
-                            "shortLabel": "Ploidy (Muller 2014)",
+                            "shortLabel": "Ploidy (Muller)",
                             "longLabel": "Muller et al. (2014): haploid and diploid S. cerevisiae sort-seq replication profiles",
                             "container": "multiWig",
                             "section": "oridb_timing",
@@ -965,7 +1029,7 @@
                         },
                         {
                             "track": "muller2014_sortseq_platform",
-                            "shortLabel": "Platform (Muller 2014)",
+                            "shortLabel": "Platform (Muller)",
                             "longLabel": "Muller et al. (2014): technology comparison for diploid S. cerevisiae sort-seq replication profiles",
                             "container": "multiWig",
                             "section": "oridb_timing",
@@ -1001,16 +1065,16 @@
                             ]
                         },
                         {
-                            "track": "muller2014_mfaseq",
-                            "shortLabel": "MFA-seq (Muller 2014)",
-                            "longLabel": "Muller et al. (2014): marker frequency analysis, exponential versus stationary phase (T7107)",
-                            "container": "multiWig",
+                            "track": "oridb_timing",
+                            "shortLabel": "Repl. timing",
+                            "longLabel": "Replication timing and copy-number profiles through S phase",
+                            "container": "",
                             "section": "oridb_timing",
                             "tracks": [
                                 {
-                                    "track": "mfaseq_mfaseq_T7107_smooth",
-                                    "shortLabel": "MFA-seq",
-                                    "longLabel": "Muller et al. (2014): MFA-seq replication profile, exponential vs stationary phase",
+                                    "track": "muller2014_mfaseq",
+                                    "shortLabel": "MFA-seq (Muller)",
+                                    "longLabel": "Muller et al. (2014): marker frequency analysis, exponential versus stationary phase (T7107)",
                                     "type": "bigWig",
                                     "file": "mfaseq_T7107.smooth.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/mfaseq_T7107.smooth.bw",
@@ -1020,43 +1084,11 @@
                                     "graphType": "points",
                                     "panel_default": false,
                                     "priority": 4
-                                }
-                            ]
-                        },
-                        {
-                            "track": "muller2014_hu",
-                            "shortLabel": "HU origins (Muller 2014)",
-                            "longLabel": "Muller et al. (2014): origin mapping by replication forks stalled in hydroxyurea (rad53 sml1)",
-                            "container": "multiWig",
-                            "section": "oridb_initiation",
-                            "tracks": [
+                                },
                                 {
-                                    "track": "hu_hu_CAY106_smooth",
-                                    "shortLabel": "HU 60 min",
-                                    "longLabel": "Muller et al. (2014): HU-stalled fork origin mapping, 60 min after release (CAY106)",
-                                    "type": "bigWig",
-                                    "file": "hu_CAY106.smooth.bw",
-                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/hu_CAY106.smooth.bw",
-                                    "bytes": 87925,
-                                    "negated": false,
-                                    "viewLimits": "0.9:2.1",
-                                    "graphType": "points",
-                                    "panel_default": false,
-                                    "priority": 5
-                                }
-                            ]
-                        },
-                        {
-                            "track": "muller2014_trep",
-                            "shortLabel": "Trep (Muller 2014)",
-                            "longLabel": "Muller et al. (2014): median replication time (Trep, minutes from alpha-factor release)",
-                            "container": "multiWig",
-                            "section": "oridb_timing",
-                            "tracks": [
-                                {
-                                    "track": "trep_syncseq_trep",
-                                    "shortLabel": "Trep",
-                                    "longLabel": "Muller et al. (2014): median replication time from the sync-seq time course",
+                                    "track": "muller2014_trep",
+                                    "shortLabel": "Trep (Muller)",
+                                    "longLabel": "Muller et al. (2014): median replication time (Trep, minutes from alpha-factor release)",
                                     "type": "bigWig",
                                     "file": "syncseq.trep.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/syncseq.trep.bw",
@@ -1071,15 +1103,29 @@
                         },
                         {
                             "track": "oridb_initiation",
-                            "shortLabel": "Initiation mapping",
+                            "shortLabel": "Initiation",
                             "longLabel": "Origin position and efficiency: initiation site and zone mapping",
                             "container": "",
                             "section": "oridb_initiation",
                             "tracks": [
                                 {
+                                    "track": "muller2014_hu",
+                                    "shortLabel": "HU (Muller 2014)",
+                                    "longLabel": "Muller et al. (2014): origin mapping by replication forks stalled in hydroxyurea (rad53 sml1)",
+                                    "type": "bigWig",
+                                    "file": "hu_CAY106.smooth.bw",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/hu_CAY106.smooth.bw",
+                                    "bytes": 87925,
+                                    "negated": false,
+                                    "viewLimits": "0.9:2.1",
+                                    "graphType": "points",
+                                    "panel_default": false,
+                                    "priority": 5
+                                },
+                                {
                                     "track": "muller2014_trep_peaks",
-                                    "shortLabel": "Trep peaks (Muller 2014)",
-                                    "longLabel": "Origin calls from the Muller et al. (2014) Trep profile: local minima of replication time, called by OriDB",
+                                    "shortLabel": "Trep min (Muller)",
+                                    "longLabel": "Local minima of replication time in the Muller et al. (2014) Trep profile, called by OriDB (2 kb smoothing, at least 2 min prominence): the earliest point of a region, usually but not always an origin",
                                     "type": "bigBed 8 +",
                                     "file": "syncseq.trep.peaks.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/syncseq.trep.peaks.bb",
@@ -1092,6 +1138,60 @@
                                     "bed": "syncseq.trep.peaks.bed",
                                     "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/syncseq.trep.peaks.bed",
                                     "rows": 212
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "foss2024",
+                    "title": "MCM2-7 binding sites by ChEC-seq in G1 (Foss et al. 2024), as deposited on sacCer3",
+                    "organism": "Saccharomyces cerevisiae",
+                    "assembly": "sacCer3",
+                    "bin_size_bp": null,
+                    "measurement": "MCM2-7 binding sites (licensing), ranked by abundance",
+                    "scale": "single-base sites; score is rank-based, 1000 for rank 1 falling to 1 for the last",
+                    "source": {
+                        "doi": "10.7554/eLife.88087",
+                        "pubmed": "38315095",
+                        "archive_series": [
+                            "GSE242131"
+                        ],
+                        "n_runs": 0,
+                        "n_samples_used": 0,
+                        "n_samples_excluded": 0,
+                        "exclusion_reason": ""
+                    },
+                    "n_samples": 0,
+                    "calls": {
+                        "file": "mcmchec.sites.bb",
+                        "definition": "MCM ChEC-seq binding sites called and ranked by the authors",
+                        "caveat": "rank 1 (chrXII:458,950) lies in the rDNA repeat; a repeat inflates abundance, so the top of the list is not all origins"
+                    },
+                    "groups": [
+                        {
+                            "track": "oridb_footprint",
+                            "shortLabel": "Licensing",
+                            "longLabel": "Licensing: ORC and MCM2-7 occupancy, footprints and binding sites",
+                            "container": "",
+                            "section": "oridb_footprint",
+                            "tracks": [
+                                {
+                                    "track": "foss2024_mcm_sites",
+                                    "shortLabel": "MCM (Foss 2024)",
+                                    "longLabel": "MCM2-7 binding sites by ChEC-seq in G1 (Foss et al. 2024), 17,618 single-base sites shaded by rank; OriDB v3 counts the top 500 towards its tiers",
+                                    "type": "bigBed 8 +",
+                                    "file": "mcmchec.sites.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/foss2024/mcmchec.sites.bb",
+                                    "bytes": 1250974,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": false,
+                                    "priority": 1,
+                                    "bed": "mcmchec.sites.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/foss2024/mcmchec.sites.bed",
+                                    "rows": 17618
                                 }
                             ]
                         }
@@ -1118,16 +1218,16 @@
                     "calls": null,
                     "groups": [
                         {
-                            "track": "liu2023_rfd",
-                            "shortLabel": "RFD (Liu 2023)",
-                            "longLabel": "Liu et al. (2023), OKseqHMM: fork directionality from the Hennion 2020 Ok-seq (strain MCM869, EdU, asynchronous), 50 bp bins; display only, not used by OriDB v3",
-                            "container": "multiWig",
+                            "track": "oridb_forkdir",
+                            "shortLabel": "Fork direction",
+                            "longLabel": "Fork direction and polymerase usage: Okazaki fragments, ribonucleotide mapping, strand asymmetry",
+                            "container": "",
                             "section": "oridb_forkdir",
                             "tracks": [
                                 {
-                                    "track": "rfd_okseqhmm_rfd",
-                                    "shortLabel": "RFD",
-                                    "longLabel": "RFD (C-W)/(C+W), 50 bp bins; +1 is every fork moving rightward, the same sign as McGuffee 2013 (no flip applied)",
+                                    "track": "liu2023_rfd",
+                                    "shortLabel": "RFD (Liu 2023)",
+                                    "longLabel": "Liu et al. (2023), OKseqHMM: fork directionality from the Hennion 2020 Ok-seq (strain MCM869, EdU, asynchronous), 50 bp bins; display only, not used by OriDB v3",
                                     "type": "bigWig",
                                     "file": "okseqhmm.rfd.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.rfd.bw",
@@ -1137,20 +1237,37 @@
                                     "graphType": "bar",
                                     "panel_default": false,
                                     "priority": 11
+                                },
+                                {
+                                    "track": "liu2023_flat",
+                                    "shortLabel": "Flat (Liu 2023)",
+                                    "longLabel": "OKseqHMM flat zones (Liu et al. 2023): HMM segments of constant RFD in the Hennion 2020 Ok-seq, high and low told apart by hmm_state; display only, not used by OriDB v3",
+                                    "type": "bigBed 6 +",
+                                    "file": "okseqhmm.flat.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bb",
+                                    "bytes": 34075,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": false,
+                                    "priority": 15,
+                                    "bed": "okseqhmm.flat.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bed",
+                                    "rows": 16
                                 }
                             ]
                         },
                         {
-                            "track": "liu2023_oem",
-                            "shortLabel": "OEM (Liu 2023)",
-                            "longLabel": "Liu et al. (2023), OKseqHMM: origin efficiency metric over 10 kb from the Hennion 2020 Ok-seq (strain MCM869, EdU, asynchronous); display only, not used by OriDB v3",
-                            "container": "multiWig",
+                            "track": "oridb_initiation",
+                            "shortLabel": "Initiation",
+                            "longLabel": "Origin position and efficiency: initiation site and zone mapping",
+                            "container": "",
                             "section": "oridb_initiation",
                             "tracks": [
                                 {
-                                    "track": "oem_okseqhmm_oem_10kb",
-                                    "shortLabel": "OEM 10 kb",
-                                    "longLabel": "Origin efficiency metric, 10 kb window, as published; the window the hub's McGuffee 2013 OEM uses",
+                                    "track": "liu2023_oem",
+                                    "shortLabel": "OEM (Liu 2023)",
+                                    "longLabel": "Liu et al. (2023), OKseqHMM: origin efficiency metric over 10 kb from the Hennion 2020 Ok-seq (strain MCM869, EdU, asynchronous); display only, not used by OriDB v3",
                                     "type": "bigWig",
                                     "file": "okseqhmm.oem_10kb.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.oem_10kb.bw",
@@ -1160,16 +1277,7 @@
                                     "graphType": "bar",
                                     "panel_default": false,
                                     "priority": 12
-                                }
-                            ]
-                        },
-                        {
-                            "track": "oridb_initiation",
-                            "shortLabel": "Initiation mapping",
-                            "longLabel": "Origin position and efficiency: initiation site and zone mapping",
-                            "container": "",
-                            "section": "oridb_initiation",
-                            "tracks": [
+                                },
                                 {
                                     "track": "liu2023_iz",
                                     "shortLabel": "IZ HMM (Liu 2023)",
@@ -1191,7 +1299,7 @@
                         },
                         {
                             "track": "oridb_pausing",
-                            "shortLabel": "Pausing, termination",
+                            "shortLabel": "Termination",
                             "longLabel": "Fork position, pausing and replication termination",
                             "container": "",
                             "section": "oridb_pausing",
@@ -1212,32 +1320,6 @@
                                     "bed": "okseqhmm.tz.bed",
                                     "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.tz.bed",
                                     "rows": 787
-                                }
-                            ]
-                        },
-                        {
-                            "track": "oridb_forkdir",
-                            "shortLabel": "Fork direction",
-                            "longLabel": "Fork direction and polymerase usage: Okazaki fragments, ribonucleotide mapping, strand asymmetry",
-                            "container": "",
-                            "section": "oridb_forkdir",
-                            "tracks": [
-                                {
-                                    "track": "liu2023_flat",
-                                    "shortLabel": "Flat (Liu 2023)",
-                                    "longLabel": "OKseqHMM flat zones (Liu et al. 2023): HMM segments of constant RFD in the Hennion 2020 Ok-seq, high and low told apart by hmm_state; display only, not used by OriDB v3",
-                                    "type": "bigBed 6 +",
-                                    "file": "okseqhmm.flat.bb",
-                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bb",
-                                    "bytes": 34075,
-                                    "negated": false,
-                                    "viewLimits": "",
-                                    "graphType": "",
-                                    "panel_default": false,
-                                    "priority": 15,
-                                    "bed": "okseqhmm.flat.bed",
-                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bed",
-                                    "rows": 16
                                 }
                             ]
                         }
@@ -1266,7 +1348,7 @@
                         {
                             "track": "oridb_annotation",
                             "shortLabel": "Genes",
-                            "longLabel": "Reference gene annotation: protein-coding and tRNA genes from SGD",
+                            "longLabel": "Reference gene annotation: SGD on S. cerevisiae, PomBase on S. pombe",
                             "container": "",
                             "section": "oridb_annotation",
                             "tracks": [
@@ -1422,12 +1504,12 @@
                             "tracks": [
                                 {
                                     "track": "ov_sp_mcm",
-                                    "shortLabel": "Mcm2 ChEC (Foss 2021)",
-                                    "longLabel": "MCM2-7 occupancy by chromatin endogenous cleavage in hydroxyurea (Foss et al. 2021); 1 is average coverage",
+                                    "shortLabel": "MCM (Foss 2021)",
+                                    "longLabel": "MCM2-7 occupancy by chromatin endogenous cleavage in G1-arrested cells, where the helicase is loaded (Foss et al. 2021); 1 is average coverage",
                                     "type": "bigWig",
-                                    "file": "mcm2chec.hu_rep1.all.bw",
-                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/foss2021/mcm2chec.hu_rep1.all.bw",
-                                    "bytes": 3977242,
+                                    "file": "mcm2chec.g1_rep1.all.bw",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/foss2021/mcm2chec.g1_rep1.all.bw",
+                                    "bytes": 3953348,
                                     "negated": false,
                                     "viewLimits": "0:10",
                                     "graphType": "bar",
@@ -1438,7 +1520,7 @@
                         },
                         {
                             "track": "foss2021_mcm_all",
-                            "shortLabel": "Mcm2 HU vs G1 (Foss 2021)",
+                            "shortLabel": "HU/G1 (Foss 2021)",
                             "longLabel": "Mcm2-ChEC occupancy in hydroxyurea and in G1, all fragment sizes (Foss et al. 2021); 1 is average coverage for that library",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -1475,7 +1557,7 @@
                         },
                         {
                             "track": "foss2021_mcm_51_100",
-                            "shortLabel": "Mcm2 51-100 bp (Foss 2021)",
+                            "shortLabel": "51-100 bp (Foss)",
                             "longLabel": "Mcm2-ChEC occupancy from 51-100 bp fragments, HU against G1 (Foss et al. 2021); the fragment class closest to a single MCM footprint",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -1512,7 +1594,7 @@
                         },
                         {
                             "track": "foss2021_mcm_151_200",
-                            "shortLabel": "Mcm2 151-200 bp (Foss 2021)",
+                            "shortLabel": "151-200 bp (Foss)",
                             "longLabel": "Mcm2-ChEC occupancy from 151-200 bp fragments, HU against G1 (Foss et al. 2021)",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -1549,7 +1631,7 @@
                         },
                         {
                             "track": "foss2021_mcm_reps",
-                            "shortLabel": "Mcm2 HU reps (Foss 2021)",
+                            "shortLabel": "HU reps (Foss)",
                             "longLabel": "The two hydroxyurea replicates against each other (Foss et al. 2021); rep2 was sequenced about three times as deeply, which the scaling removes",
                             "container": "multiWig",
                             "section": "oridb_footprint",
@@ -1585,16 +1667,16 @@
                             ]
                         },
                         {
-                            "track": "foss2021_mnase_control",
-                            "shortLabel": "Free MNase (Foss 2021)",
-                            "longLabel": "Free MNase without a tethered protein (Foss et al. 2021): the accessibility background that Mcm2-ChEC signal is read against",
-                            "container": "multiWig",
+                            "track": "oridb_footprint",
+                            "shortLabel": "Licensing",
+                            "longLabel": "Licensing: ORC and MCM2-7 occupancy, footprints and binding sites",
+                            "container": "",
                             "section": "oridb_footprint",
                             "tracks": [
                                 {
-                                    "track": "mnase_control_free_mnase_rep1",
-                                    "shortLabel": "Free MNase",
-                                    "longLabel": "Free MNase control, replicate 1",
+                                    "track": "foss2021_mnase_control",
+                                    "shortLabel": "MNase (Foss 2021)",
+                                    "longLabel": "Free MNase without a tethered protein (Foss et al. 2021): the accessibility background that Mcm2-ChEC signal is read against",
                                     "type": "bigWig",
                                     "file": "free_mnase.rep1.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/foss2021/free_mnase.rep1.bw",
@@ -1615,7 +1697,7 @@
                     "organism": "Schizosaccharomyces pombe",
                     "assembly": "ASM294v2",
                     "bin_size_bp": 1000,
-                    "measurement": "replication timing, fork direction, termination and origin efficiency",
+                    "measurement": "modelled replication timing, fork direction, termination and origin efficiency",
                     "scale": "see each track; the units differ between them",
                     "source": {
                         "doi": "10.1038/nsmb.2962",
@@ -1640,8 +1722,8 @@
                             "tracks": [
                                 {
                                     "track": "ov_sp_init",
-                                    "shortLabel": "Origins (Daigaku 2015)",
-                                    "longLabel": "Origin calls with firing efficiency from polymerase usage (Daigaku et al. 2015)",
+                                    "shortLabel": "Origins (Daigaku)",
+                                    "longLabel": "Pu-seq origin calls (Daigaku et al. 2015), not OriDB records: shaded by firing efficiency",
                                     "type": "bigBed 6 +",
                                     "file": "puseq.origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.origins.bb",
@@ -1654,22 +1736,22 @@
                                 },
                                 {
                                     "track": "ov_sp_fd",
-                                    "shortLabel": "Fork dir (Daigaku 2015)",
-                                    "longLabel": "Fraction of forks moving leftward, from polymerase usage (Daigaku et al. 2015)",
+                                    "shortLabel": "RFD (Daigaku)",
+                                    "longLabel": "Replication fork directionality from polymerase usage (Daigaku et al. 2015): +1 all forks rightward, -1 all leftward; an origin is where it rises through zero",
                                     "type": "bigWig",
-                                    "file": "puseq.leftward_fork.bw",
-                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.leftward_fork.bw",
-                                    "bytes": 151410,
+                                    "file": "puseq.rfd.bw",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.rfd.bw",
+                                    "bytes": 149539,
                                     "negated": false,
-                                    "viewLimits": "0:1",
+                                    "viewLimits": "-1:1",
                                     "graphType": "bar",
                                     "panel_default": false,
                                     "priority": 6
                                 },
                                 {
                                     "track": "ov_sp_timing",
-                                    "shortLabel": "Trep (Daigaku 2015)",
-                                    "longLabel": "Replication timing: Trep in minutes from polymerase usage (Daigaku et al. 2015); early replication plots high",
+                                    "shortLabel": "Timing (Daigaku)",
+                                    "longLabel": "Modelled replication time from Pu-seq fork directions in an asynchronous culture (Daigaku et al. 2015), not a measured time course; early replication plots high",
                                     "type": "bigWig",
                                     "file": "puseq.trep.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.trep.bw",
@@ -1683,16 +1765,16 @@
                             ]
                         },
                         {
-                            "track": "daigaku2015_trep",
-                            "shortLabel": "Trep (Daigaku 2015)",
-                            "longLabel": "Replication timing: Trep in minutes from polymerase usage (Daigaku et al. 2015); early replication plots high",
-                            "container": "multiWig",
+                            "track": "oridb_timing",
+                            "shortLabel": "Repl. timing",
+                            "longLabel": "Replication timing and copy-number profiles through S phase",
+                            "container": "",
                             "section": "oridb_timing",
                             "tracks": [
                                 {
-                                    "track": "trep_puseq_trep",
-                                    "shortLabel": "Trep (Pu-seq)",
-                                    "longLabel": "Trep in minutes after release, 1 kb bins (Daigaku et al. 2015)",
+                                    "track": "daigaku2015_trep",
+                                    "shortLabel": "Timing (Daigaku)",
+                                    "longLabel": "Modelled replication time (Trep) calculated from Pu-seq fork directions in an asynchronous culture (Daigaku et al. 2015), not a measured time course; early replication plots high",
                                     "type": "bigWig",
                                     "file": "puseq.trep.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.trep.bw",
@@ -1706,22 +1788,22 @@
                             ]
                         },
                         {
-                            "track": "daigaku2015_forkdir",
-                            "shortLabel": "Fork dir (Daigaku 2015)",
-                            "longLabel": "Fraction of forks moving leftward, from polymerase usage (Daigaku et al. 2015); 0.5 is no net direction",
-                            "container": "multiWig",
+                            "track": "oridb_forkdir",
+                            "shortLabel": "Fork direction",
+                            "longLabel": "Fork direction and polymerase usage: Okazaki fragments, ribonucleotide mapping, strand asymmetry",
+                            "container": "",
                             "section": "oridb_forkdir",
                             "tracks": [
                                 {
-                                    "track": "forkdir_puseq_leftward_fork",
-                                    "shortLabel": "Leftward forks",
-                                    "longLabel": "Fraction of replication forks moving leftward, 1 kb bins (Daigaku et al. 2015)",
+                                    "track": "daigaku2015_forkdir",
+                                    "shortLabel": "RFD (Daigaku)",
+                                    "longLabel": "Replication fork directionality from polymerase usage (Daigaku et al. 2015): +1 all forks rightward, -1 all leftward; an origin is where it rises through zero",
                                     "type": "bigWig",
-                                    "file": "puseq.leftward_fork.bw",
-                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.leftward_fork.bw",
-                                    "bytes": 151410,
+                                    "file": "puseq.rfd.bw",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.rfd.bw",
+                                    "bytes": 149539,
                                     "negated": false,
-                                    "viewLimits": "0:1",
+                                    "viewLimits": "-1:1",
                                     "graphType": "bar",
                                     "panel_default": false,
                                     "priority": 10
@@ -1729,16 +1811,16 @@
                             ]
                         },
                         {
-                            "track": "daigaku2015_termination",
-                            "shortLabel": "Termination (Daigaku 2015)",
-                            "longLabel": "Percentage of termination events, from polymerase usage (Daigaku et al. 2015); published as a 1 kb window every 300 bp and drawn in 300 bp bins at the window centre",
-                            "container": "multiWig",
+                            "track": "oridb_pausing",
+                            "shortLabel": "Termination",
+                            "longLabel": "Fork position, pausing and replication termination",
+                            "container": "",
                             "section": "oridb_pausing",
                             "tracks": [
                                 {
-                                    "track": "termination_puseq_termination",
-                                    "shortLabel": "Termination",
-                                    "longLabel": "Termination events as a percentage per window (Daigaku et al. 2015)",
+                                    "track": "daigaku2015_termination",
+                                    "shortLabel": "Term. (Daigaku)",
+                                    "longLabel": "Percentage of termination events, from polymerase usage (Daigaku et al. 2015); published as a 1 kb window every 300 bp and drawn in 300 bp bins at the window centre",
                                     "type": "bigWig",
                                     "file": "puseq.termination.bw",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.termination.bw",
@@ -1753,15 +1835,15 @@
                         },
                         {
                             "track": "oridb_initiation",
-                            "shortLabel": "Initiation mapping",
+                            "shortLabel": "Initiation",
                             "longLabel": "Origin position and efficiency: initiation site and zone mapping",
                             "container": "",
                             "section": "oridb_initiation",
                             "tracks": [
                                 {
                                     "track": "daigaku2015_origins",
-                                    "shortLabel": "Origins (Daigaku 2015)",
-                                    "longLabel": "Origin calls with firing efficiency from polymerase usage (Daigaku et al. 2015); shaded by efficiency, 0.07 to 83.8 per cent",
+                                    "shortLabel": "Origins (Daigaku)",
+                                    "longLabel": "Pu-seq origin calls (Daigaku et al. 2015), not OriDB records: shaded by firing efficiency, 0.07 to 83.8 per cent of cells",
                                     "type": "bigBed 6 +",
                                     "file": "puseq.origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.origins.bb",
@@ -1775,14 +1857,79 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "id": "pombase",
+                    "title": "Gene annotation from PomBase (pombase-2026-12-01)",
+                    "organism": "Schizosaccharomyces pombe",
+                    "assembly": "ASM294v2",
+                    "bin_size_bp": null,
+                    "measurement": "reference gene annotation, not a measurement",
+                    "scale": "features, not a signal",
+                    "source": {
+                        "doi": "10.1093/genetics/iyae007",
+                        "pubmed": "38376816",
+                        "archive_series": [],
+                        "n_runs": 0,
+                        "n_samples_used": 0,
+                        "n_samples_excluded": 0,
+                        "exclusion_reason": ""
+                    },
+                    "n_samples": 0,
+                    "calls": null,
+                    "groups": [
+                        {
+                            "track": "oridb_annotation",
+                            "shortLabel": "Genes",
+                            "longLabel": "Reference gene annotation: SGD on S. cerevisiae, PomBase on S. pombe",
+                            "container": "",
+                            "section": "oridb_annotation",
+                            "tracks": [
+                                {
+                                    "track": "pombase_protein_coding",
+                                    "shortLabel": "Genes (PomBase)",
+                                    "longLabel": "Protein-coding genes from PomBase (2026-12-01): 4,383 with a biological role in green, 638 uncharacterised in blue, 98 dubious in grey; exons, UTRs thin",
+                                    "type": "bigBed 12 +",
+                                    "file": "pombase.protein_coding.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/pombase/pombase.protein_coding.bb",
+                                    "bytes": 504021,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": true,
+                                    "priority": 1,
+                                    "bed": "pombase.protein_coding.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/pombase/pombase.protein_coding.bed",
+                                    "rows": 5119
+                                },
+                                {
+                                    "track": "pombase_rna_genes",
+                                    "shortLabel": "RNA (PomBase)",
+                                    "longLabel": "Structural RNA genes from PomBase (2026-12-01): 196 tRNA in purple, 74 snoRNA orange, 37 sncRNA green, 49 rRNA pink, 5 snRNA yellow; lncRNA genes not shown",
+                                    "type": "bigBed 12 +",
+                                    "file": "pombase.rna_genes.bb",
+                                    "url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/pombase/pombase.rna_genes.bb",
+                                    "bytes": 90262,
+                                    "negated": false,
+                                    "viewLimits": "",
+                                    "graphType": "",
+                                    "panel_default": true,
+                                    "priority": 2,
+                                    "bed": "pombase.rna_genes.bed",
+                                    "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/pombase/pombase.rna_genes.bed",
+                                    "rows": 361
+                                }
+                            ]
+                        }
+                    ]
                 }
             ]
         }
     ],
     "counts": {
         "genomes": 2,
-        "datasets": 9,
-        "tracks": 79,
-        "files": 79
+        "datasets": 11,
+        "tracks": 85,
+        "files": 85
     }
 }

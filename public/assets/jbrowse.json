@@ -58,7 +58,7 @@
             {
                 "type": "MultiQuantitativeTrack",
                 "trackId": "sacCer3-ov_mcm",
-                "name": "MCM4 strands (Reuter 2024)",
+                "name": "MCM (Reuter 2024)",
                 "description": "MCM2-7 occupancy at licensed origins, from Mcm4-Flag ChIP-exo in G1-arrested cells (Reuter et al. 2024): plus-strand coverage above the axis and minus below, replicate 1; the gap between the two peaks is the protected footprint",
                 "assemblyNames": [
                     "sacCer3"
@@ -199,7 +199,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-ov_mcm_chipexo_mcm4_g1_rep1_pos-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1b7837",
+                                "negColor": "#98c2a5",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -225,7 +231,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-ov_mcm_chipexo_mcm4_g1_rep1_neg-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1b7837",
+                                "negColor": "#1b7837",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -251,7 +263,12 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc_mcm_g1_chipexo_orc2_g1_rep1-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#1a5276"
+                            }
+                        }
                     }
                 ]
             },
@@ -277,7 +294,12 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc_mcm_g1_chipexo_mcm4_g1_rep1-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1b7837",
+                                "negColor": "#1b7837"
+                            }
+                        }
                     }
                 ]
             },
@@ -303,7 +325,12 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g1_vs_g2_chipexo_orc2_g2_rep1-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d95f02",
+                                "negColor": "#d95f02"
+                            }
+                        }
                     }
                 ]
             },
@@ -329,10 +356,11 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-mcm4_g1_reps_chipexo_mcm4_g1_rep2-display",
                         "autoscale": "local",
-                        "minScore": 0,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#66c2a5",
+                                "negColor": "#66c2a5"
                             }
                         }
                     }
@@ -360,10 +388,11 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g1_reps_chipexo_orc2_g1_rep2-display",
                         "autoscale": "local",
-                        "minScore": 0,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#67a9cf",
+                                "negColor": "#67a9cf"
                             }
                         }
                     }
@@ -391,10 +420,11 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g2_reps_chipexo_orc2_g2_rep2-display",
                         "autoscale": "local",
-                        "minScore": 0,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#fdae61",
+                                "negColor": "#fdae61"
                             }
                         }
                     }
@@ -422,7 +452,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-mcm4_g1_strand_chipexo_mcm4_g1_rep2_pos-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#66c2a5",
+                                "negColor": "#bae4d7",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -448,7 +484,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-mcm4_g1_strand_chipexo_mcm4_g1_rep2_neg-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#66c2a5",
+                                "negColor": "#66c2a5",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -474,7 +516,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g1_strand_chipexo_orc2_g1_rep1_pos-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#98b1c1",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -500,7 +548,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g1_strand_chipexo_orc2_g1_rep1_neg-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#1a5276",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -526,7 +580,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g1_strand_chipexo_orc2_g1_rep2_pos-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#67a9cf",
+                                "negColor": "#bbd8e9",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -552,7 +612,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g1_strand_chipexo_orc2_g1_rep2_neg-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#67a9cf",
+                                "negColor": "#67a9cf",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -578,7 +644,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g2_strand_chipexo_orc2_g2_rep1_pos-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d95f02",
+                                "negColor": "#eeb78d",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -604,7 +676,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g2_strand_chipexo_orc2_g2_rep1_neg-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d95f02",
+                                "negColor": "#d95f02",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -630,7 +708,13 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g2_strand_chipexo_orc2_g2_rep2_pos-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#fdae61",
+                                "negColor": "#fedbb8",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -656,15 +740,75 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-orc2_g2_strand_chipexo_orc2_g2_rep2_neg-display",
                         "autoscale": "local",
-                        "minScore": -150
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#fdae61",
+                                "negColor": "#fdae61",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
             {
                 "type": "FeatureTrack",
+                "trackId": "sacCer3-reuter2024_fp_mcm_dh_g1",
+                "name": "MCM fp (Reuter)",
+                "description": "MCM2-7 double-hexamer footprints in G1 published by Reuter et al. (2024), 308; indexed on OriDB's origin list, so a missing footprint is not evidence against a site",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "ORC and MCM2-7 ChIP-exo in G1 and G2 arrest (Reuter et al. 2024), as deposited on sacCer3"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.mcm_dh_g1.bb"
+                    }
+                }
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-reuter2024_fp_orc_g2",
+                "name": "ORC fp (Reuter)",
+                "description": "ORC footprints in G2 published by Reuter et al. (2024), 323; indexed on OriDB's origin list",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "ORC and MCM2-7 ChIP-exo in G1 and G2 arrest (Reuter et al. 2024), as deposited on sacCer3"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.orc_g2.bb"
+                    }
+                }
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-reuter2024_fp_orc_nonorigin",
+                "name": "ORC-only (Reuter)",
+                "description": "ORC footprints that Reuter et al. (2024) annotate as non-origin sites, 242: ORC bound with no MCM2-7 loaded",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "ORC and MCM2-7 ChIP-exo in G1 and G2 arrest (Reuter et al. 2024), as deposited on sacCer3"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/reuter2024/chipexo.footprints.orc_nonorigin.bb"
+                    }
+                }
+            },
+            {
+                "type": "FeatureTrack",
                 "trackId": "sacCer3-ov_init",
-                "name": "Init zones (McGuffee 2013)",
-                "description": "Initiation zones called from the Okazaki-fragment initiation signal (McGuffee et al. 2013)",
+                "name": "IZ (McGuffee)",
+                "description": "Initiation zones called from the Okazaki-fragment initiation signal (McGuffee et al. 2013), shaded by efficiency (OEM)",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -676,13 +820,23 @@
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.initiation_sites.bb"
                     }
-                }
+                },
+                "displays": [
+                    {
+                        "type": "LinearBasicDisplay",
+                        "displayId": "sacCer3-ov_init-display",
+                        "renderer": {
+                            "type": "SvgFeatureRenderer",
+                            "color1": "jexl:'rgba(26,82,118,'+(get(feature,'score')<100?0.1:get(feature,'score')/1000)+')'"
+                        }
+                    }
+                ]
             },
             {
                 "type": "QuantitativeTrack",
                 "trackId": "sacCer3-ov_fd",
-                "name": "Fork dir (McGuffee 2013)",
-                "description": "Replication fork directionality from Okazaki fragment strand ratio (McGuffee et al. 2013)",
+                "name": "RFD (McGuffee)",
+                "description": "Replication fork directionality from Okazaki-fragment strand ratio (McGuffee et al. 2013): +1 all forks rightward, -1 all leftward; an origin is where it rises through zero",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -700,7 +854,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-ov_fd-display",
                         "autoscale": "local",
-                        "minScore": -1
+                        "minScore": -1,
+                        "maxScore": 1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#98b1c1",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -726,7 +888,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-initiation_okseq_derivative-display",
                         "autoscale": "local",
-                        "minScore": -0.5
+                        "minScore": -0.5,
+                        "maxScore": 0.7,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#b2432f",
+                                "negColor": "#dcaaa1",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -752,7 +922,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-initiation_okseq_oem-display",
                         "autoscale": "local",
-                        "minScore": -0.5
+                        "minScore": -0.5,
+                        "maxScore": 0.7,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d68910",
+                                "negColor": "#edca93",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -778,7 +956,14 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-strands_okseq_watson-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 6000,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#1a5276"
+                            }
+                        }
                     }
                 ]
             },
@@ -804,14 +989,21 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-strands_okseq_crick-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 6000,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#b2432f",
+                                "negColor": "#b2432f"
+                            }
+                        }
                     }
                 ]
             },
             {
                 "type": "QuantitativeTrack",
                 "trackId": "sacCer3-ov_timing",
-                "name": "Trep (Muller 2014)",
+                "name": "Trep (Muller)",
                 "description": "Replication timing: Trep in minutes from sync-seq (Muller et al. 2014); early replication plots high",
                 "assemblyNames": [
                     "sacCer3"
@@ -832,9 +1024,12 @@
                         "autoscale": "local",
                         "inverted": true,
                         "minScore": 25,
+                        "maxScore": 85,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#6a3d9a",
+                                "negColor": "#6a3d9a"
                             }
                         }
                     }
@@ -862,7 +1057,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_90min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#808080",
+                                "negColor": "#c6c6c6",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -888,7 +1091,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_50min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#ee82ee",
+                                "negColor": "#f7c7f7",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -914,7 +1125,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_45min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#008000",
+                                "negColor": "#8cc68c",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -940,7 +1159,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_40min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#ffd700",
+                                "negColor": "#ffed8c",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -966,7 +1193,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_35min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#0000ff",
+                                "negColor": "#8c8cff",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -992,7 +1227,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_30min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#dc143c",
+                                "negColor": "#ef95a7",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -1018,7 +1261,15 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "sacCer3-timecourse_syncseq_AUY077_25min_smooth-display",
                         "autoscale": "local",
-                        "minScore": 0.9
+                        "minScore": 0.9,
+                        "maxScore": 2.1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#7fa8d9",
+                                "negColor": "#c5d8ee",
+                                "bicolorPivotValue": 1
+                            }
+                        }
                     }
                 ]
             },
@@ -1045,9 +1296,13 @@
                         "displayId": "sacCer3-sortseq_ploidy_sortseq_T9475_SOLiD_smooth-display",
                         "autoscale": "local",
                         "minScore": 0.9,
+                        "maxScore": 2.1,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#000000",
+                                "negColor": "#8c8c8c",
+                                "bicolorPivotValue": 1
                             }
                         }
                     }
@@ -1076,9 +1331,13 @@
                         "displayId": "sacCer3-sortseq_ploidy_sortseq_T7107_SOLiD_smooth-display",
                         "autoscale": "local",
                         "minScore": 0.9,
+                        "maxScore": 2.1,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#808080",
+                                "negColor": "#c6c6c6",
+                                "bicolorPivotValue": 1
                             }
                         }
                     }
@@ -1107,9 +1366,13 @@
                         "displayId": "sacCer3-sortseq_platform_sortseq_T9475_Illumina_smooth-display",
                         "autoscale": "local",
                         "minScore": 0.9,
+                        "maxScore": 2.1,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#4b4b4b",
+                                "negColor": "#aeaeae",
+                                "bicolorPivotValue": 1
                             }
                         }
                     }
@@ -1117,9 +1380,9 @@
             },
             {
                 "type": "QuantitativeTrack",
-                "trackId": "sacCer3-mfaseq_mfaseq_T7107_smooth",
-                "name": "MFA-seq",
-                "description": "Muller et al. (2014): MFA-seq replication profile, exponential vs stationary phase",
+                "trackId": "sacCer3-muller2014_mfaseq",
+                "name": "MFA-seq (Muller)",
+                "description": "Muller et al. (2014): marker frequency analysis, exponential versus stationary phase (T7107)",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -1135,12 +1398,16 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "sacCer3-mfaseq_mfaseq_T7107_smooth-display",
+                        "displayId": "sacCer3-muller2014_mfaseq-display",
                         "autoscale": "local",
                         "minScore": 0.9,
+                        "maxScore": 1.5,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#000000",
+                                "negColor": "#8c8c8c",
+                                "bicolorPivotValue": 1
                             }
                         }
                     }
@@ -1148,9 +1415,9 @@
             },
             {
                 "type": "QuantitativeTrack",
-                "trackId": "sacCer3-hu_hu_CAY106_smooth",
-                "name": "HU 60 min",
-                "description": "Muller et al. (2014): HU-stalled fork origin mapping, 60 min after release (CAY106)",
+                "trackId": "sacCer3-muller2014_hu",
+                "name": "HU (Muller 2014)",
+                "description": "Muller et al. (2014): origin mapping by replication forks stalled in hydroxyurea (rad53 sml1)",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -1166,12 +1433,16 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "sacCer3-hu_hu_CAY106_smooth-display",
+                        "displayId": "sacCer3-muller2014_hu-display",
                         "autoscale": "local",
                         "minScore": 0.9,
+                        "maxScore": 2.1,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#d73027",
+                                "negColor": "#eda29e",
+                                "bicolorPivotValue": 1
                             }
                         }
                     }
@@ -1180,8 +1451,8 @@
             {
                 "type": "FeatureTrack",
                 "trackId": "sacCer3-muller2014_trep_peaks",
-                "name": "Trep peaks (Muller 2014)",
-                "description": "Origin calls from the Muller et al. (2014) Trep profile: local minima of replication time, called by OriDB",
+                "name": "Trep min (Muller)",
+                "description": "Local minima of replication time in the Muller et al. (2014) Trep profile, called by OriDB (2 kb smoothing, at least 2 min prominence): the earliest point of a region, usually but not always an origin",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -1193,13 +1464,51 @@
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/muller2014/syncseq.trep.peaks.bb"
                     }
-                }
+                },
+                "displays": [
+                    {
+                        "type": "LinearBasicDisplay",
+                        "displayId": "sacCer3-muller2014_trep_peaks-display",
+                        "renderer": {
+                            "type": "SvgFeatureRenderer",
+                            "color1": "jexl:'rgba(0,0,0,'+(get(feature,'score')<100?0.1:get(feature,'score')/1000)+')'"
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-foss2024_mcm_sites",
+                "name": "MCM (Foss 2024)",
+                "description": "MCM2-7 binding sites by ChEC-seq in G1 (Foss et al. 2024), 17,618 single-base sites shaded by rank; OriDB v3 counts the top 500 towards its tiers",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "MCM2-7 binding sites by ChEC-seq in G1 (Foss et al. 2024), as deposited on sacCer3"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/foss2024/mcmchec.sites.bb"
+                    }
+                },
+                "displays": [
+                    {
+                        "type": "LinearBasicDisplay",
+                        "displayId": "sacCer3-foss2024_mcm_sites-display",
+                        "renderer": {
+                            "type": "SvgFeatureRenderer",
+                            "color1": "jexl:'rgba(27,120,55,'+(get(feature,'score')<100?0.1:get(feature,'score')/1000)+')'"
+                        }
+                    }
+                ]
             },
             {
                 "type": "QuantitativeTrack",
-                "trackId": "sacCer3-rfd_okseqhmm_rfd",
-                "name": "RFD",
-                "description": "RFD (C-W)/(C+W), 50 bp bins; +1 is every fork moving rightward, the same sign as McGuffee 2013 (no flip applied)",
+                "trackId": "sacCer3-liu2023_rfd",
+                "name": "RFD (Liu 2023)",
+                "description": "Liu et al. (2023), OKseqHMM: fork directionality from the Hennion 2020 Ok-seq (strain MCM869, EdU, asynchronous), 50 bp bins; display only, not used by OriDB v3",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -1215,17 +1524,43 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "sacCer3-rfd_okseqhmm_rfd-display",
+                        "displayId": "sacCer3-liu2023_rfd-display",
                         "autoscale": "local",
-                        "minScore": -1
+                        "minScore": -1,
+                        "maxScore": 1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#98b1c1",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
             {
+                "type": "FeatureTrack",
+                "trackId": "sacCer3-liu2023_flat",
+                "name": "Flat (Liu 2023)",
+                "description": "OKseqHMM flat zones (Liu et al. 2023): HMM segments of constant RFD in the Hennion 2020 Ok-seq, high and low told apart by hmm_state; display only, not used by OriDB v3",
+                "assemblyNames": [
+                    "sacCer3"
+                ],
+                "category": [
+                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bb"
+                    }
+                }
+            },
+            {
                 "type": "QuantitativeTrack",
-                "trackId": "sacCer3-oem_okseqhmm_oem_10kb",
-                "name": "OEM 10 kb",
-                "description": "Origin efficiency metric, 10 kb window, as published; the window the hub's McGuffee 2013 OEM uses",
+                "trackId": "sacCer3-liu2023_oem",
+                "name": "OEM (Liu 2023)",
+                "description": "Liu et al. (2023), OKseqHMM: origin efficiency metric over 10 kb from the Hennion 2020 Ok-seq (strain MCM869, EdU, asynchronous); display only, not used by OriDB v3",
                 "assemblyNames": [
                     "sacCer3"
                 ],
@@ -1241,9 +1576,17 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "sacCer3-oem_okseqhmm_oem_10kb-display",
+                        "displayId": "sacCer3-liu2023_oem-display",
                         "autoscale": "local",
-                        "minScore": -0.5
+                        "minScore": -0.5,
+                        "maxScore": 0.7,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d68910",
+                                "negColor": "#edca93",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
@@ -1280,24 +1623,6 @@
                     "type": "BigBedAdapter",
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.tz.bb"
-                    }
-                }
-            },
-            {
-                "type": "FeatureTrack",
-                "trackId": "sacCer3-liu2023_flat",
-                "name": "Flat (Liu 2023)",
-                "description": "OKseqHMM flat zones (Liu et al. 2023): HMM segments of constant RFD in the Hennion 2020 Ok-seq, high and low told apart by hmm_state; display only, not used by OriDB v3",
-                "assemblyNames": [
-                    "sacCer3"
-                ],
-                "category": [
-                    "OKseqHMM segmentation and RFD of the Hennion 2020 yeast Ok-seq (Liu et al. 2023), as published on sacCer3; display only"
-                ],
-                "adapter": {
-                    "type": "BigBedAdapter",
-                    "bigBedLocation": {
-                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/liu2023/okseqhmm.flat.bb"
                     }
                 }
             },
@@ -1370,34 +1695,8 @@
             {
                 "type": "QuantitativeTrack",
                 "trackId": "ASM294v2-ov_sp_mcm",
-                "name": "Mcm2 ChEC (Foss 2021)",
-                "description": "MCM2-7 occupancy by chromatin endogenous cleavage in hydroxyurea (Foss et al. 2021); 1 is average coverage",
-                "assemblyNames": [
-                    "ASM294v2"
-                ],
-                "category": [
-                    "Mcm2-ChEC in S. pombe (Foss et al. 2021), per-base read depths binned to 25 bp on ASM294v2"
-                ],
-                "adapter": {
-                    "type": "BigWigAdapter",
-                    "bigWigLocation": {
-                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/foss2021/mcm2chec.hu_rep1.all.bw"
-                    }
-                },
-                "displays": [
-                    {
-                        "type": "LinearWiggleDisplay",
-                        "displayId": "ASM294v2-ov_sp_mcm-display",
-                        "autoscale": "local",
-                        "minScore": 0
-                    }
-                ]
-            },
-            {
-                "type": "QuantitativeTrack",
-                "trackId": "ASM294v2-mcm_all_mcm2chec_g1_rep1_all",
-                "name": "Mcm2 G1 rep1",
-                "description": "Mcm2-ChEC, G1 arrest, replicate 1, all fragment sizes",
+                "name": "MCM (Foss 2021)",
+                "description": "MCM2-7 occupancy by chromatin endogenous cleavage in G1-arrested cells, where the helicase is loaded (Foss et al. 2021); 1 is average coverage",
                 "assemblyNames": [
                     "ASM294v2"
                 ],
@@ -1413,9 +1712,49 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "ASM294v2-mcm_all_mcm2chec_g1_rep1_all-display",
+                        "displayId": "ASM294v2-ov_sp_mcm-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1b7837",
+                                "negColor": "#1b7837"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "QuantitativeTrack",
+                "trackId": "ASM294v2-mcm_all_mcm2chec_hu_rep1_all",
+                "name": "Mcm2 HU rep1",
+                "description": "Mcm2-ChEC, hydroxyurea, replicate 1, all fragment sizes",
+                "assemblyNames": [
+                    "ASM294v2"
+                ],
+                "category": [
+                    "Mcm2-ChEC in S. pombe (Foss et al. 2021), per-base read depths binned to 25 bp on ASM294v2"
+                ],
+                "adapter": {
+                    "type": "BigWigAdapter",
+                    "bigWigLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/foss2021/mcm2chec.hu_rep1.all.bw"
+                    }
+                },
+                "displays": [
+                    {
+                        "type": "LinearWiggleDisplay",
+                        "displayId": "ASM294v2-mcm_all_mcm2chec_hu_rep1_all-display",
+                        "autoscale": "local",
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#1a5276"
+                            }
+                        }
                     }
                 ]
             },
@@ -1441,7 +1780,14 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "ASM294v2-mcm_51_100_mcm2chec_hu_rep1_51_100bp-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#1a5276"
+                            }
+                        }
                     }
                 ]
             },
@@ -1467,7 +1813,14 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "ASM294v2-mcm_51_100_mcm2chec_g1_rep1_51_100bp-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d95f02",
+                                "negColor": "#d95f02"
+                            }
+                        }
                     }
                 ]
             },
@@ -1493,7 +1846,14 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "ASM294v2-mcm_151_200_mcm2chec_hu_rep1_151_200bp-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#1a5276"
+                            }
+                        }
                     }
                 ]
             },
@@ -1519,7 +1879,14 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "ASM294v2-mcm_151_200_mcm2chec_g1_rep1_151_200bp-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#d95f02",
+                                "negColor": "#d95f02"
+                            }
+                        }
                     }
                 ]
             },
@@ -1545,15 +1912,22 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "ASM294v2-mcm_reps_mcm2chec_hu_rep2_all-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#7570b3",
+                                "negColor": "#7570b3"
+                            }
+                        }
                     }
                 ]
             },
             {
                 "type": "QuantitativeTrack",
-                "trackId": "ASM294v2-mnase_control_free_mnase_rep1",
-                "name": "Free MNase",
-                "description": "Free MNase control, replicate 1",
+                "trackId": "ASM294v2-foss2021_mnase_control",
+                "name": "MNase (Foss 2021)",
+                "description": "Free MNase without a tethered protein (Foss et al. 2021): the accessibility background that Mcm2-ChEC signal is read against",
                 "assemblyNames": [
                     "ASM294v2"
                 ],
@@ -1569,17 +1943,24 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "ASM294v2-mnase_control_free_mnase_rep1-display",
+                        "displayId": "ASM294v2-foss2021_mnase_control-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 10,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#7570b3",
+                                "negColor": "#7570b3"
+                            }
+                        }
                     }
                 ]
             },
             {
                 "type": "FeatureTrack",
                 "trackId": "ASM294v2-ov_sp_init",
-                "name": "Origins (Daigaku 2015)",
-                "description": "Origin calls with firing efficiency from polymerase usage (Daigaku et al. 2015)",
+                "name": "Origins (Daigaku)",
+                "description": "Pu-seq origin calls (Daigaku et al. 2015), not OriDB records: shaded by firing efficiency",
                 "assemblyNames": [
                     "ASM294v2"
                 ],
@@ -1591,13 +1972,23 @@
                     "bigBedLocation": {
                         "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.origins.bb"
                     }
-                }
+                },
+                "displays": [
+                    {
+                        "type": "LinearBasicDisplay",
+                        "displayId": "ASM294v2-ov_sp_init-display",
+                        "renderer": {
+                            "type": "SvgFeatureRenderer",
+                            "color1": "jexl:'rgba(26,82,118,'+(get(feature,'score')<100?0.1:get(feature,'score')/1000)+')'"
+                        }
+                    }
+                ]
             },
             {
                 "type": "QuantitativeTrack",
                 "trackId": "ASM294v2-ov_sp_fd",
-                "name": "Fork dir (Daigaku 2015)",
-                "description": "Fraction of forks moving leftward, from polymerase usage (Daigaku et al. 2015)",
+                "name": "RFD (Daigaku)",
+                "description": "Replication fork directionality from polymerase usage (Daigaku et al. 2015): +1 all forks rightward, -1 all leftward; an origin is where it rises through zero",
                 "assemblyNames": [
                     "ASM294v2"
                 ],
@@ -1607,7 +1998,7 @@
                 "adapter": {
                     "type": "BigWigAdapter",
                     "bigWigLocation": {
-                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.leftward_fork.bw"
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/daigaku2015/puseq.rfd.bw"
                     }
                 },
                 "displays": [
@@ -1615,15 +2006,23 @@
                         "type": "LinearWiggleDisplay",
                         "displayId": "ASM294v2-ov_sp_fd-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": -1,
+                        "maxScore": 1,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#1a5276",
+                                "negColor": "#98b1c1",
+                                "bicolorPivotValue": 0
+                            }
+                        }
                     }
                 ]
             },
             {
                 "type": "QuantitativeTrack",
                 "trackId": "ASM294v2-ov_sp_timing",
-                "name": "Trep (Daigaku 2015)",
-                "description": "Replication timing: Trep in minutes from polymerase usage (Daigaku et al. 2015); early replication plots high",
+                "name": "Timing (Daigaku)",
+                "description": "Modelled replication time from Pu-seq fork directions in an asynchronous culture (Daigaku et al. 2015), not a measured time course; early replication plots high",
                 "assemblyNames": [
                     "ASM294v2"
                 ],
@@ -1643,9 +2042,12 @@
                         "autoscale": "local",
                         "inverted": true,
                         "minScore": 20,
+                        "maxScore": 60,
                         "renderers": {
                             "XYPlotRenderer": {
-                                "filled": false
+                                "filled": false,
+                                "posColor": "#6a3d9a",
+                                "negColor": "#6a3d9a"
                             }
                         }
                     }
@@ -1653,9 +2055,9 @@
             },
             {
                 "type": "QuantitativeTrack",
-                "trackId": "ASM294v2-termination_puseq_termination",
-                "name": "Termination",
-                "description": "Termination events as a percentage per window (Daigaku et al. 2015)",
+                "trackId": "ASM294v2-daigaku2015_termination",
+                "name": "Term. (Daigaku)",
+                "description": "Percentage of termination events, from polymerase usage (Daigaku et al. 2015); published as a 1 kb window every 300 bp and drawn in 300 bp bins at the window centre",
                 "assemblyNames": [
                     "ASM294v2"
                 ],
@@ -1671,11 +2073,54 @@
                 "displays": [
                     {
                         "type": "LinearWiggleDisplay",
-                        "displayId": "ASM294v2-termination_puseq_termination-display",
+                        "displayId": "ASM294v2-daigaku2015_termination-display",
                         "autoscale": "local",
-                        "minScore": 0
+                        "minScore": 0,
+                        "maxScore": 14,
+                        "renderers": {
+                            "XYPlotRenderer": {
+                                "posColor": "#b15928",
+                                "negColor": "#b15928"
+                            }
+                        }
                     }
                 ]
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "ASM294v2-pombase_protein_coding",
+                "name": "Genes (PomBase)",
+                "description": "Protein-coding genes from PomBase (2026-12-01): 4,383 with a biological role in green, 638 uncharacterised in blue, 98 dubious in grey; exons, UTRs thin",
+                "assemblyNames": [
+                    "ASM294v2"
+                ],
+                "category": [
+                    "Gene annotation from PomBase (pombase-2026-12-01)"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/pombase/pombase.protein_coding.bb"
+                    }
+                }
+            },
+            {
+                "type": "FeatureTrack",
+                "trackId": "ASM294v2-pombase_rna_genes",
+                "name": "RNA (PomBase)",
+                "description": "Structural RNA genes from PomBase (2026-12-01): 196 tRNA in purple, 74 snoRNA orange, 37 sncRNA green, 49 rRNA pink, 5 snRNA yellow; lncRNA genes not shown",
+                "assemblyNames": [
+                    "ASM294v2"
+                ],
+                "category": [
+                    "Gene annotation from PomBase (pombase-2026-12-01)"
+                ],
+                "adapter": {
+                    "type": "BigBedAdapter",
+                    "bigBedLocation": {
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/GCF_000002945.1/pombase/pombase.rna_genes.bb"
+                    }
+                }
             }
         ]
     },
@@ -1691,6 +2136,8 @@
             "sacCer3-ov_timing"
         ],
         "ASM294v2": [
+            "ASM294v2-pombase_protein_coding",
+            "ASM294v2-pombase_rna_genes",
             "ASM294v2-ov_origins",
             "ASM294v2-ov_sp_mcm",
             "ASM294v2-ov_sp_init",
