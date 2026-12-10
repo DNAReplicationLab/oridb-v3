@@ -163,6 +163,7 @@ def data_sources(release: dict) -> list[dict[str, object]]:
                         'studies', {}).get(t, {}).get('pmid', '')})
     for f, role in (('curated_ars_assays.tsv', 'ARS assays published since OriDB v2'),
                     ('ars_assay_strength.tsv', 'assay strength for v2 records'),
+                    ('assay_citations.tsv', 'citations for v2 assay records stored without one'),
                     ('retired_v2_sites.tsv', 'v2 origins withdrawn, and merged into'),
                     ('origin_accessions.tsv', 'accessions of sites with no v2 record'),
                     ('reuter2024_A_elements.tsv', 'predicted A elements'),

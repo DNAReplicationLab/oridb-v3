@@ -56,6 +56,16 @@ the two builds is why the released data records `source_chromosome` separately.
   refuse an annotation that no longer matches its record. Current content: 42 records from
   Additional file 10 of Xu et al. 2006 (PMID 17067396), where "+" is stored as `strong`.
 
+`assay_citations.tsv`
+: A PubMed ID for an OriDB v2 assay record that v2 stored without one (Phase 9, site
+  review R032). Keyed by the v2 table and row id (`source_table`, `source_id`), with `pmid`,
+  the record's `assembly`, `chromosome`, `start` and `end` repeated so the build can refuse
+  a row that no longer matches its record, the `citation` in words, the `basis` for it and
+  when it was `checked`. It may only fill an empty citation: a row for a record that v2
+  already cites, or that matches no uncited record, stops the build. Current content: 10
+  `sc_cloned_ori` records (ARS301, ARS302, ARS303, ARS320, ARS416/ARS1, ARS502, ARS503,
+  ARS519, ARS521, ARS523).
+
 `pubmed_cache.tsv`
 : Citation records keyed by PMID, read by the build's `release` stage, doing two jobs. A row with
   every field **stands in** for a study v2 never held, because v2's cached PubMed table stops
@@ -63,8 +73,8 @@ the two builds is why the released data records `source_chromosome` separately.
   and leaving the rest alone — v2 stored no DOI for the pre-2002 literature, where the
   journals have since registered one. The build only ever fills an empty field; the cache
   never overwrites v2. The `source` column says where each row came from and how it was
-  checked, so an added citation can be audited rather than trusted. Current content: 6 full
-  records and 26 DOI-only rows. The build never writes
+  checked, so an added citation can be audited rather than trusted. Current content: 7 full
+  records and 27 DOI-only rows. The build never writes
   this file and never goes to the network: a cited PMID that neither v2 nor this cache holds
   stops the build with a message naming it. Add it with `bin/refresh_pubmed_cache.py PMID`,
   which fetches only PMIDs not already here, keeps every column including `source`, and

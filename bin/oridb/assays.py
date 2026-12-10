@@ -112,6 +112,28 @@ def load(inputs, accession: dict, retired: dict) -> tuple[list[Record], list[Rec
             sys.exit(f"ars_assay_strength.tsv: bad strength {g['strength']!r}")
         strength_of[(g['source_table'], g['source_id'])] = g
     used = set()
+    # reference/assay_citations.tsv: a PubMed ID for a v2 record that has none. It may
+    # only fill an empty citation, and it must repeat the record's position.
+    citation_of = {}
+    for c in inputs.assay_citations:
+        key = (c['source_table'], c['source_id'])
+        if key in citation_of or not c['pmid'].isdigit():
+            sys.exit(f'assay_citations.tsv: duplicate or bad row {key}')
+        citation_of[key] = c
+    cited_used = set()
+
+    def cited(table: str, r: dict) -> str:
+        pmid = pmid_of(r)
+        c = citation_of.get((table, str(r['id'])))
+        if c is None:
+            return pmid
+        if pmid:
+            sys.exit(f"assay_citations.tsv: {table}:{r['id']} already cites {pmid} in v2")
+        if (c['chromosome'], c['start'], c['end']) != (
+                seqname('sc', int(r['chr'])), str(r['start']), str(r['end'])):
+            sys.exit(f"assay_citations.tsv: {table}:{r['id']} does not match the v2 record")
+        cited_used.add((table, str(r['id'])))
+        return c['pmid']
 
     def lifted(chrom: int, start: int, end: int):
         c, s, e, status = lifter.lift(seqname('sc', chrom), start, end)
@@ -124,7 +146,7 @@ def load(inputs, accession: dict, retired: dict) -> tuple[list[Record], list[Rec
                                       (GEL, 'sc_2D_gel', 'enzyme')):
         for r in tables[table]:
             chrom, start, end = int(r['chr']), int(r['start']), int(r['end'])
-            pmid = pmid_of(r)
+            pmid = cited(table, r)
             grade = strength_of.get((table, str(r['id'])))
             if grade is not None:
                 if (grade['chromosome'], grade['start'], grade['end'], grade['pmid']) != (
@@ -161,8 +183,12 @@ def load(inputs, accession: dict, retired: dict) -> tuple[list[Record], list[Rec
             source_table='sc_cloned_no_ori', source_id=str(r['id']), method=NEGATIVE,
             result='negative', v2_chr=chrom, v2_start=start, v2_end=end, chromosome=c,
             start=s, end=e, lift_status=status, name=no_null(unescape(str(r['name'] or ''))),
-            pmid=pmid_of(r), detail='no autonomous replication',
+            pmid=cited('sc_cloned_no_ori', r), detail='no autonomous replication',
             extra={'other_names': no_null(unescape(str(r['othernames'] or '')))}))
+
+    stale_cite = sorted(f'{t}:{i}' for t, i in set(citation_of) - cited_used)
+    if stale_cite:
+        sys.exit(f'assay_citations.tsv: no uncited v2 evidence record for {stale_cite}')
 
     labels = set()
     for cr in inputs.curated_assays:

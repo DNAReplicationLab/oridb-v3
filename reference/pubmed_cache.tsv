@@ -1,4 +1,5 @@
 pmid	doi	year	journal	first_author	n_authors	title	source
+388229	10.1038/282039a0						PubMed record via the PubMed connector (get_article_metadata), DOI only, 2026-12-10; v2 holds the rest of the record
 1536007	10.1126/science.1536007						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
 1683846	10.1093/genetics/129.2.343						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
 2018976	10.1016/0092-8674(91)90468-e						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
@@ -6,6 +7,7 @@ pmid	doi	year	journal	first_author	n_authors	title	source
 3277180	10.1073/pnas.85.3.743						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
 3284655	10.1016/0092-8674(88)90164-x						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
 3529036	10.1093/nar/14.15.6247						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
+6092645	10.1016/0022-2836(84)90313-9	1984	J Mol Biol	Feldman, J B	3	Identification of sites required for repression of a silent mating type locus in yeast.	PubMed record via the PubMed connector (get_article_metadata), transcribed by hand 2026-12-10 because bin/refresh_pubmed_cache.py got HTTP 403 from E-utilities here; cited by reference/assay_citations.tsv (Phase 9, R032)
 6327056	10.1016/0092-8674(84)90326-x						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
 6392851	10.1128/mcb.4.11.2455-2466.1984						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23
 7028571	10.1016/0378-1119(81)90125-6						PubMed esummary (DOI only); the DOI resolves in Crossref to a record whose title matches this one exactly once XML markup is stripped, checked 2026-11-23

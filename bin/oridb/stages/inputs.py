@@ -19,6 +19,9 @@ from ..tsv import read_reference, read_tsv
 CURATED_ASSAYS = REFERENCE / 'curated_ars_assays.tsv'
 ASSAY_STRENGTH = REFERENCE / 'ars_assay_strength.tsv'
 PUBMED_CACHE = REFERENCE / 'pubmed_cache.tsv'
+# Citations curated for v2 assay records that v2 stored without a PubMed ID (Phase 9,
+# finding R032). Keyed by the v2 table and row; position repeated as a guard.
+ASSAY_CITATIONS = REFERENCE / 'assay_citations.tsv'
 # v2 origins withdrawn since they were first published, each with the release that
 # withdrew it, the reason and the site it was merged into. The v2 extract itself is
 # frozen; this overlay is how a v2 record is withdrawn (see reference/README.md).
@@ -41,6 +44,7 @@ class Inputs:
     v2: dict[str, list[dict[str, str]]]
     curated_assays: list[dict[str, str]]
     assay_strength: list[dict[str, str]]
+    assay_citations: list[dict[str, str]]
     retired_v2: list[dict[str, str]]
     pubmed_cache: list[dict[str, str]]
     origin_accessions: list[dict[str, str]]
@@ -71,6 +75,7 @@ def run(ctx) -> None:
         manifest=manifest, v2=tables,
         curated_assays=read_reference(CURATED_ASSAYS),
         assay_strength=read_reference(ASSAY_STRENGTH),
+        assay_citations=read_reference(ASSAY_CITATIONS) if ASSAY_CITATIONS.exists() else [],
         retired_v2=read_reference(RETIRED_V2),
         pubmed_cache=read_reference(PUBMED_CACHE),
         origin_accessions=frozen,
