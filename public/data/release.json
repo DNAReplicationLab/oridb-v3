@@ -1702,12 +1702,12 @@
       "bytes": 13126
     },
     "public/assets/jbrowse.json": {
-      "sha256": "12eeeeffd2bc3b421d15c42d07e1dbe64ce5b347c8c2d347099e49455619ad79",
-      "bytes": 96237
+      "sha256": "fe0c871671e429c6c2d7185dff0fe997631451b908ad1de7ff9f237f8feb1542",
+      "bytes": 96229
     },
     "public/data/datahub.json": {
-      "sha256": "1c90a865e0eb0290d40fbbe7a44766646614d68439c9bf8794d3b65ffcfd19d4",
-      "bytes": 122645
+      "sha256": "e59b61a94a1b461c960fc03ecb33aa52acff0f8d4bf83e21cc9615d527781ff0",
+      "bytes": 122641
     },
     "public/data/LICENSE": {
       "sha256": "80c16329f019b750bc59d6f7201fb7a6743a6edf9f891dc463047868dec5114b",
