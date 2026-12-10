@@ -1,5 +1,10 @@
 # OriDB v3 site review — 22 November 2026
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 Scope: every page in `public/` (live at <https://v3.oridb.org/>), the templates in
 `public/app/`, `README.md` and the method notes in `docs/`, read against
 `public/data/release.json`, `origins.tsv`, `elements.tsv`, `evidence.tsv`,

@@ -1,5 +1,10 @@
 # Page structure for the trial site
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Design history.** The page plan from the start of the trial (November 2026), kept as a
 > record. It does not describe the current site: the tiers, pages and menu have changed.
 

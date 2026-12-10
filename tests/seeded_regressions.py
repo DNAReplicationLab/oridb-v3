@@ -41,7 +41,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv',
+TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv', 'retired.tsv',
           'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv')
 
 

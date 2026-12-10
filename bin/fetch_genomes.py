@@ -119,7 +119,9 @@ def write_chromosomes(blob: bytes, dest: Path) -> int:
     """Unpack a UCSC chromFa archive into dest as one chr*.fa per sequence."""
     dest.mkdir(parents=True, exist_ok=True)
     members: list[tuple[str, bytes]] = []
-    if blob[:2] == b'\x1f\x8b' or blob[:4] == b'ustar':
+    # gzip magic, or a plain tar, whose "ustar" magic sits at offset 257. The test
+    # used to compare four bytes with five and could never be true (code review P13).
+    if blob[:2] == b'\x1f\x8b' or blob[257:262] == b'ustar':
         with tarfile.open(fileobj=io.BytesIO(blob), mode='r:*') as tf:
             for m in tf.getmembers():
                 if m.isfile() and m.name.endswith(('.fa', '.fasta')) \

@@ -76,6 +76,13 @@ require ORIDB_APP_DIR . '/header.php';
   ?>
   <li id="<?= h($id) ?>">
     <?= h($text) ?>
+    <?php $fragments = is_array($issue) ? ($issue['fragments'] ?? []) : []; ?>
+    <?php if ($fragments !== []): ?>
+      <details class="more">
+        <summary>Show the <?= h(n_of(count($fragments), 'ARS-negative fragment record')) ?></summary>
+        <p class="idlist mono"><?= h(implode(', ', $fragments)) ?></p>
+      </details>
+    <?php endif; ?>
     <?php if ($accessions !== []): ?>
       <details class="more">
         <summary>Show the <?= h(n_of(count($accessions), 'identifier')) ?> listed</summary>
@@ -136,13 +143,29 @@ require ORIDB_APP_DIR . '/header.php';
 <?php endforeach; ?>
 
 <h2 id="retired">Withdrawn accessions</h2>
+<?php $retired = Data::retiredAll(); ?>
 <p>
-  Some accessions were minted for new origins during this trial and withdrawn when the rule
-  changed. An accession is never reused; the withdrawn ones are recorded, with the reason, in
-  <a href="<?= h($repo) ?>reference/origin_accessions.tsv">reference/origin_accessions.tsv</a>.
-  Their pages are not yet served with a notice of their own and currently return
-  &ldquo;Not found&rdquo;.
+  An accession is never reused. A withdrawn one still resolves: its page answers
+  <em>410 Gone</em> with the reason and, where the origin was merged into another, a link to
+  it. <?= h(ucfirst(n_of(count($retired), 'accession'))) ?> <?= count($retired) === 1 ? 'is' : 'are' ?>
+  withdrawn; the list is also published as <span class="mono">retired.tsv</span> on
+  <a href="downloads.php">Downloads</a>.
 </p>
+<?php if ($retired !== []): ?>
+<div class="tablewrap">
+<table>
+  <thead><tr><th scope="col">Accession</th><th scope="col">Withdrawn in</th><th scope="col">Reason</th><th scope="col">Merged into</th></tr></thead>
+  <tbody>
+  <?php foreach ($retired as $r): ?>
+    <tr><td><a class="mono" href="<?= h(u('origin.php', ['id' => $r['accession']])) ?>"><?= h($r['accession']) ?></a></td>
+        <td><?= h($r['retired_in']) ?></td>
+        <td><?= h($r['reason']) ?></td>
+        <td><?= $r['merged_into'] !== '' ? '<a class="mono" href="' . h(u('origin.php', ['id' => $r['merged_into']])) . '">' . h($r['merged_into']) . '</a>' : empty_mark('none') ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
+</div>
+<?php endif; ?>
 
 <h2 id="corrections">Sending a correction</h2>
 <p>

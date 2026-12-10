@@ -1,5 +1,10 @@
 # What counts as one site, and when a dataset supports it
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Status.** A design note. Sections 1–6 describe the rule before 29 Nov 2026 and the
 > reasoning for changing it; section 7 records the rule that was implemented and is current.
 > Counts are from the builds named in each section; the current counts are in

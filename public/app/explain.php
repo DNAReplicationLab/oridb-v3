@@ -131,24 +131,19 @@ function tier_definitions(bool $long = false): array
     $unscored = array_values(array_filter(Data::speciesList(),
         static fn (string $s): bool => !Data::speciesIsScored($s)));
 
-    $confirmed = 'An individual experiment is recorded for this DNA: a cloned fragment let a '
-        . 'plasmid replicate in yeast (an <a href="guide.php#g-ars">ARS assay</a>), or a '
-        . '<a href="guide.php#g-2d-gel">2D gel</a> examined replication intermediates at the '
-        . 'chromosomal locus.';
+    // The wording lives in release.json beside the rule it describes, written by
+    // bin/build_tiers.py, and README.md and docs/ are stamped from the same text by
+    // bin/render_docs.py, so a page and a document cannot state two rules (code
+    // review D1, D2). Only the sentences computed from the data are added here.
+    $text = Data::release()['tiers']['definitions'] ?? [];
+    $confirmed = rule_html((string) ($text['Confirmed'] ?? ''));
     if ($long) {
-        $confirmed .= ' An ARS assay shows that the cloned fragment <em>can</em> act as an origin; '
-            . 'it does not show that the origin fires in its normal chromosomal context. Where '
-            . 'genome-wide firing data (Ok-seq) also detect the origin, that indicates that it '
-            . 'does fire in the chromosome, and the origin page says so.';
+        $confirmed .= ' ' . rule_html((string) (Data::release()['tiers']['confirmed_caveat'] ?? ''));
     }
 
-    $likely = 'No such experiment, but at least two of the genome-wide datasets scored against '
-        . 'every origin detect it, and at least one of those measures '
-        . '<a href="guide.php#g-licensing">MCM loading (licensing)</a>.';
+    $likely = rule_html((string) ($text['Likely'] ?? ''));
 
-    $unsupported = 'No such experiment, and the test for Likely is not met: fewer than two of the '
-        . 'genome-wide datasets detect this origin, or those that do include no MCM dataset. '
-        . 'This describes the evidence, not the origin: it is not a claim that no origin is here.';
+    $unsupported = rule_html((string) ($text['Unsupported'] ?? ''));
     $cal = Data::confirmedCalibration();
     foreach ($cal as $sp => $c) {
         if ($c['fail'] > 0 && $c['confirmed'] > 0) {
@@ -161,8 +156,7 @@ function tier_definitions(bool $long = false): array
         }
     }
 
-    $notAssessed = 'No genome-wide dataset has yet been scored against origins of this species, '
-        . 'so the test for Likely cannot be applied.';
+    $notAssessed = rule_html((string) ($text['Not assessed'] ?? ''));
     if ($unscored !== []) {
         $notAssessed .= ' In this release that is every ' . species_list_html($unscored)
             . ' origin that is not Confirmed.';
@@ -185,12 +179,25 @@ function tier_definitions(bool $long = false): array
     ];
 }
 
-/** The ARS-negative flag, defined once. */
+/** The ARS-negative flag, defined once, in release.json. */
 function ars_negative_definition(): string
 {
-    return 'A cloned fragment overlapping this origin failed to replicate a plasmid (a negative '
-        . 'ARS assay). The flag describes the fragment that was tested and is separate from the '
-        . 'tier, so an origin can be Confirmed and flagged at once.';
+    return rule_html((string) (Data::release()['ars_negative_definition'] ?? ''));
+}
+
+/**
+ * Rule text from release.json as HTML: escaped, with [text](page.php#anchor) as a
+ * link, **text** as strong and *text* as emphasis. Only site-relative links are made
+ * into links, so the text cannot point a reader off the site.
+ */
+function rule_html(string $s): string
+{
+    $out = h($s);
+    $out = (string) preg_replace_callback('/\[([^\]]+)\]\(([a-z0-9_\-]+\.php(?:#[A-Za-z0-9_\-]+)?)\)/',
+        static fn (array $m): string => '<a href="' . $m[2] . '">' . $m[1] . '</a>', $out);
+    $out = (string) preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $out);
+
+    return (string) preg_replace('/\*([^*]+)\*/', '<em>$1</em>', $out);
 }
 
 /**

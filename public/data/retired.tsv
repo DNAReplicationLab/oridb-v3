@@ -1,0 +1,11 @@
+accession	retired_in	reason	merged_into
+ODB-SC-0088	3.0.0-trial.2	same origin as ODB-SC-0089 (ARS302): a 3,552 bp OriDB v2 record that contains the 276 bp ARS302 interval	ODB-SC-0089
+ODB-SC-0830	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
+ODB-SC-0831	3.0.0-trial.2	same origin as ODB-SC-0123 (ARS405): minted 161 bp from ARS405 from an MCM call inside ARS405's own support tolerance; a call within an existing site's tolerance no longer mints a site	ODB-SC-0123
+ODB-SC-0832	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
+ODB-SC-0833	3.0.0-trial.1	no cluster of calls creates this site under any rule this release has used	
+ODB-SC-0834	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
+ODB-SC-0835	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
+ODB-SC-0836	3.0.0-trial.1	no cluster of calls creates this site under any rule this release has used	
+ODB-SC-0838	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
+ODB-SC-0839	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	

@@ -1,5 +1,10 @@
 # Per-origin activity and replication time
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Status.** Describes the assignment rule of release `3.0.0-trial.1` (rule unified with
 > the tier on 29 Nov 2026). Counts under *History* were measured on earlier builds and are
 > kept for the argument, not as current figures; the current counts are in

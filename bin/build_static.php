@@ -104,6 +104,11 @@ foreach (Data::speciesList() as $species) {
 foreach (Data::origins() as $o) {
     $targets[] = ['origin.php', ['id' => $o['accession']]];
 }
+// A withdrawn accession keeps a page: the live site answers 410 Gone with the reason,
+// and the mirror, which cannot send a status, serves the same tombstone.
+foreach (Data::retiredAll() as $r) {
+    $targets[] = ['origin.php', ['id' => $r['accession']]];
+}
 
 // Dynamic endpoints with no PHP in a static mirror: alias them to pre-rendered files.
 $map = [];

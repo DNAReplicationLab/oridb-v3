@@ -241,6 +241,7 @@ if ($hubUrlOpt !== '') {
 $genomes = [];
 $nFiles = 0;
 $nTracks = 0;
+$releaseFiles = (json_decode((string) @file_get_contents($root . '/public/data/release.json'), true) ?: [])['files'] ?? [];
 foreach ($genomeStanzas as $g) {
     if (!isset($g['genome'], $g['trackDb'])) {
         continue;
@@ -353,6 +354,23 @@ foreach ($genomeStanzas as $g) {
         $json = hub_get($src, hub_join($tdbDir, $id . '/dataset.json'));
         if ($json !== null) {
             $record = json_decode($json, true) ?: [];
+        }
+        // OriDB's own tracks in the hub must have been built from THIS release's
+        // tables: their dataset.json records the md5 of every table read, and a
+        // difference means the hub serves another release (code review P6). The
+        // description is not written; rebuild the tracks with bin/release.sh.
+        if ($id === 'oridb_v3') {
+            $tables = $record['source']['tables'] ?? [];
+            if ($tables === []) {
+                $errors[] = "{$g['genome']}/oridb_v3/dataset.json records no source tables";
+            }
+            foreach ($tables as $table => $meta) {
+                $want = $releaseFiles[$table]['md5'] ?? '(not in release.json)';
+                if (($meta['md5'] ?? '') !== $want) {
+                    $errors[] = "{$g['genome']}/oridb_v3: {$table} md5 " . ($meta['md5'] ?? '?')
+                        . " differs from release.json ({$want}); rebuild the hub's OriDB tracks";
+                }
+            }
         }
         $groups = [];
         foreach ($d['groups'] as $name => $grp) {

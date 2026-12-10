@@ -1,5 +1,10 @@
 # Origin elements rebuilt, About split in two
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Design history.** A record of one round of changes to the origin page (November 2026),
 > kept for the reasoning. It does not describe the current page: the origin page, About
 > (now the Guide and Methods pages) and their wording have changed since.

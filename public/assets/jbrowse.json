@@ -108,7 +108,7 @@
                     "sacCer3"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.1 records on sacCer3"
+                    "OriDB 3.0.0-trial.2 records on sacCer3"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
@@ -136,7 +136,7 @@
                     "sacCer3"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.1 records on sacCer3"
+                    "OriDB 3.0.0-trial.2 records on sacCer3"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
@@ -168,7 +168,7 @@
                     "sacCer3"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.1 records on sacCer3"
+                    "OriDB 3.0.0-trial.2 records on sacCer3"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
@@ -1348,7 +1348,7 @@
                     "ASM294v2"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.1 records on ASM294v2"
+                    "OriDB 3.0.0-trial.2 records on ASM294v2"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",

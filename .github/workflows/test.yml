@@ -62,6 +62,14 @@ jobs:
         run: python3 bin/build_origin_ranks.py --check
       - name: Golden values, committed release
         run: python3 tests/golden_values.py --pages
+      - name: README and docs match release.json
+        run: python3 bin/render_docs.py --check
+      - name: A changed table needs a new release identifier; every accession resolves
+        run: |
+          base="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = pull_request ]; then base="${{ github.event.pull_request.base.sha }}"; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          python3 tests/release_identity.py --base "$base"
       - name: Rebuild
         run: bin/build_all.sh
       - name: The rebuild reproduces the committed release
@@ -69,6 +77,27 @@ jobs:
           git status --porcelain --untracked-files=all -- public/data reference public/assets
           git diff --exit-code -- public/data reference public/assets/*.svg
           test -z "$(git status --porcelain --untracked-files=all -- public/data reference public/assets)"
+
+  # The hub is part of the release (code review P6): the site's description of the hub,
+  # regenerated from the hub's main branch, must equal the committed one, and
+  # build_datahub.php refuses OriDB tracks built from tables other than release.json's.
+  # bin/release.sh pushes the hub before this repository, so this holds at every push.
+  hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: DNAReplicationLab/oridb-data-hub
+          path: hub
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+      - name: The hub's OriDB tracks are this release; datahub.json and jbrowse.json are current
+        run: |
+          php bin/build_datahub.php --hub-root hub
+          php bin/build_jbrowse.php --hub-root hub
+          git diff --exit-code -- public/data/datahub.json public/assets/jbrowse.json
 
   # The scratch-copy regression cases from Phase 2: each copies the tree, makes the
   # one change that used to slip through, and checks the build or harness catches it.

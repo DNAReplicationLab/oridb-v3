@@ -1,5 +1,8 @@
 # Getting the trial repository onto GitHub
 
+> **Status.** Current operations note. Steps 1 to 9 are done; the rest are kept for a new
+> maintainer. It quotes no data counts.
+
 **Steps 1–9 are done**: the repository is live at `github.com/DNAReplicationLab/oridb-v3`,
 pushed, with the checks and the preview site running and the hosting account connected. They
 are kept because they are the record of how it was set up and what a second maintainer, or a
@@ -119,7 +122,7 @@ maintained is a count that will be wrong. As of this release there are eleven:
 
 - `public/app/config.php.dist` (two) — a template naming the environment variable
   `ORIDB_DB_PASSWORD`, with no value in it
-- `bin/smoke_test.php` and `docs/page-structure.md` (one each) — the string
+- `bin/smoke_test.php` and `docs/history/page-structure.md` (one each) — the string
   `../../etc/passwd`, which is hostile input the test suite deliberately feeds to the pages
 - `public/assets/vendor/jbrowse-lgv-4.3.0.umd.min.js` (two) — incidental matches inside the
   vendored browser bundle

@@ -1,6 +1,6 @@
 {
-  "release": "3.0.0-trial.1",
-  "generated": "2026-11-28",
+  "release": "3.0.0-trial.2",
+  "generated": "2026-12-09",
   "description": "OriDB v3.0: every origin OriDB v2 held, carried forward with its evidence records, with ARS assays published since added, and with the tier recomputed from modern data.",
   "inclusion_rule": "An origin is Confirmed if its interval overlaps at least one plasmid (ARS) assay positive or one 2D gel electrophoresis record, whether that record comes from OriDB v2 or from the assays curated since. The remaining tiers are set by bin/build_tiers.py from the evidence matrix; see docs/tier-rebuild.md.",
   "curated_assays": {
@@ -62,7 +62,7 @@
         "very weak"
       ],
       "n_v2_records_annotated": 42,
-      "n_records_with_a_strength": 133
+      "n_records_with_a_strength": 132
     }
   },
   "assemblies": {
@@ -82,65 +82,91 @@
   "coordinate_convention": "1-based, fully closed intervals",
   "files": {
     "origins.tsv": {
-      "md5": "0b03d1af23d4916effdaf1004a49e555",
-      "sha256": "00ef326b53951cc058cc810436826248b150d74dee665743c5b2aa4dc43996bf",
-      "bytes": 302345,
-      "rows": 1572
+      "md5": "1c36959959a1c0e71dc1a62882428311",
+      "sha256": "292016104747cbf40065c877297dcec8ac7d60eaebbe3d6b3b70c9f3c773e6c9",
+      "bytes": 301923,
+      "rows": 1570
     },
     "evidence.tsv": {
-      "md5": "65bc78101ab40e32ad09a3018adf4f01",
-      "sha256": "6be1c3efe76e4a5e33b72dc01d255c459cede221bd873814b7f49a187e6da633",
-      "bytes": 106675,
-      "rows": 822
+      "md5": "ce365d0db091f755cc831d4353736887",
+      "sha256": "28800d4dbc4a603d00d08f12fb24fa36112d06064446b4ca754eb534399d95c2",
+      "bytes": 113124,
+      "rows": 815
     },
     "studies.tsv": {
-      "md5": "22a3122c86ba7f35f3e54d9133e206c9",
-      "sha256": "d147040e348bb711ee5cd67e340569d2a95cd6171c1f4df0e25fce18496d3b19",
-      "bytes": 10678,
+      "md5": "43caed3fb683644c21a2ba89152fa3ae",
+      "sha256": "0cb0715ff2d787fa3ff2bdb8a985ba7d61fb2047ea7c4d399ebf3dec0628fcfa",
+      "bytes": 10549,
       "rows": 63
     },
     "refuted_fragments.tsv": {
-      "md5": "6995fa025435ca71e944fb669bc0ce11",
-      "sha256": "487346d75845335d2be641dd06e71a828df893040640954a48b420d207dfb046",
-      "bytes": 39701,
+      "md5": "c6ad727c58fc1315b3c0f19f9bbf6d7e",
+      "sha256": "edb122f2ac05b5dbcb0e2e578f031b71419fe0a9bc76586928270c957d173771",
+      "bytes": 38800,
       "rows": 296
     },
+    "retired.tsv": {
+      "md5": "1dce506d1744b0a25d379a5da739d611",
+      "sha256": "5fc2600edab47b96a3701e5b5167d389a0a5465a278b76e1041ca25a19291037",
+      "bytes": 1534,
+      "rows": 10
+    },
     "v2_sources.tsv": {
-      "md5": "45208cb79174ea070d3b4028a08fe7ae",
-      "sha256": "7f0b204572cd61eb2eec179ab9e6209af20150e721e3bd29d463cb5d5842ba49",
-      "bytes": 530953,
-      "rows": 3934
+      "md5": "aab5669dc91febca8e182f2a05d78260",
+      "sha256": "e820624b3308fa025125cbb03475110ed020c3e7caf109e31dc83bd22f7698d9",
+      "bytes": 529022,
+      "rows": 3927
     },
     "elements.tsv": {
-      "md5": "4a48dae1168f82ce54e2cd811d2a2507",
-      "sha256": "3b3746093c8198bc2d0835c5625d5b35b6852f69369649a07e21084212b2728a",
-      "bytes": 436158,
+      "md5": "44cb0ef8a992b5553a1fc8b47c1ddb84",
+      "sha256": "d5420189d124ab7aba694bbe22789b1cc733148d4682db8a342bb34ce70c2372",
+      "bytes": 436146,
       "rows": 1667
     },
     "evidence_matrix.tsv": {
-      "md5": "e7d4cf79350fc008face63635030e833",
-      "sha256": "6acdea6072a0550dfc35084ba11c578eff9508336f32addee8a7630d45660ff7",
-      "bytes": 350509,
-      "rows": 4155
+      "md5": "a13db9f80e59aec7a8aed73828b89aed",
+      "sha256": "c73178a8f9a4e85326c493efdb854a3cb852ec08120afbfac6e713e1e55d5356",
+      "bytes": 349647,
+      "rows": 4145
     }
   },
   "v2_sources": {
     "description": "The genome-wide studies OriDB v2 registered, matched to the sites they called. v2 recorded the origin but not, per origin, which study called it; the link is recomputed by overlap in the coordinates v2 published. Assay records are not here - they are in evidence.tsv, per record.",
-    "n_pairs": 3934,
-    "n_sites": 1557,
+    "n_pairs": 3927,
+    "n_sites": 1556,
     "n_studies": 14,
     "resolution": "v2_declared_resolution_bp is what v2 stated and is unreliable (2 bp for Xu 2006, 7,500 bp for Alvino 2007). measured_resolution_bp is the p75 displacement re-measured against curated confirmed origins in docs/study_resolution.csv."
   },
   "provenance": {
     "source": "reference/v2/, a frozen extract of the OriDB v2 tables this pipeline reads (OriDB v2.1.0 cerevisiae / v1.0.0 pombe)",
     "source_tables": [
+      "Alvino2007_ori",
+      "Crabbe2010_ori",
+      "Eaton2010_ACS",
+      "Feng2006_ori",
+      "Feng2006_sp_ori",
+      "Hayashi2007_ori",
+      "Heichinger2006_ori",
+      "Muller2010_ori",
+      "Nieduszynski2006_ACS",
+      "Raghu2001_ori",
+      "Segurado2003_ori",
+      "Shor2009_ori",
+      "Szilard2010_ori",
+      "Wyrick2001_ori",
+      "Xu2006_ACS",
+      "Xu2006_ori",
+      "Yabuki2002_ori",
       "local_pubmed",
       "sc_2D_gel",
       "sc_cloned_no_ori",
       "sc_cloned_ori",
+      "sc_confirmed_ACS",
       "sc_ori",
+      "sc_ori_studies",
       "sp_2D_gel",
-      "sp_ori"
+      "sp_ori",
+      "sp_ori_studies"
     ],
     "archival_source": {
       "description": "The v2 MySQL dump the extract was taken from, held offline and not part of this repository. Needed only to recreate the extract, with bin/extract_v2.py.",
@@ -151,9 +177,19 @@
     },
     "curated_files": [
       "reference/curated_ars_assays.tsv",
-      "reference/ars_assay_strength.tsv"
+      "reference/ars_assay_strength.tsv",
+      "reference/retired_v2_sites.tsv"
     ]
   },
+  "retired_v2_sites": [
+    {
+      "accession": "ODB-SC-0088",
+      "legacy_id": "sc_ori:791",
+      "retired_in": "3.0.0-trial.2",
+      "reason": "same origin as ODB-SC-0089 (ARS302): a 3,552 bp OriDB v2 record that contains the 276 bp ARS302 interval",
+      "merged_into": "ODB-SC-0089"
+    }
+  ],
   "known_issues": [
     {
       "text": "sc_cloned_no_ori:161 (12:778-1006599, 1005822 bp) is too wide to be a cloned fragment - the other 224 records have a median width of 4,685 bp - so it is excluded from the refuted layer. Left in, it would mark every origin on that chromosome as ARS-negative. It needs correction or withdrawal at source.",
@@ -164,10 +200,9 @@
       "accessions": []
     },
     {
-      "text": "28 evidence records carry no PubMed ID in v2 and need a citation assigned. The origins they support are:",
+      "text": "26 evidence records carry no PubMed ID in v2 and need a citation assigned. The origins they support are:",
       "accessions": [
         "ODB-SC-0087",
-        "ODB-SC-0088",
         "ODB-SC-0089",
         "ODB-SC-0090",
         "ODB-SC-0091",
@@ -229,11 +264,9 @@
       "accessions": []
     },
     {
-      "text": "192 lifted cerevisiae intervals do not have identical sequence in sacCer3 - substitutions, or an indel that changes interval length. Each mapping was checked and is correctly placed; it is the 2003 assembly sequence that was revised. Intervals whose length changed are worth a curator review. The origins affected are:",
+      "id": "lift-sequence",
+      "text": "192 lifted cerevisiae records do not have identical sequence in sacCer3: substitutions, an insertion and a deletion that cancel out, or an indel that changes the interval length (lift_status says which). Each mapping was checked and is correctly placed; it is the 2003 assembly sequence that was revised. Intervals whose length changed are worth a curator review. 87 origins are affected, through their own interval or an assay record, and so are 51 records in refuted_fragments.tsv, listed under fragments. The origins are:",
       "accessions": [
-        "Liachko2013_S3:024",
-        "Liachko2013_S3:054",
-        "Liachko2013_S3:104",
         "ODB-SC-0002",
         "ODB-SC-0007",
         "ODB-SC-0009",
@@ -320,7 +353,12 @@
         "ODB-SC-0691",
         "ODB-SC-0717",
         "ODB-SC-0796",
-        "ODB-SC-0814",
+        "ODB-SC-0814"
+      ],
+      "fragments": [
+        "Liachko2013_S3:024",
+        "Liachko2013_S3:054",
+        "Liachko2013_S3:104",
         "sc_cloned_no_ori:103",
         "sc_cloned_no_ori:111",
         "sc_cloned_no_ori:125",
@@ -379,7 +417,7 @@
     {
       "id": "sgd-coordinates",
       "accessions": [],
-      "text": "OriDB intervals and the ARS features SGD and UCSC show for sacCer3 should describe the same object - the assayed fragment - and mostly they differ in a way that looks like a coordinate error rather than biology. Of the 424 Confirmed cerevisiae origins, 292 overlap one of the 389 ARS features in UCSC's sgdOther table for sacCer3, in 350 origin-feature pairs. 259 of those pairs share an IDENTICAL end coordinate and differ only at the start, and in 258 of them the SGD feature begins inside the OriDB interval: 244 by exactly 2 bp and 14 by 1 bp. When the v2 source records were examined, 194 of the 2 bp cases had an OriDB start that is the position of a PCR primer located in the genome by its own sequence, so the SGD feature begins two bases inside the primer that defined the fragment; that figure has not been recomputed against this release. None of this has been confirmed with SGD and it should be raised with them before either set is treated as authoritative at base resolution. Separately, 132 Confirmed origins overlap no SGD ARS feature and 47 SGD ARS features overlap no Confirmed origin."
+      "text": "OriDB intervals and the ARS features SGD and UCSC show for sacCer3 should describe the same object - the assayed fragment - and mostly they differ in a way that looks like a coordinate error rather than biology. Of the 423 Confirmed cerevisiae origins, 291 overlap one of the 389 ARS features in UCSC's sgdOther table for sacCer3, in 347 origin-feature pairs. 259 of those pairs share an IDENTICAL end coordinate and differ only at the start, and in 258 of them the SGD feature begins inside the OriDB interval: 244 by exactly 2 bp and 14 by 1 bp. When the v2 source records were examined, 194 of the 2 bp cases had an OriDB start that is the position of a PCR primer located in the genome by its own sequence, so the SGD feature begins two bases inside the primer that defined the fragment; that figure has not been recomputed against this release. None of this has been confirmed with SGD and it should be raised with them before either set is treated as authoritative at base resolution. Separately, 132 Confirmed origins overlap no SGD ARS feature and 47 SGD ARS features overlap no Confirmed origin."
     }
   ],
   "lift": {
@@ -391,9 +429,10 @@
     "tool": "pyliftover",
     "sequence_verified": true,
     "record_counts": {
-      "identical": 1705,
+      "identical": 1697,
       "length-changed": 108,
-      "same-length-mismatch": 84
+      "same-length-mismatch": 61,
+      "compensating-indels": 23
     },
     "note": "Systematic names are NOT recomputed. They are coordinate-derived labels from the v2 build and are cited as such in the literature, so they stay fixed; a name like X-212 therefore need not match the lifted midpoint."
   },
@@ -539,14 +578,15 @@
       "unanchored": 2
     },
     "link_counts": {
-      "contained": 1557,
+      "contained": 1556,
       "overlapping": 18,
-      "unlinked": 92
-    }
+      "unlinked": 93
+    },
+    "skipped_not_acgt": {}
   },
   "carried_from_v2": {
     "n_sites_without_an_assay_record": 979,
-    "n_sites": 1570,
+    "n_sites": 1569,
     "what_they_rest_on": "genome-wide studies registered in OriDB v2 (sc_ori_studies / sp_ori_studies): ORC and MCM binding, and replication timing. v2 did not record per origin which of those studies called it.",
     "by_status": {
       "Likely": 15,
@@ -561,6 +601,19 @@
       "Unsupported": "datasets cover this species and fewer than that support the site",
       "Not assessed": "no dataset in the registry covers this species yet"
     },
+    "definitions": {
+      "Confirmed": "An individual experiment is recorded for this DNA: a cloned fragment let a plasmid replicate in yeast (an [ARS assay](guide.php#g-ars)), or a [2D gel](guide.php#g-2d-gel) examined replication intermediates at the chromosomal locus.",
+      "Likely": "No such experiment, but at least two of the genome-wide datasets scored against every origin detect it, and at least one of those measures [MCM loading (licensing)](guide.php#g-licensing).",
+      "Unsupported": "No such experiment, and the test for Likely is not met: fewer than two of the genome-wide datasets detect this origin, or those that do include no MCM dataset. This describes the evidence, not the origin: it is not a claim that no origin is here.",
+      "Not assessed": "No genome-wide dataset has yet been scored against origins of this species, so the test for Likely cannot be applied."
+    },
+    "confirmed_caveat": "An ARS assay shows that the cloned fragment *can* act as an origin; it does not show that the origin fires in its normal chromosomal context. Where genome-wide firing data (Ok-seq) also detect the origin, that indicates that it does fire in the chromosome, and the origin page says so.",
+    "steps": [
+      "**Confirmed** if the origin interval overlaps at least one positive ARS (plasmid) assay record or one 2D gel record, from OriDB v2 or from the assays curated since. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity. An assay record is attached to every origin its fragment overlaps.",
+      "Otherwise, if no counting dataset covers the species: **Not assessed**.",
+      "Otherwise **Likely** if at least two counting datasets detect the origin and at least one of them measures MCM loading. Firing assays miss origins that are licensed but rarely fire, so two firing datasets agreeing would be weaker evidence; requiring one of each kind would make Likely mean \"active\" and exclude dormant origins.",
+      "Otherwise **Unsupported**."
+    ],
     "refutation": "a negative ARS assay is carried as the ars_negative flag, never as a tier: it describes a tested interval, and a site can hold a positive and a negative assay at once",
     "datasets": [
       {
@@ -610,26 +663,32 @@
       }
     ],
     "novel_sites": {
-      "n": 2,
-      "rule": "a cluster of calls within 1160 bp from at least two datasets, one of them licensing, matching no site carried from v2",
+      "n": 1,
+      "rule": "a cluster of calls spanning at most 1160 bp, from at least two datasets, one of them licensing, none of them within the support limit of a site carried from v2",
       "accessions": [
-        "ODB-SC-0831",
         "ODB-SC-0837"
       ]
     },
     "counts": {
-      "Saccharomyces cerevisiae | Confirmed": 424,
-      "Saccharomyces cerevisiae | Likely": 17,
+      "Saccharomyces cerevisiae | Confirmed": 423,
+      "Saccharomyces cerevisiae | Likely": 16,
       "Saccharomyces cerevisiae | Unsupported": 390,
       "Schizosaccharomyces pombe | Confirmed": 48,
       "Schizosaccharomyces pombe | Not assessed": 693
     },
     "refuted": {
       "n_fragments": 296,
-      "n_fragments_without_a_site": 112,
-      "n_sites_flagged": 147
+      "n_fragments_without_a_site": 113,
+      "n_sites_flagged": 146
     }
   },
+  "support_rule": {
+    "limit": "For each origin and each dataset, the build finds the dataset's nearest call and measures the distance from the middle of the origin to the call's anchor point. The call can detect the origin if that distance is within the limit: the dataset's window plus half the width of the origin, the half-width counting for at most 500 bp. The half-width allows for origins that OriDB v2 placed imprecisely; the cap stops a very wide record from collecting support by chance.",
+    "one_call_one_site": "A call detects only the nearest origin it can reach. A neighbouring origin that also lies within range records the call as held by the nearer origin; its page names that origin and does not count the call.",
+    "anchors": "Distances are measured in the release's 1-based coordinates, to the call's anchor: the BED thickStart for datasets anchored on a peak, and the middle of the called interval otherwise.",
+    "site_imprecision_cap_bp": 500
+  },
+  "ars_negative_definition": "A cloned fragment overlapping this origin failed to replicate a plasmid (a negative ARS assay). The flag describes the fragment that was tested and is separate from the tier, so an origin can be Confirmed and flagged at once.",
   "per_origin_values": {
     "description": "Two per-origin values read off modern genome-wide call sets: how often an origin fires, and when the DNA at it is replicated. They apply to Saccharomyces cerevisiae origins on sacCer3 only; S. pombe rows carry no value.",
     "columns": {
@@ -660,10 +719,10 @@
     "assignment_rule": {
       "summary": "An origin takes the value of the call the tier assigned it, and carries no value when the tier assigned it none. One pairing decides both.",
       "distance": "From the origin midpoint to the call's anchor point, which is the same point against which that dataset's positional error was measured in docs/study_resolution.csv: the derivative peak for an Ok-seq initiation zone, and the midpoint of the 1-minute band for a timing peak.",
-      "tolerance": "The dataset's support window plus the site's own half-width, capped at 500 bp - the same tolerance() the tier uses. The window is the assay's positional error; the capped half-width is how imprecisely OriDB v2 located the site. See docs/site-definition-and-support.md.",
+      "tolerance": "The dataset's support window plus the site's own half-width, capped at 500 bp - the same tolerance() the tier uses. The window is the assay's positional error; the capped half-width is how imprecisely OriDB v2 located the site. See docs/history/site-definition-and-support.md.",
       "one_call_one_site": "A call supplies the nearest site it supports and no other, so no value is attributed from a call that belongs to a neighbour. The site that lost it records which site holds it, and its page says so rather than reporting no call.",
       "why_not_a_stricter_rule": "The value layer used to apply its own test - mutually nearest, within a flat per-assay cap - on the argument that attributing a number to a site is a stronger claim than saying a dataset supports it. That is true, but two rules produced two answers on one page and disagreed by 1 bp on every distance. Where both assigned a call they always assigned the same one (495 of 495 pairings), so the stricter rule was withdrawn in favour of publishing the call and the distance beside every value and letting a reader judge a soft attribution.",
-      "documentation": "docs/origin_activity_timing.md"
+      "documentation": "public/methods.php (Firing efficiency and replication time); the derivation history is docs/history/origin_activity_timing.md"
     },
     "datasets": {
       "okseq": {
@@ -695,19 +754,19 @@
       }
     },
     "counts": {
-      "cerevisiae_origins": 831,
+      "cerevisiae_origins": 829,
       "with_a_value": {
-        "okseq": 291,
+        "okseq": 290,
         "replication_time": 210
       },
       "without_a_value": {
         "mcguffee2013_okseq": {
           "held_by_a_nearer_site": 9,
-          "no_call_within_tolerance": 531
+          "no_call_within_tolerance": 530
         },
         "muller2014_trep": {
-          "held_by_a_nearer_site": 78,
-          "no_call_within_tolerance": 543
+          "held_by_a_nearer_site": 77,
+          "no_call_within_tolerance": 542
         }
       }
     },
@@ -725,7 +784,7 @@
       },
       "population_sizes": {
         "okseq_activity": {
-          "Saccharomyces cerevisiae": 291
+          "Saccharomyces cerevisiae": 290
         },
         "replication_time": {
           "Saccharomyces cerevisiae": 210
@@ -733,14 +792,19 @@
       }
     }
   },
+  "retired": {
+    "file": "retired.tsv",
+    "n": 10,
+    "description": "Accessions published and since withdrawn. An accession is never reused; its page answers 410 Gone with the reason, and links to the site it was merged into where there is one."
+  },
   "sgd_comparison": {
     "features": "reference/sgd_saccer3_ars_features.bed",
     "feature_source": "UCSC sgdOther for sacCer3, features named ARS*",
     "counts": {
-      "n_confirmed": 424,
+      "n_confirmed": 423,
       "n_features": 389,
-      "n_with_feature": 292,
-      "n_pairs": 350,
+      "n_with_feature": 291,
+      "n_pairs": 347,
       "n_same_end": 259,
       "n_same_end_inside": 258,
       "n_offset_2": 244,
@@ -749,14 +813,310 @@
       "n_features_unmatched": 47
     }
   },
+  "data_sources": [
+    {
+      "source": "OriDB v2: Alvino2007_ori",
+      "file": "reference/v2/Alvino2007_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 275,
+      "pmid": "17636020"
+    },
+    {
+      "source": "OriDB v2: Crabbe2010_ori",
+      "file": "reference/v2/Crabbe2010_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 494,
+      "pmid": "20972444"
+    },
+    {
+      "source": "OriDB v2: Eaton2010_ACS",
+      "file": "reference/v2/Eaton2010_ACS.tsv",
+      "contributes": "predicted A elements",
+      "records": 253,
+      "pmid": "20351051"
+    },
+    {
+      "source": "OriDB v2: Feng2006_ori",
+      "file": "reference/v2/Feng2006_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 353,
+      "pmid": "16429127"
+    },
+    {
+      "source": "OriDB v2: Feng2006_sp_ori",
+      "file": "reference/v2/Feng2006_sp_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 366,
+      "pmid": "16429127"
+    },
+    {
+      "source": "OriDB v2: Hayashi2007_ori",
+      "file": "reference/v2/Hayashi2007_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 459,
+      "pmid": "17304213"
+    },
+    {
+      "source": "OriDB v2: Heichinger2006_ori",
+      "file": "reference/v2/Heichinger2006_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 401,
+      "pmid": "17053780"
+    },
+    {
+      "source": "OriDB v2: Muller2010_ori",
+      "file": "reference/v2/Muller2010_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 398,
+      "pmid": "20595233"
+    },
+    {
+      "source": "OriDB v2: Nieduszynski2006_ACS",
+      "file": "reference/v2/Nieduszynski2006_ACS.tsv",
+      "contributes": "predicted A elements",
+      "records": 196,
+      "pmid": "16847347"
+    },
+    {
+      "source": "OriDB v2: Raghu2001_ori",
+      "file": "reference/v2/Raghu2001_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 332,
+      "pmid": "11588253"
+    },
+    {
+      "source": "OriDB v2: Segurado2003_ori",
+      "file": "reference/v2/Segurado2003_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 387,
+      "pmid": "14566325"
+    },
+    {
+      "source": "OriDB v2: Shor2009_ori",
+      "file": "reference/v2/Shor2009_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 541,
+      "pmid": "19997491"
+    },
+    {
+      "source": "OriDB v2: Szilard2010_ori",
+      "file": "reference/v2/Szilard2010_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 434,
+      "pmid": "20139982"
+    },
+    {
+      "source": "OriDB v2: Wyrick2001_ori",
+      "file": "reference/v2/Wyrick2001_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 416,
+      "pmid": "11743203"
+    },
+    {
+      "source": "OriDB v2: Xu2006_ACS",
+      "file": "reference/v2/Xu2006_ACS.tsv",
+      "contributes": "predicted A elements",
+      "records": 505,
+      "pmid": "17067396"
+    },
+    {
+      "source": "OriDB v2: Xu2006_ori",
+      "file": "reference/v2/Xu2006_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 529,
+      "pmid": "17067396"
+    },
+    {
+      "source": "OriDB v2: Yabuki2002_ori",
+      "file": "reference/v2/Yabuki2002_ori.tsv",
+      "contributes": "origin calls of a genome-wide study (linked by overlap, v2_sources.tsv)",
+      "records": 276,
+      "pmid": "12167157"
+    },
+    {
+      "source": "OriDB v2: local_pubmed",
+      "file": "reference/v2/local_pubmed.tsv",
+      "contributes": "citation records",
+      "records": 714,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sc_2D_gel",
+      "file": "reference/v2/sc_2D_gel.tsv",
+      "contributes": "2D gel records (S. cerevisiae)",
+      "records": 49,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sc_cloned_no_ori",
+      "file": "reference/v2/sc_cloned_no_ori.tsv",
+      "contributes": "negative ARS (plasmid) assays",
+      "records": 225,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sc_cloned_ori",
+      "file": "reference/v2/sc_cloned_ori.tsv",
+      "contributes": "positive ARS (plasmid) assays",
+      "records": 421,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sc_confirmed_ACS",
+      "file": "reference/v2/sc_confirmed_ACS.tsv",
+      "contributes": "confirmed A elements",
+      "records": 68,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sc_ori",
+      "file": "reference/v2/sc_ori.tsv",
+      "contributes": "S. cerevisiae origin list",
+      "records": 829,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sc_ori_studies",
+      "file": "reference/v2/sc_ori_studies.tsv",
+      "contributes": "registry of genome-wide studies",
+      "records": 12,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sp_2D_gel",
+      "file": "reference/v2/sp_2D_gel.tsv",
+      "contributes": "2D gel records (S. pombe)",
+      "records": 48,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sp_ori",
+      "file": "reference/v2/sp_ori.tsv",
+      "contributes": "S. pombe origin list",
+      "records": 741,
+      "pmid": ""
+    },
+    {
+      "source": "OriDB v2: sp_ori_studies",
+      "file": "reference/v2/sp_ori_studies.tsv",
+      "contributes": "registry of genome-wide studies",
+      "records": 6,
+      "pmid": ""
+    },
+    {
+      "source": "curated_ars_assays.tsv",
+      "file": "reference/curated_ars_assays.tsv",
+      "contributes": "ARS assays published since OriDB v2",
+      "records": 160,
+      "pmid": "23241746"
+    },
+    {
+      "source": "ars_assay_strength.tsv",
+      "file": "reference/ars_assay_strength.tsv",
+      "contributes": "assay strength for v2 records",
+      "records": 42,
+      "pmid": "17067396"
+    },
+    {
+      "source": "retired_v2_sites.tsv",
+      "file": "reference/retired_v2_sites.tsv",
+      "contributes": "v2 origins withdrawn, and merged into",
+      "records": 1,
+      "pmid": ""
+    },
+    {
+      "source": "origin_accessions.tsv",
+      "file": "reference/origin_accessions.tsv",
+      "contributes": "accessions of sites with no v2 record",
+      "records": 10,
+      "pmid": ""
+    },
+    {
+      "source": "reuter2024_A_elements.tsv",
+      "file": "reference/reuter2024_A_elements.tsv",
+      "contributes": "predicted A elements",
+      "records": 332,
+      "pmid": "39181881"
+    },
+    {
+      "source": "reuter2024_B2_elements.tsv",
+      "file": "reference/reuter2024_B2_elements.tsv",
+      "contributes": "predicted B2 elements",
+      "records": 303,
+      "pmid": "39181881"
+    },
+    {
+      "source": "literature_B_elements.tsv",
+      "file": "reference/literature_B_elements.tsv",
+      "contributes": "B elements defined by mutation",
+      "records": 10,
+      "pmid": ""
+    },
+    {
+      "source": "pubmed_cache.tsv",
+      "file": "reference/pubmed_cache.tsv",
+      "contributes": "citation records not held by v2",
+      "records": 32,
+      "pmid": ""
+    },
+    {
+      "source": "sgd_saccer3_ars_features.bed",
+      "file": "reference/sgd_saccer3_ars_features.bed",
+      "contributes": "SGD ARS features, for comparison only",
+      "records": 389,
+      "pmid": ""
+    },
+    {
+      "source": "dataset foss2024_mcm",
+      "file": "docs/foss2024_mcm_sites.bed",
+      "contributes": "licensing calls, counted towards the tier",
+      "records": 500,
+      "pmid": "38315095"
+    },
+    {
+      "source": "dataset mcguffee2013_okseq",
+      "file": "docs/mcguffee2013_okseq_initiation_sites.bed",
+      "contributes": "firing calls, counted towards the tier",
+      "records": 383,
+      "pmid": "23562327"
+    },
+    {
+      "source": "dataset reuter2024_mcm",
+      "file": "docs/reuter2024_footprints.bed",
+      "contributes": "licensing calls, counted towards the tier",
+      "records": 308,
+      "pmid": "39181881"
+    },
+    {
+      "source": "dataset reuter2024_orc_nonorigin",
+      "file": "docs/reuter2024_footprints.bed",
+      "contributes": "orc-without-mcm calls, recorded but not counted towards the tier",
+      "records": 242,
+      "pmid": "39181881"
+    },
+    {
+      "source": "dataset muller2014_trep",
+      "file": "docs/muller2014_trep_peaks.bed",
+      "contributes": "timing calls, recorded but not counted towards the tier",
+      "records": 212,
+      "pmid": "24089142"
+    },
+    {
+      "source": "UCSC chain sacCer1 to sacCer3",
+      "file": "reference/sacCer1ToSacCer3.over.chain.gz",
+      "contributes": "lift of S. cerevisiae coordinates",
+      "records": "",
+      "pmid": ""
+    }
+  ],
   "inputs": {
     "docs/foss2024_mcm_sites.bed": {
       "sha256": "29c2b63566436e5993e27725577e0318e1af576cb68d61a7a7c25ef69f69745f",
       "bytes": 1258793
     },
     "docs/mcguffee2013_okseq_initiation_sites.bed": {
-      "sha256": "0dc89353bc871f2f9c1b89f1edd997753a8c2dc6475167bb6bf9044978daee5c",
-      "bytes": 34191
+      "sha256": "9071010b9b84d73558c5d7811d5c2bacaf2981c2ab5a7d020000a5eb9abe175e",
+      "bytes": 34176
     },
     "docs/muller2014_trep_peaks.bed": {
       "sha256": "01e9cecef31a9a3742f530f54a256025e7d6bad6fe682a0c33e1065ca62ff3d2",
@@ -799,12 +1159,16 @@
       "bytes": 2324
     },
     "reference/origin_accessions.tsv": {
-      "sha256": "b5c3e068c3aeb0d91defdf259c77b23c9e5a9f030db35b650a760c8d5bcf02d7",
-      "bytes": 1810
+      "sha256": "fd8118bb55b215b8959bb1826e5bc6094fa7d10d3f4f4b82afd6c6d20ec7d6ed",
+      "bytes": 2040
     },
     "reference/pubmed_cache.tsv": {
       "sha256": "144a0d107e6bc16aac89b79f6f6a71e7003cf038685481c4af0d60628ee9aba5",
       "bytes": 6415
+    },
+    "reference/retired_v2_sites.tsv": {
+      "sha256": "b713c4eaa11d50c10aadce0c29149e80d9f17d2176d177d7befef3d6b2cf9c2f",
+      "bytes": 204
     },
     "reference/reuter2024_A_elements.tsv": {
       "sha256": "9c5edc82e6389a9ba8f3beb598aaf0f8dfc3d4d0b5298a439200f44ef4f379c6",
@@ -949,11 +1313,11 @@
       "bytes": 13126
     },
     "public/assets/jbrowse.json": {
-      "sha256": "f50f34af8578c53688cb868b8382588f19353b5181b661002347b4aef07a200f",
+      "sha256": "9220c20220f84f098bae3ffd27f1887948aec1d370c307daf8d25dbd87badcd2",
       "bytes": 75378
     },
     "public/data/datahub.json": {
-      "sha256": "124354b6a6884ca17bca3de3e8b3e80de2297c08257f4d2f2bf30d0a9c670951",
+      "sha256": "47d9b43499ac30ef30f7b59cd92e5f2f93b3371823380b839487b0803589b3c0",
       "bytes": 112444
     },
     "public/data/LICENSE": {

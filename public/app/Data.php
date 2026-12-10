@@ -73,6 +73,23 @@ final class Data
         return $idx[$accession][0] ?? null;
     }
 
+    /**
+     * A withdrawn accession: its row of retired.tsv (accession, retired_in, reason,
+     * merged_into), or null if the accession was never withdrawn.
+     *
+     * @return array<string,string>|null
+     */
+    public static function retired(string $accession): ?array
+    {
+        return self::indexBy('retired', 'accession')[$accession][0] ?? null;
+    }
+
+    /** @return list<array<string,string>> */
+    public static function retiredAll(): array
+    {
+        return self::table('retired');
+    }
+
     /** @return list<array<string,string>> */
     public static function evidenceFor(string $accession): array
     {

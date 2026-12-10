@@ -1,8 +1,8 @@
 # The OriDB ACS motif
 
-> **Status.** Written against an earlier build of release `3.0.0-trial.1`. The method it
-> describes is current; where a count below differs from `public/data/release.json` or the
-> site, those are current.
+> **Status.** Current method note. The tables between `generated` markers are written from
+> the release by `bin/render_docs.py` and checked in CI; the worked examples in the prose
+> were measured on release `3.0.0-trial.1` and are not regenerated.
 
 How the ARS consensus sequence (ACS) motif shown on origin pages was derived, how each
 element is scored against it, and which records are flagged for curation.
@@ -70,6 +70,7 @@ against the sacCer3 base composition
 not against a uniform background: the genome is 62% AT, so an all-T column carries
 1.70 bits here rather than 2. Logo heights use the same measure.
 
+<!-- BEGIN generated:acs-columns -->
 | column | offset from core start | information (bits) |
 |---:|---:|---:|
 | 1 | -3 | 0.32 |
@@ -105,6 +106,7 @@ not against a uniform background: the genome is 62% AT, so an all-T column carri
 | 31 | +27 | 0.34 |
 | 32 | +28 | 0.82 |
 | 33 | +29 | 0.36 |
+<!-- END generated:acs-columns -->
 
 Three features decide the window:
 
@@ -136,17 +138,23 @@ Each element's 33 bp window is scored as a log-odds sum against the matrix
 `motif_score` and as a percentage of the achievable range for that matrix as
 `motif_score_pct`. Scores order as the evidence does:
 
-| class | n | median score |
-|---|---:|---:|
-| confirmed | 68 | 17.95 bits (90%) |
-| predicted | 951 | 15.13 bits (88%) |
+<!-- BEGIN generated:acs-scoring -->
+| A elements | n | scored | median score |
+|---|---:|---:|---:|
+| confirmed | 68 | 68 | 17.95 bits (90%) |
+| predicted, Eaton2010_ACS | 253 | 252 | 15.79 bits (89%) |
+| predicted, Nieduszynski2006_ACS | 196 | 195 | 15.88 bits (89%) |
+| predicted, Reuter2024_A | 332 | 332 | 14.55 bits (88%) |
+| predicted, Xu2006_ACS | 505 | 504 | 14.36 bits (88%) |
+| predicted, all sources | 1,286 | 1,283 | 15.08 bits (88%) |
 
-3 of 1,022 elements cannot be scored because they cannot be placed in sacCer3.
+3 of 1,354 A elements cannot be scored, because they cannot be placed in sacCer3.
+<!-- END generated:acs-scoring -->
 
-Elements are either `confirmed` (experimentally defined) or `predicted`. The predicted set
-comes from three studies, published under their own names — proACS in PMID 16847347,
-nimACS in PMID 17067396 — which are not reproduced as a status here; the study citation
-carries that information.
+Elements are either `confirmed` (experimentally defined) or `predicted`. The predicted
+sources are named in the table above; their own names for the elements (proACS in PMID
+16847347, nimACS in PMID 17067396) are not reproduced as a status here, since the study
+citation carries that information.
 
 ## Alignment on the page
 

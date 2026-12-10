@@ -8,6 +8,12 @@ header('Access-Control-Allow-Origin: *');
 $accession = (string) ($_GET['id'] ?? '');
 $origin = $accession !== '' ? Data::origin($accession) : null;
 
+$withdrawn = $origin === null && $accession !== '' ? Data::retired($accession) : null;
+if ($withdrawn !== null) {
+    http_response_code(410);
+    echo json_encode(['error' => 'withdrawn'] + $withdrawn, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
 if ($origin === null) {
     http_response_code(404);
     echo json_encode(['error' => 'not found', 'accession' => $accession]);

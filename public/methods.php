@@ -126,34 +126,17 @@ require ORIDB_APP_DIR . '/header.php';
 </ul>
 
 <h2 id="support-rule">When a dataset detects an origin</h2>
-<p>
-  For each origin and each dataset, the build finds the dataset&rsquo;s nearest call and measures
-  the distance from the middle of the origin to the call&rsquo;s anchor point. The call can
-  detect the origin if that distance is within the <strong>limit</strong>: the dataset&rsquo;s
-  window plus half the width of the origin, the half-width counting for at most
-  <?= h(bp(ORIDB_SITE_IMPRECISION_CAP_BP)) ?>&nbsp;bp. The half-width allows for origins that
-  OriDB v2 placed imprecisely; the cap stops a very wide record from collecting support by chance.
-</p>
-<p>
-  <strong>One call, one origin.</strong> A call detects only the nearest origin it can reach. A
-  neighbouring origin that also lies within range records the call as held by the nearer origin;
-  its page names that origin and does not count the call. The origin pages show each distance
-  beside its limit, so the decision can be checked.
-</p>
+<?php $sr = $release['support_rule'] ?? []; ?>
+<p><?= rule_html((string) ($sr['limit'] ?? '')) ?></p>
+<p><strong>One call, one origin.</strong> <?= rule_html((string) ($sr['one_call_one_site'] ?? '')) ?>
+  The origin pages show each distance beside its limit, so the decision can be checked.</p>
+<p><?= rule_html((string) ($sr['anchors'] ?? '')) ?></p>
 
 <h2 id="tier-rule">The tier rule in full</h2>
 <ol>
-  <li><strong>Confirmed</strong> if the origin interval overlaps at least one positive ARS
-      (plasmid) assay record or one 2D gel record, from OriDB v2 or from the assays curated since.
-      An assay record is attached to every origin its fragment overlaps, so a fragment spanning two
-      origins counts for both.</li>
-  <li>Otherwise, if no counting dataset covers the species: <strong>Not assessed</strong>.</li>
-  <li>Otherwise <strong>Likely</strong> if at least two counting datasets detect the origin and at
-      least one of them measures MCM loading. The MCM requirement is deliberate: firing assays
-      miss origins that are licensed but rarely fire, so two firing datasets agreeing would be
-      weaker evidence; requiring one of each kind would make Likely mean &ldquo;active&rdquo; and
-      exclude dormant origins.</li>
-  <li>Otherwise <strong>Unsupported</strong>.</li>
+  <?php foreach ($release['tiers']['steps'] ?? [] as $step): ?>
+  <li><?= rule_html((string) $step) ?></li>
+  <?php endforeach; ?>
 </ol>
 <p>
   A negative ARS assay never sets a tier. It sets the ARS-negative flag on the origins its
@@ -222,10 +205,9 @@ require ORIDB_APP_DIR . '/header.php';
   <?php endforeach; ?>
 </ul>
 <p>
-  <strong>Assignment.</strong> An origin takes the value of the call that the tier rule assigned
-  to it, and carries no value when it was assigned none: one pairing decides both, using the
-  limit and the one-call-one-origin rule <a href="#support-rule">above</a>. The distance is
-  published with each value so that a soft attribution can be judged.
+  <strong>Assignment.</strong> <?= rule_html((string) ($pov['assignment_rule']['summary'] ?? '')) ?>
+  The pairing uses the limit and the one-call-one-origin rule <a href="#support-rule">above</a>.
+  The distance is published with each value so that a soft attribution can be judged.
 </p>
 <p>
   <strong>No value is not zero.</strong> An origin with no assigned call has no value. Both
@@ -393,32 +375,37 @@ if ($b2 !== null):
 
 <h2 id="sources">Data sources</h2>
 <p>
-  Source: <?= h($release['provenance']['source']) ?>.
+  Every source the release is built from, with what it contributes. The table is written by
+  the build from the files it read, so a source cannot be used without appearing here.
+  <?= h($release['provenance']['source']) ?>.
 </p>
-<ul>
-  <li>OriDB v2 tables read for origins and assays:
-      <span class="mono"><?= h(implode(', ', $release['provenance']['source_tables'] ?? [])) ?></span>.</li>
-  <li>OriDB v2 element tables:
-      <span class="mono"><?= h(implode(', ', array_keys($release['elements']['studies'] ?? []))) ?></span>.</li>
-  <li>ARS assays curated since OriDB v2:
-      <span class="mono"><?= h(implode(', ', $release['provenance']['curated_files'] ?? [])) ?></span>
-      (<?= h(n_of((int) ($release['curated_assays']['n'] ?? 0), 'record')) ?>).</li>
-  <li>Registered genome-wide datasets: the <a href="#datasets">table above</a>; their full
-      citations are on <a href="studies.php">Studies</a>.</li>
-</ul>
+<div class="tablewrap">
+<table>
+  <thead><tr><th scope="col">Source</th><th scope="col">Contributes</th><th scope="col" class="num">Records</th><th scope="col">Reference</th></tr></thead>
+  <tbody>
+  <?php foreach ($release['data_sources'] ?? [] as $src): ?>
+    <tr><td class="mono"><?= h((string) $src['source']) ?></td>
+        <td><?= h((string) $src['contributes']) ?></td>
+        <td class="num"><?= $src['records'] === '' ? empty_mark('n/a') : h(bp((int) $src['records'])) ?></td>
+        <td><?php
+          $refs = array_filter(explode(';', (string) $src['pmid']));
+          echo $refs === [] ? empty_mark('none') : implode('; ', array_map(static fn (string $p): string => cite_pmid($p), $refs));
+        ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
+</div>
 
 <h2 id="notes">Method notes in the repository</h2>
-<p>Each note records how a layer was produced and what it does and does not claim. Each opens
-  with the release it describes; where a count in a note differs from this site, the site is
-  current.</p>
+<p>Each note opens with a status line. This page and the notes print the rules from the same
+  release file, so they cannot state two different rules.</p>
 <ul>
   <li><a href="<?= h($repo) ?>docs/tier-rebuild.md">How origins are tiered</a>: the dataset
       registry, the rank cut and why a negative ARS assay is a flag.</li>
-  <li><a href="<?= h($repo) ?>docs/site-definition-and-support.md">Site definition and support</a>:
-      the limit and the one-call-one-origin rule.</li>
-  <li><a href="<?= h($repo) ?>docs/origin_activity_timing.md">Firing efficiency and replication time</a>.</li>
+  <li><a href="<?= h($repo) ?>docs/pipeline.md">The data build, step by step</a>.</li>
   <li><a href="<?= h($repo) ?>docs/acs-motif.md">The ACS motif</a> and
       <a href="<?= h($repo) ?>docs/b2-motif.md">the B2 motif</a>.</li>
-  <li><a href="<?= h($repo) ?>docs/liachko2013-review.md">ARS assays curated from Liachko <em>et al.</em> 2013</a>.</li>
+  <li>Superseded proposals, reviews and decision logs are kept, unmaintained, in
+      <a href="<?= h($repo) ?>docs/history/">docs/history</a>.</li>
 </ul>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

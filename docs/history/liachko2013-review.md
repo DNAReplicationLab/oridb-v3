@@ -1,5 +1,10 @@
 # Liachko et al. 2013 as a source of evidence for OriDB v3
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Status.** A review written against an earlier build. The records it added are in the
 > current release; where a count below differs from `public/data/release.json` or the site,
 > those are current.

@@ -41,7 +41,7 @@ This step has two further jobs, both of which touch files other than elements.ts
                 and a COMPOSITE median replication time, each with the distance
                 to the call that supplied it. An origin whose nearest call is not
                 unambiguously its own gets an empty value, never a zero. The rule
-                and its justification are in docs/origin_activity_timing.md.
+                and its justification are in docs/history/origin_activity_timing.md.
 
 Elements are linked to origins by position, not by any v2 identifier: an element
 is `contained` if it lies wholly inside a released origin, `overlapping` if it
@@ -53,6 +53,7 @@ so the layer is complete and will attach when those tiers are added.
 from __future__ import annotations
 
 import argparse
+import collections
 import csv
 import glob
 import math
@@ -307,11 +308,16 @@ def main() -> None:
 
     # ---- collect the four element tables -------------------------------------
     records = []
+    # Records whose stored sequence is not plain ACGT cannot be located by sequence.
+    # They were skipped silently (code review P13); they are now counted, printed and
+    # recorded in release.json.
+    skipped: dict[str, int] = collections.Counter()
     for table, (kind, pmid, src_asm) in TABLES.items():
         for row in v2.load_table(table):
             seq_field = 'sequence' if 'sequence' in row else 'seq'
             seq = v2.unescape(str(row.get(seq_field, ''))).lstrip('.').upper()
             if not re.fullmatch(r'[ACGT]+', seq or ''):
+                skipped[table] += 1
                 continue
             chrom = int(row['chr'])
             row_pmid = str(row.get('pubmed_id', '') or '').strip()
@@ -321,8 +327,9 @@ def main() -> None:
                 'sequence': seq, 'element_type': kind, 'study_pmid': row_pmid,
                 'source_table': table, 'source_id': row.get('id') or row.get('ID', ''),
                 'source_assembly': src_asm,
-                'source_chromosome': ('chr%d' % chrom) if src_asm == 'sacCer2'
-                                     else ('chr%d' % chrom),
+                # UCSC names sacCer1 and sacCer2 chromosomes alike (code review P13:
+                # the two branches of the conditional this replaced were identical).
+                'source_chromosome': 'chr%d' % chrom,
                 'source_start': row['start'], 'source_end': row['end'],
                 'source_strand': (row.get('strand') or '').strip(),
                 'source_name': v2.unescape(str(row.get('name', ''))),
@@ -356,6 +363,7 @@ def main() -> None:
                         seq = rc(seq)
                     start, end = str(ps), str(pe)
                 if not re.fullmatch(r'[ACGT]+', seq or ''):
+                    skipped['Reuter2024_' + cls] += 1
                     continue
                 records.append({
                     'sequence': seq,
@@ -394,6 +402,7 @@ def main() -> None:
             for row in csv.DictReader(fh, delimiter='\t'):
                 seq = (row.get('sequence') or '').upper()
                 if not re.fullmatch(r'[ACGT]+', seq or ''):
+                    skipped[LIT_B_TABLE] += 1
                     continue
                 records.append({
                     'sequence': seq,
@@ -721,6 +730,9 @@ def main() -> None:
             known.add(pmid)
             added.append(pmid)
         print(f'  citations: {len(outstanding)} from reference/{PUBMED_CACHE}')
+    # One form for every first author, as build_from_v2.py writes them (R103).
+    for st in studies:
+        st['first_author'] = v2.normalise_author(st['first_author'])
     if added:
         studies.sort(key=lambda s: s['pmid'])
         write_tsv(DATA / 'studies.tsv', list(studies[0]), studies)
@@ -805,7 +817,11 @@ def main() -> None:
                     for t, (k, p, a) in TABLES.items()},
         'anchor_status_counts': counts,
         'link_counts': link_counts,
+        'skipped_not_acgt': dict(sorted(skipped.items())),
     }
+    # The v2 tables this step reads join those build_from_v2.py read (P12).
+    rel['provenance']['source_tables'] = sorted(set(rel['provenance']['source_tables'])
+                                                | v2.LOADED)
     rel['files']['elements.tsv'] = {
         'md5': hashlib.md5((DATA / 'elements.tsv').read_bytes()).hexdigest(),
         'rows': len(records),
@@ -831,6 +847,8 @@ def main() -> None:
     (DATA / PARTIAL).write_text(json.dumps(rel, indent=2) + '\n')
 
     print(f'elements.tsv: {len(records)} records')
+    if skipped:
+        print(f'  WARNING: skipped, sequence not ACGT: {dict(skipped)}', file=sys.stderr)
     print(f'  anchoring: {counts}')
     print(f'  linking:   {link_counts}')
     if added:

@@ -1,8 +1,8 @@
 # The OriDB B2 motif
 
-> **Status.** Written against an earlier build of release `3.0.0-trial.1`. The method it
-> describes is current; where a count below differs from `public/data/release.json` or the
-> site, those are current.
+> **Status.** Current method note, written against release `3.0.0-trial.1`. The method is
+> current; its counts were measured on that release and are not regenerated, so where one
+> differs from `public/data/release.json` or the site, the release is current.
 
 How the B2-element motif shown on origin pages was derived, how each element is scored
 against it, which records are deliberately left out of it, and how it compares with the

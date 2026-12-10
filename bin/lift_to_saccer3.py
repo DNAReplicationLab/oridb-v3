@@ -13,8 +13,12 @@ by sequence: the sacCer1 interval is compared base for base with the sacCer3 int
 it maps to, and the outcome recorded per record in `lift_status`.
 
   identical            sequence unchanged between assemblies
-  same-length-mismatch same length, one or more substitutions - the assembly sequence
-                       was revised; the mapping is still correct
+  same-length-mismatch same length and no indel inside the interval: one or more
+                       substitutions - the assembly sequence was revised; the mapping
+                       is still correct
+  compensating-indels  same length, but the chain has an insertion and a deletion
+                       inside the interval that cancel out; read from the chain's own
+                       alignment blocks, not from the lengths (code review P10)
   length-changed       an indel inside the interval, so its length changes
   unverified           lifted, but no FASTA was supplied to check it
   unmapped             the chain has no alignment for an endpoint (none in v2 data).
@@ -95,6 +99,28 @@ def read_exceptions(path: Path) -> set[tuple[str, str]]:
     return {(r['file'], r['record']) for r in rows}
 
 
+def chain_blocks(path: Path) -> dict[str, list[tuple[int, int]]]:
+    """The chain's ungapped alignment blocks, per source sequence, as 0-based
+    half-open source intervals. An interval inside one block has no indel."""
+    import gzip
+    blocks: dict[str, list[tuple[int, int]]] = {}
+    name, t = '', 0
+    with gzip.open(path, 'rt') as fh:
+        for line in fh:
+            f = line.split()
+            if not f:
+                continue
+            if f[0] == 'chain':
+                name, t = f[2], int(f[5])
+                continue
+            size = int(f[0])
+            blocks.setdefault(name, []).append((t, t + size))
+            t += size + (int(f[1]) if len(f) > 1 else 0)
+    for v in blocks.values():
+        v.sort()
+    return blocks
+
+
 def load_fasta_dir(d: str | None) -> dict[str, str]:
     """Read every chr*.fa in a directory, keyed by the name in the FASTA header."""
     if d is None:
@@ -117,6 +143,10 @@ def main() -> None:
     if not CHAIN.exists():
         sys.exit(f'missing chain file: {CHAIN}')
     lo = LiftOver(str(CHAIN))
+    blocks = chain_blocks(CHAIN)
+
+    def in_one_block(src: str, start: int, end: int) -> bool:
+        return any(a <= start - 1 and end <= b for a, b in blocks.get(src, ()))
     excepted = read_exceptions(EXCEPTIONS)
     sc1 = load_fasta_dir(args.sacCer1)
     sc3 = load_fasta_dir(args.sacCer3)
@@ -140,10 +170,12 @@ def main() -> None:
         s1, s3 = sc1[src][start - 1:end], sc3[ca][ns - 1:ne]
         if s1 == s3:
             status = 'identical'
-        elif len(s1) == len(s3):
+        elif len(s1) != len(s3):
+            status = 'length-changed'
+        elif in_one_block(src, start, end):
             status = 'same-length-mismatch'
         else:
-            status = 'length-changed'
+            status = 'compensating-indels'
         return ca, ns, ne, status
 
     counts: dict[str, int] = {}
@@ -245,14 +277,24 @@ def main() -> None:
                  'from the v2 build and are cited as such in the literature, so they stay '
                  'fixed; a name like X-212 therefore need not match the lifted midpoint.'),
     }
-    changed = counts.get('same-length-mismatch', 0) + counts.get('length-changed', 0)
+    changed = (counts.get('same-length-mismatch', 0) + counts.get('compensating-indels', 0)
+               + counts.get('length-changed', 0))
+    # Origins and ARS-negative fragments are listed apart: the list headed "the
+    # origins affected" once held 51 fragment identifiers (code review P10).
+    origins_hit = sorted(a for a in affected if a.startswith('ODB-'))
+    fragments_hit = sorted(a for a in affected if not a.startswith('ODB-'))
     rel['known_issues'].append({
-        'text': f'{changed} lifted cerevisiae intervals do not have identical sequence in '
-                'sacCer3 - substitutions, or an indel that changes interval length. Each '
+        'id': 'lift-sequence',
+        'text': f'{changed} lifted cerevisiae records do not have identical sequence in '
+                'sacCer3: substitutions, an insertion and a deletion that cancel out, or an '
+                'indel that changes the interval length (lift_status says which). Each '
                 'mapping was checked and is correctly placed; it is the 2003 assembly '
                 'sequence that was revised. Intervals whose length changed are worth a '
-                'curator review. The origins affected are:',
-        'accessions': sorted(affected),
+                f'curator review. {len(origins_hit)} origins are affected, through their own '
+                f'interval or an assay record, and so are {len(fragments_hit)} records in '
+                'refuted_fragments.tsv, listed under fragments. The origins are:',
+        'accessions': origins_hit,
+        'fragments': fragments_hit,
     })
     # Every file this step rewrites gets its checksum refreshed here, where it is
     # rewritten. refuted_fragments.tsv was left out, so its md5 was stale at the end

@@ -1,8 +1,8 @@
 # Rebuilding the origin tiers
 
-> **Status.** Written against an earlier build of release `3.0.0-trial.1`. The method it
-> describes is current; where a count below differs from `public/data/release.json` or the
-> site, those are current.
+> **Status.** Current method note. The rules, counts and tables between `generated` markers
+> are written from `public/data/release.json` by `bin/render_docs.py` and checked in CI; the
+> measurements quoted in the prose name the build they were made on.
 
 How every site in OriDB v3 is placed in a tier, which datasets decide it, where each
 threshold came from, and what changing one would cost. Produced by `bin/build_tiers.py`.
@@ -14,16 +14,26 @@ accession, its identifiers and its evidence records.
 
 ## The tiers
 
-| tier | rule |
-|---|---|
-| **Confirmed** | a positive plasmid (ARS) assay or a 2D gel at this site |
-| **Likely** | no such assay, but at least two modern datasets support the site and at least one of them measures **licensing** |
-| **Unsupported** | datasets cover this species and the Likely test is not met: fewer than two support the site, or those that do include no licensing dataset |
-| **Not assessed** | no dataset in the registry covers this species yet |
+<!-- BEGIN generated:tier-steps -->
+1. **Confirmed** if the origin interval overlaps at least one positive ARS (plasmid) assay record or one 2D gel record, from OriDB v2 or from the assays curated since. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity. An assay record is attached to every origin its fragment overlaps.
+2. Otherwise, if no counting dataset covers the species: **Not assessed**.
+3. Otherwise **Likely** if at least two counting datasets detect the origin and at least one of them measures MCM loading. Firing assays miss origins that are licensed but rarely fire, so two firing datasets agreeing would be weaker evidence; requiring one of each kind would make Likely mean "active" and exclude dormant origins.
+4. Otherwise **Unsupported**.
+<!-- END generated:tier-steps -->
 
-The counts per tier are not copied here, because copies of them went stale twice: they are
-in `public/data/release.json` under `tiers.counts`, on the site's home page, and, with the
-table of how the 2012 tiers moved, on the site's Release notes page.
+<!-- BEGIN generated:counts -->
+Release `3.0.0-trial.2`, generated 2026-12-09: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
+
+| | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
+|---|---:|---:|
+| Origins | 829 | 741 |
+| Confirmed | 423 | 48 |
+| Likely | 16 | 0 |
+| Unsupported | 390 | 0 |
+| Not assessed | 0 | 693 |
+<!-- END generated:counts -->
+
+The table of how the 2012 tiers moved is on the site's Release notes page.
 
 Three of the promotions to Confirmed are v2 records that already overlapped a positive ARS
 assay or a 2D gel but were not Confirmed in v2 (`sc_ori` 79, 84 and 741). They are raised
@@ -83,22 +93,33 @@ and is not yet possible; see "What is missing" below.
 `reference/datasets.tsv` is the single place a dataset is declared. Adding one is a row
 plus its call file, then a rerun.
 
-| dataset | study | measures | counts | window | threshold |
-|---|---|---|---|---:|---|
-| `foss2024_mcm` | Foss *et al.* 2024, PMID 38315095 | licensing | yes | 500 bp | rank ≤ 500 |
-| `mcguffee2013_okseq` | McGuffee, Smith & Whitehouse 2013, PMID 23562327 | firing | yes | 1,160 bp | — |
-| `reuter2024_mcm` | Reuter *et al.* 2024, PMID 39181881 | licensing | yes | 500 bp | MCM2-7 double-hexamer calls |
-| `reuter2024_orc_nonorigin` | Reuter *et al.* 2024, PMID 39181881 | ORC without MCM2-7 | **no** | 500 bp | — |
-| `muller2014_trep` | Müller *et al.* 2014, PMID 24089142 | timing | **no** | 5,520 bp | — |
+<!-- BEGIN generated:datasets -->
+| dataset | PMID | measures | counts towards the tier | window | rank cut |
+|---|---|---|---|---:|---:|
+| `foss2024_mcm` | 38315095 | licensing | yes | 500 bp | 500 |
+| `mcguffee2013_okseq` | 23562327 | firing | yes | 1,160 bp | - |
+| `reuter2024_mcm` | 39181881 | licensing | yes | 500 bp | - |
+| `reuter2024_orc_nonorigin` | 39181881 | orc-without-mcm | no | 500 bp | - |
+| `muller2014_trep` | 24089142 | timing | no | 5,520 bp | - |
+<!-- END generated:datasets -->
 
 A dataset supports a site when one of its calls lies within
 
     window + min(site half-width, 500 bp)
 
-of the site's **midpoint**, and when that site is the nearest one to the call.
+of the site's **midpoint**, and when that site is the nearest one to the call. The rule as
+the site prints it:
+
+<!-- BEGIN generated:support-rule -->
+> For each origin and each dataset, the build finds the dataset's nearest call and measures the distance from the middle of the origin to the call's anchor point. The call can detect the origin if that distance is within the limit: the dataset's window plus half the width of the origin, the half-width counting for at most 500 bp. The half-width allows for origins that OriDB v2 placed imprecisely; the cap stops a very wide record from collecting support by chance.
+>
+> A call detects only the nearest origin it can reach. A neighbouring origin that also lies within range records the call as held by the nearer origin; its page names that origin and does not count the call.
+>
+> Distances are measured in the release's 1-based coordinates, to the call's anchor: the BED thickStart for datasets anchored on a peak, and the middle of the called interval otherwise.
+<!-- END generated:support-rule -->
 
 Both halves of that are deliberate and both changed in Nov 2026; the reasoning and the
-measurements are in `site-definition-and-support.md`. In short: the test used to measure
+measurements are in `history/site-definition-and-support.md`. In short: the test used to measure
 from the interval *edge*, which is the same as granting every site its full half-width on
 top of the window, so support for a wide v2 record ran at the rate a randomly placed
 interval of the same width would achieve. The allowance for a site's own imprecision is
@@ -122,8 +143,8 @@ The windows themselves do not all come from the same place, and it matters which
   other footprint dataset.
 
 The two licensing windows are the ones that gate the *Likely* tier, so the choice is worth
-seeing rather than assuming. Narrowing the Foss window to its measured p75 would cost nine
-sites and create no others:
+seeing rather than assuming. The table below was measured on the build of 21 November 2026,
+before the support rule changed, and is kept as a record of the sensitivity, not regenerated:
 
 | Foss window | Likely | Unsupported | novel sites |
 |---|---:|---:|---:|
@@ -131,8 +152,17 @@ sites and create no others:
 | 250 bp | 52 | 374 | 10 |
 | **500 bp (shipped)** | **58** | **368** | **10** |
 
-Sites supported, per dataset: `foss2024_mcm` 456, `mcguffee2013_okseq` 327,
-`reuter2024_mcm` 322.
+Sites supported, per dataset, in this release:
+
+<!-- BEGIN generated:support-counts -->
+| dataset | sites supported | calls held by a nearer site |
+|---|---:|---:|
+| `foss2024_mcm` | 430 | 3 |
+| `mcguffee2013_okseq` | 290 | 9 |
+| `reuter2024_mcm` | 307 | 2 |
+| `reuter2024_orc_nonorigin` | 45 | 0 |
+| `muller2014_trep` | 210 | 77 |
+<!-- END generated:support-counts -->
 
 **Replication timing is recorded but excluded from the tier.** A timing peak locates where
 replication happened, not where it initiated, and the p90 of its displacement measures
@@ -238,10 +268,19 @@ reported as a known issue rather than silently corrected.
 
 ## Novel sites and frozen accessions
 
-A cluster of calls within 1,160 bp of each other, drawn from at least two datasets with at
-least one measuring licensing, and matching no site carried from v2, becomes a new site.
-There are **2**, ODB-SC-0831 and ODB-SC-0837. Ten were minted originally; the other eight
-have been **retired**, see below.
+A cluster of calls spanning at most 1,160 bp, drawn from at least two datasets with at
+least one measuring licensing, none of them within the support limit of a site carried from
+v2, becomes a new site. The current list is in `release.json` under `tiers.novel_sites` and
+on the site's Release notes page. Ten were minted in the trial; nine have since been
+**retired** (see below and `public/data/retired.tsv`).
+
+Since release 3.0.0-trial.2 a call is free to found a site only if it lies outside the
+support limit of **every** site already in the table, not merely if it is no site's single
+nearest call (code review L2). Under the older test, ODB-SC-0831 was minted 161 bp from
+ARS405 (ODB-SC-0123) from an MCM call 527 bp from ARS405's midpoint, inside ARS405's own
+616 bp limit. With the change, no cluster forms there; the curator ruled 0831 the same
+origin as ARS405, and it is retired with `merged_into` ODB-SC-0123. The change alters no
+other site and creates none.
 
 Those accessions are frozen in `reference/origin_accessions.tsv` the moment they are first
 published, and that is not a formality. When the Reuter ORC-without-MCM calls stopped
@@ -259,7 +298,10 @@ right for a site the rule still creates. It is not right for one it does not: su
 exists only because it once existed, and it still competes — ODB-SC-0834 was holding an
 Ok-seq call against ODB-SC-0505, the origin whose interval entirely contains it.
 
-The eight carry `retired_in` in the accession map and are not re-created. Six are relics
+The retired sites carry `retired_in` in the accession map and are not re-created. A v2
+origin is withdrawn instead through `reference/retired_v2_sites.tsv` (ODB-SC-0088, merged
+into ODB-SC-0089). Every withdrawn accession is published in `retired.tsv`, and its page
+answers 410 Gone with the reason. Of the trial's first eight, six are relics
 of the rule in which Reuter ORC-without-MCM calls counted; ODB-SC-0833 and ODB-SC-0836 are
 created by no rule this release has used. Retirement **marks** the row rather than
 deleting it, because the next number is computed from every row the map holds: delete them
@@ -314,26 +356,10 @@ accessions are minted.
 
 ## Reproducing
 
-Every input is in the repository, and the driver takes no arguments; it runs each step in
-order and stops at the first failure:
-
 ```bash
 bin/build_all.sh
 ```
 
-The individual steps are listed in the README under *Rebuilding the data*.
-
-**Use the driver, and never discard its stderr.** The four steps each produce a
-complete-looking set of files from the wrong input, and the first release of this rebuild
-shipped with unlifted sacCer1 coordinates, no per-origin values and no element links
-because step 2 exited with `pyliftover is required` into a discarded stream while the
-remaining steps ran on its untouched output. Three guards now make that impossible to
-repeat quietly: `build_elements.py` and `build_tiers.py` refuse to run on origins that are
-not on the current assembly, and `bin/smoke_test.php` fails if any origin lacks a lift
-status, if no element is linked to an origin, if no origin carries a per-origin value, if a
-site that should be in the evidence matrix is missing, or if `studies.tsv` has gained
-duplicate rows.
-
-Step 4 is idempotent: running it twice leaves every data file byte-identical, and so does
-running the whole pipeline twice. The call sets it reads are committed under `docs/`, so it
-needs no network.
+from a clean clone, with no arguments (see *Rebuilding the data* in the README; do not
+discard its stderr). A rebuild from unchanged inputs reproduces the committed release byte
+for byte, which CI checks on every push.

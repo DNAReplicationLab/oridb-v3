@@ -47,6 +47,7 @@ import decimal
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -69,14 +70,20 @@ V2_MANIFEST = V2 / 'manifest.json'
 CURATED_ASSAYS = REFERENCE / 'curated_ars_assays.tsv'
 ASSAY_STRENGTH = REFERENCE / 'ars_assay_strength.tsv'
 PUBMED_CACHE = REFERENCE / 'pubmed_cache.tsv'
+# v2 origins withdrawn since they were first published, each with the release that
+# withdrew it, the reason and the site it was merged into. The v2 extract itself is
+# frozen; this overlay is how a v2 record is withdrawn (see reference/README.md).
+RETIRED_V2 = REFERENCE / 'retired_v2_sites.tsv'
+# Every v2 table this step reads, for provenance.source_tables (code review P12).
+LOADED: set[str] = set()
 STRENGTHS = ('strong', 'weak', 'very weak')
 # The release identity. RELEASE_DATE is the date the RELEASE was cut, not the date
 # this script happens to run: a rebuild from unchanged inputs has to produce files
 # byte-identical to the committed ones, or `git diff --exit-code public/data` - the
 # only check that the pipeline still reproduces what is published - means nothing.
 # Bump it when cutting a release. ORIDB_RELEASE_DATE overrides it for a one-off.
-RELEASE = '3.0.0-trial.1'
-RELEASE_DATE = '2026-11-28'
+RELEASE = '3.0.0-trial.2'
+RELEASE_DATE = '2026-12-09'
 POSITIVE, NEGATIVE = 'plasmid (ARS assay)', 'plasmid (ARS assay, negative)'
 
 # The published column order of public/data/origins.tsv. Three steps append columns
@@ -166,6 +173,7 @@ def load_table(table: str, manifest: dict | None = None) -> list[dict[str, str]]
     if header != entry['columns']:
         sys.exit(f"{path.relative_to(ROOT)}: columns differ from the manifest")
     rows = [dict(zip(header, ln.split('\t'))) for ln in lines[1:]]
+    LOADED.add(table)
     if len(rows) != entry['rows']:
         sys.exit(f"{path.relative_to(ROOT)}: {len(rows)} rows, manifest says {entry['rows']}")
     return rows
@@ -183,6 +191,43 @@ def unescape(s: str) -> str:
             break
         s = t
     return s.strip()
+
+
+def normalise_author(name: str) -> str:
+    """One form for a first author: "Surname, I N" - surname, a comma, then the
+    initials, space-separated (code review R103). v2 and PubMed between them gave
+    "Liachko, Ivan", "Liachko, I", "McGuffee SR" and "Theis, J F" for the same field,
+    and the pages, which split on the comma, printed "McGuffee SR et al.". Diacritics
+    are kept. A name that cannot be read as a surname and initials stops the build."""
+    name = ' '.join(name.split())
+    if not name:
+        return ''
+    if ',' in name:
+        surname, given = (x.strip() for x in name.split(',', 1))
+        parts = re.split(r'[\s.]+', given)
+        initials = []
+        for part in parts:
+            if not part:
+                continue
+            if part.isupper() and len(part) <= 3 and part.isalpha():
+                initials.extend(part)              # "JF" -> J F
+            else:
+                initials.extend(seg[0] for seg in part.split('-') if seg)
+        given = ' '.join(initials)
+    else:
+        m = re.fullmatch(r"(.+?)\s+([A-Z]{1,3})", name)
+        if not m:
+            sys.exit(f'normalise_author: cannot read {name!r} as "Surname Initials"')
+        surname, given = m.group(1), ' '.join(m.group(2))
+    if not surname or not given:
+        sys.exit(f'normalise_author: cannot read {name!r} as a surname and initials')
+    return f'{surname}, {given}'
+
+
+def no_null(value: str) -> str:
+    """SQL NULL is an absent value, published as an empty field, never as the
+    string "NULL" (code review P11)."""
+    return '' if value == 'NULL' else value
 
 
 def seqname(species: str, chrom: int) -> str:
@@ -227,6 +272,26 @@ def main() -> None:
         ordered = sorted(tables[key], key=lambda r: (int(r['chr']), int(r['start']), int(r['end'])))
         for i, row in enumerate(ordered, start=1):
             accession[(sp, row['ori_id'])] = f'ODB-{sp.upper()}-{i:04d}'
+
+    # ---- v2 origins withdrawn since publication ------------------------------
+    # The accession was minted above, over the full v2 set, so withdrawing a record
+    # renumbers nothing. The record leaves the site list here, before any evidence
+    # is attached, and every record that names the site it was merged into is then
+    # checked to be attached to that site, so no evidence is lost with it.
+    by_acc = {acc: key for key, acc in accession.items()}
+    retired_v2 = {}
+    for r in read_reference(RETIRED_V2):
+        key = by_acc.get(r['accession'])
+        if key is None:
+            sys.exit(f"{RETIRED_V2.name}: {r['accession']} is not a v2 accession")
+        sp, ori_id = key
+        if r['legacy_id'] != f'{sp}_ori:{ori_id}':
+            sys.exit(f"{RETIRED_V2.name}: {r['accession']} is {sp}_ori:{ori_id}, not "
+                     f"{r['legacy_id']}")
+        if not (r['retired_in'] and r['reason'] and r['merged_into']):
+            sys.exit(f"{RETIRED_V2.name}: {r['accession']} needs retired_in, reason and "
+                     'merged_into')
+        retired_v2[key] = r
 
     # ---- ARS assays published since v2, and assay strength ------------------
     roman_to_num = {'chr' + r: i for i, r in enumerate(ROMAN) if r}
@@ -279,6 +344,8 @@ def main() -> None:
         ('sp', 'sp_ori', [('2D gel electrophoresis', 'sp_2D_gel', 'enzyme')]),
     ):
         for o in sorted(tables[ori_key], key=lambda r: (int(r['chr']), int(r['start']))):
+            if (sp, o['ori_id']) in retired_v2:
+                continue
             chrom, start, end = int(o['chr']), int(o['start']), int(o['end'])
             acc = accession[(sp, o['ori_id'])]
             methods, records = [], []
@@ -299,10 +366,15 @@ def main() -> None:
                             sys.exit(f"{ASSAY_STRENGTH.name}: {table}:{r['id']} does not match "
                                      'the v2 record it annotates')
                         strength_used.add((table, str(r['id'])))
+                    # Every record in these two tables is a positive result: the v2
+                    # 2D gel table holds only loci that showed chromosomal origin
+                    # activity (curator ruling, 9 Dec 2026), and sc_cloned_ori only
+                    # fragments that replicated a plasmid. No efficiency is recorded.
                     records.append(dict(
-                        accession=acc, method=method, chromosome=seqname(sp, int(r['chr'])),
+                        accession=acc, method=method, result='positive',
+                        chromosome=seqname(sp, int(r['chr'])),
                         start=r['start'], end=r['end'],
-                        detail=unescape(str(r.get(detail_col, '') or '')),
+                        detail=no_null(unescape(str(r.get(detail_col, '') or ''))),
                         strength=grade['strength'] if grade else '',
                         pmid=pmid,
                         source_table=table, source_id=r['id']))
@@ -311,7 +383,7 @@ def main() -> None:
                 if POSITIVE not in methods:
                     methods.insert(0, POSITIVE)
                 records.append(dict(
-                    accession=acc, method=POSITIVE, chromosome=c['chromosome'],
+                    accession=acc, method=POSITIVE, result='positive', chromosome=c['chromosome'],
                     start=str(c['start']), end=str(c['end']), detail='+',
                     strength=c['strength'], pmid=c['pmid'],
                     source_table=c['source'], source_id=c['source_id']))
@@ -326,7 +398,7 @@ def main() -> None:
             for r in negatives:
                 pmid = str(r.get('pubmed_id', '')).strip()
                 records.append(dict(
-                    accession=acc, method=NEGATIVE,
+                    accession=acc, method=NEGATIVE, result='negative',
                     chromosome=seqname(sp, int(r['chr'])), start=r['start'], end=r['end'],
                     detail='no autonomous replication', strength='',
                     pmid='' if pmid in ('0', 'NULL', '') else pmid,
@@ -338,7 +410,7 @@ def main() -> None:
             for c in (curated_hits(acc, chrom, start, end, 'negative') if sp == 'sc' else []):
                 whole = c['chr'] == chrom and c['start'] <= start and c['end'] >= end
                 records.append(dict(
-                    accession=acc, method=NEGATIVE, chromosome=c['chromosome'],
+                    accession=acc, method=NEGATIVE, result='negative', chromosome=c['chromosome'],
                     start=str(c['start']), end=str(c['end']),
                     detail='no autonomous replication' if whole else
                            'no autonomous replication; the fragment covers only part of this site',
@@ -356,7 +428,7 @@ def main() -> None:
                 accession=acc, species=ASSEMBLY[sp][0], assembly=ASSEMBLY[sp][1],
                 chromosome=seqname(sp, chrom), start=str(start), end=str(end),
                 name=unescape(o['name']), systematic=systematic(chrom, start, end),
-                other_names=unescape(o['othernames']),
+                other_names=no_null(unescape(o['othernames'])),
                 # The tier is derived in bin/build_tiers.py from the evidence matrix.
                 # Direct experimental evidence is the one tier this step can settle.
                 status='Confirmed' if methods else 'Unassigned',
@@ -365,6 +437,47 @@ def main() -> None:
                 ars_negative_fragments=';'.join(
                     [f"sc_cloned_no_ori:{r['id']}" for r in negatives] + flagging),
                 evidence=';'.join(methods), legacy_id=f"{ori_key}:{o['ori_id']}"))
+
+    # A withdrawn v2 site's records must not be lost with it. Every record that
+    # overlapped it and names the site it was merged into is attached to that site:
+    # by overlap where it already reaches it, and explicitly here where it does not.
+    # Records that name another site stay with the sites they overlap, and a negative
+    # that overlaps nothing else is still published in refuted_fragments.tsv.
+    retirement_moves = []
+    by_accession = {o['accession']: o for o in origins}
+    attached = {(e['source_table'], str(e['source_id']), e['accession']) for e in evidence}
+    for (sp, ori_id), r in sorted(retired_v2.items()):
+        o = next(x for x in tables[f'{sp}_ori'] if x['ori_id'] == ori_id)
+        chrom, start, end = int(o['chr']), int(o['start']), int(o['end'])
+        target = by_accession.get(r['merged_into'])
+        if target is None:
+            sys.exit(f"{RETIRED_V2.name}: {r['accession']} merged into {r['merged_into']}, "
+                     'which is not in this release')
+        sources = [('plasmid (ARS assay)', 'sc_cloned_ori', 'result'),
+                   ('2D gel electrophoresis', 'sc_2D_gel', 'enzyme')] if sp == 'sc' else \
+                  [('2D gel electrophoresis', 'sp_2D_gel', 'enzyme')]
+        for method, table, detail_col in sources:
+            for rec in overlaps(tables[table], chrom, start, end):
+                if unescape(str(rec['name'] or '')) != target['name']:
+                    continue
+                key = (table, str(rec['id']), target['accession'])
+                moved = key not in attached
+                if moved:
+                    pmid = str(rec.get('pubmed_id', '')).strip()
+                    evidence.append(dict(
+                        accession=target['accession'], method=method, result='positive',
+                        chromosome=seqname(sp, int(rec['chr'])), start=rec['start'],
+                        end=rec['end'],
+                        detail=no_null(unescape(str(rec.get(detail_col, '') or ''))),
+                        strength=strength_of.get((table, str(rec['id'])), {}).get('strength', ''),
+                        pmid='' if pmid in ('0', 'NULL', '') else pmid,
+                        source_table=table, source_id=rec['id']))
+                    attached.add(key)
+                retirement_moves.append(f"{table}:{rec['id']} ({target['name']}) -> "
+                                        f"{target['accession']}"
+                                        + (' (attached here)' if moved else ' (already attached)'))
+    if retirement_moves:
+        print('records of withdrawn v2 sites: ' + '; '.join(retirement_moves))
 
     # Nothing curated may fall through. A positive that reached no site has to be
     # assigned, held or given a site; an annotation that matched no record is stale.
@@ -389,7 +502,10 @@ def main() -> None:
     # showing an empty evidence table. The two assay tables in those registries are
     # skipped: they are already published, per record, in evidence.tsv.
     ASSAY_TABLES = ('sc_cloned_ori', 'sc_2D_gel', 'sp_cloned_ori', 'sp_2D_gel')
-    measured = {r['study']: r['err_p75_bp']
+    # A study whose resolution the method note says cannot be measured publishes no
+    # measured resolution: Crabbe 2010's calls were curated onto the OriDB list, so
+    # their distance to it measures the curation, not the assay (code review P12).
+    measured = {r['study']: ('' if 'not measurable' in r.get('note', '') else r['err_p75_bp'])
                 for r in read_csv(ROOT / 'docs' / 'study_resolution.csv')}
     v2_studies = []
     for registry, species in (('sc_ori_studies', ASSEMBLY['sc'][0]),
@@ -461,6 +577,8 @@ def main() -> None:
             if study[field] == '' and cache.get(pmid, {}).get(field, '') != '':
                 study[field] = cache[pmid][field]
         studies.append(study)
+    for study in studies:
+        study['first_author'] = normalise_author(study['first_author'])
 
     def write_tsv(name: str, rows: list[dict[str, str]]) -> None:
         path = data_dir / name
@@ -478,8 +596,8 @@ def main() -> None:
     refuted = [dict(fragment_id=f"sc_cloned_no_ori:{r['id']}",
                     assembly=ASSEMBLY['sc'][1],
                     chromosome=seqname('sc', int(r['chr'])), start=r['start'], end=r['end'],
-                    name=unescape(str(r['name'] or '')),
-                    other_names=unescape(str(r['othernames'] or '')),
+                    name=no_null(unescape(str(r['name'] or ''))),
+                    other_names=no_null(unescape(str(r['othernames'] or ''))),
                     result='no autonomous replication',
                     pmid='' if str(r.get('pubmed_id', '')).strip() in ('0', 'NULL', '') else
                          str(r['pubmed_id']).strip())
@@ -564,7 +682,9 @@ def main() -> None:
         'provenance': {'source': 'reference/v2/, a frozen extract of the OriDB v2 tables '
                                  'this pipeline reads (OriDB v2.1.0 cerevisiae / '
                                  'v1.0.0 pombe)',
-                       'source_tables': sorted(tables),
+                       # Every v2 table read, by this step and by build_elements.py,
+                       # which adds its own (code review P12).
+                       'source_tables': sorted(LOADED),
                        'archival_source': {
                            'description': 'The v2 MySQL dump the extract was taken from, '
                                           'held offline and not part of this repository. '
@@ -573,7 +693,11 @@ def main() -> None:
                            **manifest['source_dump'],
                            'extracted': manifest['extracted']},
                        'curated_files': ['reference/' + CURATED_ASSAYS.name,
-                                         'reference/' + ASSAY_STRENGTH.name]},
+                                         'reference/' + ASSAY_STRENGTH.name,
+                                         'reference/' + RETIRED_V2.name]},
+        'retired_v2_sites': [{k: r[k] for k in ('accession', 'legacy_id', 'retired_in',
+                                                 'reason', 'merged_into')}
+                             for _, r in sorted(retired_v2.items())],
         'known_issues': [
             {'text': ', '.join(f"sc_cloned_no_ori:{r['id']} ({r['chr']}:{r['start']}-{r['end']}, "
                                 f"{int(r['end']) - int(r['start']) + 1} bp)" for r in oversized)

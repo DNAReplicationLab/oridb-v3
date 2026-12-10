@@ -6,6 +6,10 @@ require_once ORIDB_APP_DIR . '/elements_view.php';
 $accession = isset($_GET['id']) ? (string) $_GET['id'] : '';
 $origin = $accession !== '' ? Data::origin($accession) : null;
 if ($origin === null) {
+    $withdrawn = $accession !== '' ? Data::retired($accession) : null;
+    if ($withdrawn !== null) {
+        send_410($withdrawn);
+    }
     send_404('No origin with accession "' . $accession . '".');
 }
 
@@ -166,13 +170,15 @@ ob_start();
     <?= h(ucfirst(n_of(count($evidence), 'record'))) ?>: <?= h(implode(', ', $kindsShown)) ?>.
     Each is an individual assay reported by the cited study.
     <?php if ($status === 'Confirmed' && $nArs > 0 && $nGel === 0): ?>
+      <strong>Plasmid assay only.</strong>
       An ARS assay shows that the cloned fragment can act as an origin on a plasmid; it does not
       show that the origin fires in its normal chromosomal context.
     <?php elseif ($status === 'Confirmed' && $nGel > 0): ?>
-      A 2D gel examines replication intermediates at the chromosomal locus itself.
-      <?php $digests = array_filter($positives, static fn (array $e): bool => str_contains($e['method'], '2D gel') && !is_unrecorded($e['detail'])); ?>
-      OriDB v2 did not record the result of the gel<?= $nGel === 1 ? '' : 's' ?><?= $digests !== []
-          ? ', only the restriction digest used (shown under Result or digest)' : '' ?>.
+      <strong>Chromosomal activity observed.</strong>
+      A 2D gel examines replication intermediates at the chromosomal locus itself, and every 2D gel
+      record carried from OriDB v2 is a positive result: the v2 table records only loci that showed
+      origin activity in the chromosome. No measure of efficiency was recorded; where the
+      restriction digest is known, it is shown beside the result.
     <?php endif; ?>
     <?php if ($status === 'Confirmed' && $firingYes !== []): ?>
       Genome-wide firing data also detect this origin
@@ -211,7 +217,7 @@ ob_start();
   <div class="tablewrap">
   <table>
     <thead><tr><th scope="col">Method</th><th scope="col">Assayed interval</th><th scope="col" class="num">Width</th>
-               <th scope="col">Result or digest</th><th scope="col">Strength</th><th scope="col">Reference</th></tr></thead>
+               <th scope="col">Result</th><th scope="col">Strength</th><th scope="col">Reference</th></tr></thead>
     <tbody>
     <?php foreach ($evidence as $e):
         $neg = Data::isNegativeAssay($e);
@@ -232,8 +238,11 @@ ob_start();
                   echo $cover['spans'] ? '; fragment contains the whole origin'
                       : '; fragment covers ' . h((string) $cover['covered_pct']) . '% of the origin';
               }
-          } elseif ($e['detail'] === '+') {
+          } elseif (($e['result'] ?? '') === 'positive' || $e['detail'] === '+') {
               echo 'positive';
+              if (str_contains($e['method'], '2D gel') && !is_unrecorded($e['detail'])) {
+                  echo ' <span class="small">(' . h($e['detail']) . ' digest)</span>';
+              }
           } else {
               echo is_unrecorded($e['detail']) ? empty_mark('not recorded') : h($e['detail']);
           }

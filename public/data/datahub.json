@@ -17,7 +17,7 @@
             "datasets": [
                 {
                     "id": "oridb_v3",
-                    "title": "OriDB 3.0.0-trial.1 records on sacCer3",
+                    "title": "OriDB 3.0.0-trial.2 records on sacCer3",
                     "organism": "Saccharomyces cerevisiae",
                     "assembly": "sacCer3",
                     "bin_size_bp": null,
@@ -49,7 +49,7 @@
                                     "type": "bigBed 9 +",
                                     "file": "origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bb",
-                                    "bytes": 111188,
+                                    "bytes": 111086,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
@@ -57,7 +57,7 @@
                                     "priority": 3,
                                     "bed": "origins.bed",
                                     "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bed",
-                                    "rows": 831
+                                    "rows": 829
                                 },
                                 {
                                     "track": "ov_elements",
@@ -92,7 +92,7 @@
                                     "type": "bigBed 9 +",
                                     "file": "origins.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bb",
-                                    "bytes": 111188,
+                                    "bytes": 111086,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
@@ -100,7 +100,7 @@
                                     "priority": 1,
                                     "bed": "origins.bed",
                                     "bed_url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/origins.bed",
-                                    "rows": 831
+                                    "rows": 829
                                 },
                                 {
                                     "track": "oridb_v3_elements",
@@ -126,7 +126,7 @@
                                     "type": "bigBed 9 +",
                                     "file": "refuted_fragments.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/refuted_fragments.bb",
-                                    "bytes": 81498,
+                                    "bytes": 81351,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
@@ -622,7 +622,7 @@
                                     "type": "bigBed 8 +",
                                     "file": "okseq.initiation_sites.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.initiation_sites.bb",
-                                    "bytes": 51877,
+                                    "bytes": 58573,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
@@ -759,7 +759,7 @@
                                     "type": "bigBed 8 +",
                                     "file": "okseq.initiation_sites.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.initiation_sites.bb",
-                                    "bytes": 51877,
+                                    "bytes": 58573,
                                     "negated": false,
                                     "viewLimits": "",
                                     "graphType": "",
@@ -1319,7 +1319,7 @@
             "datasets": [
                 {
                     "id": "oridb_v3",
-                    "title": "OriDB 3.0.0-trial.1 records on ASM294v2",
+                    "title": "OriDB 3.0.0-trial.2 records on ASM294v2",
                     "organism": "Schizosaccharomyces pombe",
                     "assembly": "ASM294v2",
                     "bin_size_bp": null,

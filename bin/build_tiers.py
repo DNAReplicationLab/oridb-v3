@@ -49,6 +49,9 @@ DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
 PARTIAL = 'release.partial.json'
 REGISTRY = ROOT / 'reference' / 'datasets.tsv'
 ACCESSION_MAP = ROOT / 'reference' / 'origin_accessions.tsv'
+GENOMES_TSV = ROOT / 'reference' / 'genomes.tsv'
+MAP_COLUMNS = ['accession', 'species', 'chromosome', 'start', 'end', 'first_release',
+               'retired_in', 'retired_because', 'merged_into']
 
 # The two per-origin value datasets, both committed so the build is reproducible
 # offline. They are registered in reference/datasets.tsv as well, where they decide
@@ -83,7 +86,7 @@ CLUSTER_BP = 1160
 # against a chance expectation, support for a site decays to the rate a random
 # interval of the same width would achieve at about 1-2 kb, so granting the full
 # half-width of a wide record makes "supported" mean nothing. See
-# docs/site-definition-and-support.md.
+# docs/history/site-definition-and-support.md.
 SITE_IMPRECISION_CAP_BP = 500
 # A novel site is published with an interval of at least this width, centred on its
 # licensing calls, so that a single-base MCM call becomes a searchable interval.
@@ -146,7 +149,12 @@ def load_calls(spec: dict[str, str]) -> dict[str, list[tuple[int, str]]]:
         if rank_max is not None and int(r['rank']) > rank_max:
             continue
         start, end = int(r['start']), int(r['end'])          # BED, half-open
-        anchor = int(r['thickStart']) + 1 if spec['anchor'] == 'thickStart' else (start + end) // 2
+        # Both anchors in the release's 1-based convention. The thickStart branch
+        # always converted; the midpoint branch did not, so 1,300 distances were 1 bp
+        # out (code review P9). The interval is [start + 1, end] once 1-based, and
+        # its midpoint is taken the way a site's is, (first + last) // 2.
+        anchor = (int(r['thickStart']) + 1 if spec['anchor'] == 'thickStart'
+                  else (start + 1 + end) // 2)
         out[r['chrom']].append((anchor, r['name']))
     for c in out:
         out[c].sort()
@@ -268,6 +276,13 @@ def main() -> None:
               f"{', rank <= ' + d['rank_max'] if d['rank_max'] else ''})")
 
     species_with_data = {d['species'] for d in registry if d['counts_towards_tier'] == 'yes'}
+    # Chromosome lengths, where reference/genomes.tsv records them, to keep a padded
+    # novel interval on its chromosome.
+    chrom_length = {}
+    if GENOMES_TSV.exists():
+        _, glens = read_tsv(GENOMES_TSV)
+        chrom_length = {g['sequence']: int(g['length']) for g in glens
+                        if g['assembly'] in ('sacCer3', 'ASM294v2')}
     matrix: list[dict[str, str]] = []
     claimed: dict[str, set[str]] = {d['dataset_id']: set() for d in registry}
 
@@ -292,9 +307,23 @@ def main() -> None:
                 call=n[2] if n else '', distance_bp=str(n[0]) if n else '',
                 held_by='', study_pmid=spec['study_pmid']))
 
+    # A call is free to mint a novel site only if it lies outside the tolerance of
+    # EVERY site already in the table, not merely if it is no site's single nearest
+    # call (code review L2, step 1). The old test let a call inside an existing
+    # origin's own tolerance found a second site beside it: ODB-SC-0831 was minted
+    # 161 bp from ARS405 (ODB-SC-0123) from an MCM call 527 bp from ARS405's
+    # midpoint, inside its 616 bp tolerance.
     for m in matrix:
         if m['supported'] == 'yes':
             claimed[m['dataset_id']].add(m['call'])
+    for d in registry:
+        for chrom, xs in calls[d['dataset_id']].items():
+            sites = [(int(o['start']), int(o['end'])) for o in origins
+                     if o['species'] == d['species'] and o['chromosome'] == chrom]
+            for anchor, name in xs:
+                if any(abs(anchor - (s + e) // 2) <= tolerance(int(d['support_window_bp']), s, e)
+                       for s, e in sites):
+                    claimed[d['dataset_id']].add(name)
 
     # ---- novel sites: modern calls that support no site in the list ---------
     novel_clusters: list[dict] = []
@@ -319,10 +348,16 @@ def main() -> None:
                 if hi - lo + 1 < MIN_NOVEL_WIDTH:
                     mid = (lo + hi) // 2
                     lo, hi = mid - MIN_NOVEL_WIDTH // 2, mid + MIN_NOVEL_WIDTH // 2
+                # The padded interval stays on the chromosome (code review P14).
+                lo = max(1, lo)
+                hi = min(chrom_length.get(cl[0][0], hi), hi)
                 novel_clusters.append(dict(species=species, chromosome=cl[0][0],
                                            start=lo, end=hi, members=cl))
         for item in pool:
-            if cluster and item[0] == cluster[-1][0] and item[1] - cluster[-1][1] <= CLUSTER_BP:
+            # Measured from the cluster's FIRST anchor, not its last: single linkage
+            # let a chain of calls each within CLUSTER_BP of the next span more than
+            # CLUSTER_BP, which the rule does not allow (code review P14).
+            if cluster and item[0] == cluster[0][0] and item[1] - cluster[0][1] <= CLUSTER_BP:
                 cluster.append(item)
             else:
                 flush(cluster)
@@ -488,9 +523,9 @@ def main() -> None:
     # same code run on its own.
     ranks = load_sibling('build_origin_ranks')
     rank_counts = ranks.apply_ranks(header, origins)
-    for prefix, per_species in sorted(rank_counts.items()):
+    for measure, per_species in sorted(rank_counts.items()):
         for species, n in per_species.items():
-            print(f'  ranked {n:5d} {species} origin(s) by {prefix}')
+            print(f'  ranked {n:5d} {species} origin(s) by {measure}')
     for ds_id, n in sorted(tally.items()):
         print(f'  {n:5d} origin(s) carry a value from {ds_id}')
 
@@ -530,10 +565,7 @@ def main() -> None:
                                chromosome=o['chromosome'], start=o['start'],
                                end=o['end'], first_release=rel_release))
     frozen.sort(key=lambda f: f['accession'])
-    write_tsv(ACCESSION_MAP,
-              ['accession', 'species', 'chromosome', 'start', 'end', 'first_release',
-               'retired_in', 'retired_because'],
-              frozen)
+    write_tsv(ACCESSION_MAP, MAP_COLUMNS, frozen)
 
     origins.sort(key=lambda o: (o['species'], o['chromosome'], int(o['start'])))
     # Sorted so that the file depends on the data and not on the order sites were
@@ -590,6 +622,46 @@ def main() -> None:
             'Unsupported': 'datasets cover this species and fewer than that support the site',
             'Not assessed': 'no dataset in the registry covers this species yet',
         },
+        # The prose every page and document prints, kept here beside the rule it
+        # describes so that the two cannot drift apart (code review D1, D2). Pages
+        # render [text](page#anchor) as a link; bin/render_docs.py stamps the same
+        # text into README.md and docs/. Sentences computed from the data - the
+        # calibration, which species are scored - are added by the page.
+        'definitions': {
+            'Confirmed': 'An individual experiment is recorded for this DNA: a cloned '
+                         'fragment let a plasmid replicate in yeast (an [ARS assay]'
+                         '(guide.php#g-ars)), or a [2D gel](guide.php#g-2d-gel) examined '
+                         'replication intermediates at the chromosomal locus.',
+            'Likely': 'No such experiment, but at least two of the genome-wide datasets '
+                      'scored against every origin detect it, and at least one of those '
+                      'measures [MCM loading (licensing)](guide.php#g-licensing).',
+            'Unsupported': 'No such experiment, and the test for Likely is not met: fewer '
+                           'than two of the genome-wide datasets detect this origin, or '
+                           'those that do include no MCM dataset. This describes the '
+                           'evidence, not the origin: it is not a claim that no origin is '
+                           'here.',
+            'Not assessed': 'No genome-wide dataset has yet been scored against origins of '
+                            'this species, so the test for Likely cannot be applied.',
+        },
+        'confirmed_caveat': 'An ARS assay shows that the cloned fragment *can* act as an '
+                            'origin; it does not show that the origin fires in its normal '
+                            'chromosomal context. Where genome-wide firing data (Ok-seq) '
+                            'also detect the origin, that indicates that it does fire in '
+                            'the chromosome, and the origin page says so.',
+        'steps': [
+            '**Confirmed** if the origin interval overlaps at least one positive ARS '
+            '(plasmid) assay record or one 2D gel record, from OriDB v2 or from the assays '
+            'curated since. Every 2D gel record in OriDB v2 is a positive result: the v2 '
+            'table holds only loci that showed chromosomal origin activity. An assay '
+            'record is attached to every origin its fragment overlaps.',
+            'Otherwise, if no counting dataset covers the species: **Not assessed**.',
+            'Otherwise **Likely** if at least two counting datasets detect the origin and '
+            'at least one of them measures MCM loading. Firing assays miss origins that '
+            'are licensed but rarely fire, so two firing datasets agreeing would be weaker '
+            'evidence; requiring one of each kind would make Likely mean "active" and '
+            'exclude dormant origins.',
+            'Otherwise **Unsupported**.',
+        ],
         'refutation': 'a negative ARS assay is carried as the ars_negative flag, never as a '
                       'tier: it describes a tested interval, and a site can hold a positive '
                       'and a negative assay at once',
@@ -599,8 +671,9 @@ def main() -> None:
         # Every site with no v2 record behind it, not only the ones minted on this run,
         # so that re-running the step does not erase the ones it minted last time.
         'novel_sites': {'n': len(novel_sites),
-                        'rule': 'a cluster of calls within %d bp from at least two datasets, '
-                                'one of them licensing, matching no site carried from v2'
+                        'rule': 'a cluster of calls spanning at most %d bp, from at least two '
+                                'datasets, one of them licensing, none of them within the '
+                                'support limit of a site carried from v2'
                                 % CLUSTER_BP,
                         'accessions': [o['accession'] for o in novel_sites]},
         'counts': {f'{sp} | {st}': n for (sp, st), n in sorted(counts.items())},
@@ -610,6 +683,27 @@ def main() -> None:
             'n_sites_flagged': sum(1 for o in origins if o.get('ars_negative') == 'yes'),
         },
     }
+    rel['support_rule'] = {
+        'limit': 'For each origin and each dataset, the build finds the dataset\'s nearest '
+                 'call and measures the distance from the middle of the origin to the '
+                 'call\'s anchor point. The call can detect the origin if that distance is '
+                 'within the limit: the dataset\'s window plus half the width of the '
+                 'origin, the half-width counting for at most %d bp. The half-width allows '
+                 'for origins that OriDB v2 placed imprecisely; the cap stops a very wide '
+                 'record from collecting support by chance.' % SITE_IMPRECISION_CAP_BP,
+        'one_call_one_site': 'A call detects only the nearest origin it can reach. A '
+                             'neighbouring origin that also lies within range records the '
+                             'call as held by the nearer origin; its page names that origin '
+                             'and does not count the call.',
+        'anchors': 'Distances are measured in the release\'s 1-based coordinates, to the '
+                   'call\'s anchor: the BED thickStart for datasets anchored on a peak, and '
+                   'the middle of the called interval otherwise.',
+        'site_imprecision_cap_bp': SITE_IMPRECISION_CAP_BP,
+    }
+    rel['ars_negative_definition'] = (
+        'A cloned fragment overlapping this origin failed to replicate a plasmid (a '
+        'negative ARS assay). The flag describes the fragment that was tested and is '
+        'separate from the tier, so an origin can be Confirmed and flagged at once.')
     rel['per_origin_values'] = {
         'description': 'Two per-origin values read off modern genome-wide call sets: how '
                        'often an origin fires, and when the DNA at it is replicated. They '
@@ -663,7 +757,7 @@ def main() -> None:
                          'capped at %d bp - the same tolerance() the tier uses. The window '
                          'is the assay\'s positional error; the capped half-width is how '
                          'imprecisely OriDB v2 located the site. See '
-                         'docs/site-definition-and-support.md.' % SITE_IMPRECISION_CAP_BP,
+                         'docs/history/site-definition-and-support.md.' % SITE_IMPRECISION_CAP_BP,
             'one_call_one_site': 'A call supplies the nearest site it supports and no other, '
                                  'so no value is attributed from a call that belongs to a '
                                  'neighbour. The site that lost it records which site holds '
@@ -679,7 +773,7 @@ def main() -> None:
                                        'was withdrawn in favour of publishing the call and '
                                        'the distance beside every value and letting a reader '
                                        'judge a soft attribution.',
-            'documentation': 'docs/origin_activity_timing.md',
+            'documentation': 'public/methods.php (Firing efficiency and replication time); the derivation history is docs/history/origin_activity_timing.md',
         },
         'datasets': {
             'okseq': {
@@ -725,7 +819,40 @@ def main() -> None:
         },
     }
     ranks.document(rel, rank_counts)
-    for name in ('origins.tsv', 'evidence_matrix.tsv'):
+
+    # ---- retired accessions --------------------------------------------------
+    # Every accession this database has published and withdrawn, so that each can
+    # still be resolved: origin.php answers 410 Gone with the reason and, where the
+    # site was merged, a link to the one it was merged into (code review P4, R059).
+    # Two sources: minted sites withdrawn in reference/origin_accessions.tsv, and v2
+    # sites withdrawn in reference/retired_v2_sites.tsv (via build_from_v2.py).
+    retired = [dict(accession=f['accession'], retired_in=f['retired_in'],
+                    reason=f['retired_because'], merged_into=f.get('merged_into', ''))
+               for f in frozen if f.get('retired_in')]
+    retired += [dict(accession=r['accession'], retired_in=r['retired_in'],
+                     reason=r['reason'], merged_into=r['merged_into'])
+                for r in rel.get('retired_v2_sites', [])]
+    retired.sort(key=lambda r: r['accession'])
+    current = {o['accession'] for o in origins}
+    clash = [r['accession'] for r in retired if r['accession'] in current]
+    if clash:
+        sys.exit(f'retired accession(s) still in the release: {clash}')
+    dangling = [r['accession'] for r in retired
+                if r['merged_into'] and r['merged_into'] not in current]
+    if dangling:
+        sys.exit(f'retired accession(s) merged into a site not in the release: {dangling}')
+    if any(not r['reason'] for r in retired):
+        sys.exit('every retired accession needs a reason')
+    write_tsv(DATA / 'retired.tsv', ['accession', 'retired_in', 'reason', 'merged_into'],
+              retired)
+    rel['retired'] = {
+        'file': 'retired.tsv',
+        'n': len(retired),
+        'description': 'Accessions published and since withdrawn. An accession is never '
+                       'reused; its page answers 410 Gone with the reason, and links to '
+                       'the site it was merged into where there is one.',
+    }
+    for name in ('origins.tsv', 'evidence_matrix.tsv', 'retired.tsv'):
         rel['files'][name] = {'md5': hashlib.md5((DATA / name).read_bytes()).hexdigest(),
                               'rows': sum(1 for _ in (DATA / name).open()) - 1}
     (DATA / PARTIAL).write_text(json.dumps(rel, indent=2) + '\n')

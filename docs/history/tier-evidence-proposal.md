@@ -1,5 +1,10 @@
 # Rebuilding the origin tiers from modern data
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Superseded.** This is the proposal the tier rebuild was argued from, kept as a record.
 > It does not describe the current release: what was built is in
 > [`tier-rebuild.md`](tier-rebuild.md). In particular its fourth tier, *refuted*, was not

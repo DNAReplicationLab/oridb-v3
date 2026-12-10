@@ -201,14 +201,16 @@ case_t3() {
 
 # T7: checks that could not fire.
 case_t7() {
-    local form n=0
-    for form in '1,572 origins' '<b>1572</b> origins'; do
+    local form n=0 total
+    # The current origin count, read from the release, so the case follows the data.
+    total=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["files"]["origins.tsv"]["rows"])' "$REPO/public/data/release.json")
+    for form in "$(printf "%'d" "$total" 2>/dev/null | grep , || python3 -c "print(f'{$total:,}')") origins" "<b>$total</b> origins"; do
         n=$((n + 1))
         local d; d=$(copy "t7count$n")
         printf '\n<p>%s</p>\n' "$form" >> "$d/public/guide.php"
         if (cd "$d" && "$PHP" bin/smoke_test.php) > "$d.smoke" 2>&1; then
             fail "t7: '$form' written into a page passed the hard-coded-count check"
-        elif grep -q '^FAIL  hard-coded count: guide.php contains 1572' "$d.smoke"; then
+        elif grep -q "^FAIL  hard-coded count: guide.php contains $total" "$d.smoke"; then
             pass "t7: '$form' is caught as a hard-coded count"
         else
             fail "t7: '$form' failed the smoke test, but not as a hard-coded count"

@@ -144,7 +144,11 @@ foreach ($cases as [$page, $query]) {
 $release = json_decode(read_input($root . '/public/data/release.json'), true);
 $facts = [];
 foreach ($release['files'] as $meta) {
-    $facts[(string) $meta['rows']] = true;
+    // A count under 20 (retired.tsv has 10 rows) is indistinguishable from the small
+    // numbers that code and prose use for other things, so only larger ones are facts.
+    if ((int) $meta['rows'] >= 20) {
+        $facts[(string) $meta['rows']] = true;
+    }
 }
 $perSpecies = [];
 foreach (explode("\n", rtrim(read_input($root . '/public/data/origins.tsv'), "\n")) as $i => $line) {
@@ -922,7 +926,11 @@ if ($elementDefault === null) {
 // only where a checkout of the hub sits beside this repository, as it does on the
 // maintainer's machine; CI has none, and says so rather than passing silently.
 $hubDataset = dirname($root) . '/oridb-data-hub/sacCer3/oridb_v3/dataset.json';
-if (!is_dir(dirname($root) . '/oridb-data-hub')) {
+if (getenv('ORIDB_SKIP_HUB_CHECK') === '1') {
+    // bin/build_all.sh: the hub's tracks are rebuilt FROM this release afterwards, by
+    // bin/release.sh, whose build_datahub.php step enforces the same equality.
+    echo "skip  inside the data build: the hub is rebuilt from this release by bin/release.sh\n";
+} elseif (!is_dir(dirname($root) . '/oridb-data-hub')) {
     echo "skip  no ../oridb-data-hub checkout: hub track tables not compared with the release\n";
 } else {
     $hub = json_decode(read_input($hubDataset), true);
@@ -943,6 +951,96 @@ if (!is_dir(dirname($root) . '/oridb-data-hub')) {
     } else {
         printf("ok    the hub's OriDB tracks were built from this release's %d table(s)\n", count($tables));
     }
+}
+
+// Tombstones (code review P4, R059): every withdrawn accession answers 410 Gone with its
+// reason, links to the site it was merged into, and is listed on the release notes; the
+// API answers 410 as well. A retired accession must not also be a current origin.
+$retiredRows = array_map(static fn (string $l): array => explode("\t", $l),
+    array_slice(explode("\n", rtrim(read_input($root . '/public/data/retired.tsv'), "\n")), 1));
+$tomb = [];
+[$notes] = render_page($root . '/public/release-notes.php', []);
+foreach ($retiredRows as [$acc, $in, $reason, $merged]) {
+    [$out] = php_run('$_GET = ["id" => ' . var_export($acc, true) . '];'
+        . 'register_shutdown_function(function () { echo "\nHTTP_STATUS:" . http_response_code(); });'
+        . 'require ' . var_export($root . '/public/origin.php', true) . ';');
+    if (!str_contains($out, 'HTTP_STATUS:410')) {
+        $tomb[] = "{$acc} does not answer 410";
+    }
+    if (!str_contains($out, htmlspecialchars($reason, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))) {
+        $tomb[] = "{$acc} does not print its reason";
+    }
+    if ($merged !== '' && !str_contains($out, 'origin.php?id=' . $merged)) {
+        $tomb[] = "{$acc} does not link to {$merged}";
+    }
+    if (!str_contains($notes, 'origin.php?id=' . $acc)) {
+        $tomb[] = "release notes do not link {$acc}";
+    }
+    [$api] = php_run('$_GET = ["id" => ' . var_export($acc, true) . '];'
+        . 'register_shutdown_function(function () { echo "\nHTTP_STATUS:" . http_response_code(); });'
+        . 'require ' . var_export($root . '/public/api/origin.php', true) . ';');
+    if (!str_contains($api, 'HTTP_STATUS:410')) {
+        $tomb[] = "api/origin.php for {$acc} does not answer 410";
+    }
+}
+[$unknown] = php_run('$_GET = ["id" => "ODB-SC-9999"];'
+    . 'register_shutdown_function(function () { echo "\nHTTP_STATUS:" . http_response_code(); });'
+    . 'require ' . var_export($root . '/public/origin.php', true) . ';');
+if (!str_contains($unknown, 'HTTP_STATUS:404')) {
+    $tomb[] = 'an accession never issued does not answer 404';
+}
+if ($retiredRows === []) {
+    $tomb[] = 'retired.tsv is empty';
+}
+if ($tomb !== []) {
+    $failures++;
+    echo 'FAIL  tombstones: ' . implode('; ', $tomb) . "\n";
+} else {
+    echo 'ok    ' . count($retiredRows) . " withdrawn accession(s) answer 410 with their reason and merge link, and are listed\n";
+}
+
+// Generated prose (code review D1, D2): the pages print the tier definitions, the tier
+// rule, the support rule and the value-assignment rule from release.json, not from text
+// of their own. Each is looked for, as rendered, on the page that states it.
+$plain = static fn (string $html): string => trim((string) preg_replace('/\s+/', ' ',
+    html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+$ruleText = static fn (string $t): string => trim((string) preg_replace('/\s+/', ' ',
+    preg_replace(['/\[([^\]]+)\]\([^)]+\)/', '/\*\*([^*]+)\*\*/', '/\*([^*]+)\*/'], ['$1', '$1', '$1'], $t)));
+$prose = [];
+[$guide] = render_page($root . '/public/guide.php', []);
+[$index] = render_page($root . '/public/index.php', []);
+[$methods] = render_page($root . '/public/methods.php', []);
+foreach ($rel['tiers']['definitions'] as $tier => $def) {
+    foreach (['guide.php' => $guide, 'index.php' => $index] as $page => $html) {
+        if (!str_contains($plain($html), $ruleText($def))) {
+            $prose[] = "{$page} does not print the release's definition of {$tier}";
+        }
+    }
+}
+foreach ($rel['tiers']['steps'] as $i => $step) {
+    if (!str_contains($plain($methods), $ruleText($step))) {
+        $prose[] = 'methods.php does not print step ' . ($i + 1) . ' of the tier rule';
+    }
+}
+foreach (['limit', 'one_call_one_site', 'anchors'] as $k) {
+    if (!str_contains($plain($methods), $ruleText($rel['support_rule'][$k]))) {
+        $prose[] = "methods.php does not print the support rule ({$k})";
+    }
+}
+if (!str_contains($plain($methods), $ruleText($rel['per_origin_values']['assignment_rule']['summary']))) {
+    $prose[] = 'methods.php does not print the value-assignment rule';
+}
+foreach ($rel['data_sources'] as $src) {
+    if (!str_contains($methods, htmlspecialchars((string) $src['source'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))) {
+        $prose[] = "methods.php does not list the data source {$src['source']}";
+        break;
+    }
+}
+if ($prose !== []) {
+    $failures++;
+    echo 'FAIL  generated prose: ' . implode('; ', $prose) . "\n";
+} else {
+    echo "ok    pages print the tier definitions, tier rule, support rule, value rule and data sources from release.json\n";
 }
 
 // A trial release is not indexed: every page carries robots noindex, so the static

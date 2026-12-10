@@ -47,7 +47,7 @@ PARTIAL = 'release.partial.json'
 # The released tables. A build that does not produce every one of them, or produces
 # anything else, has gone wrong: the build directory starts empty, so a step that
 # was skipped shows up here as a missing file rather than as last build's copy.
-TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv',
+TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv', 'retired.tsv',
           'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv')
 # Inputs: every committed file the build reads. Documentation is not an input.
 INPUT_DIRS = ('reference',)
@@ -123,6 +123,77 @@ def build_block() -> dict[str, object]:
             'requirements': 'requirements.txt'}
 
 
+def read_rows(path: Path) -> list[dict[str, str]]:
+    lines = [ln for ln in path.read_text(encoding='utf-8').rstrip('\n').split('\n')
+             if ln and not ln.startswith('track')]
+    if path.suffix == '.bed' and not lines[0].startswith('#'):
+        # A BED with no header row: every line is a record, in the standard columns.
+        header = ['chrom', 'start', 'end', 'name', 'score', 'strand', 'thickStart', 'thickEnd']
+        return [dict(zip(header, ln.split('\t'))) for ln in lines]
+    header = lines[0].lstrip('#').split('\t')
+    return [dict(zip(header, ln.split('\t'))) for ln in lines[1:] if not ln.startswith('#')]
+
+
+def data_sources(release: dict) -> list[dict[str, object]]:
+    """Every source the release is built from, with what it contributes and how many
+    records it holds, for the Methods page and the README (R067, P12). Generated, so
+    a table read by the build cannot be missing from it."""
+    manifest = json.loads((ROOT / 'reference' / 'v2' / 'manifest.json').read_text())
+    roles = {'sc_ori': 'S. cerevisiae origin list', 'sp_ori': 'S. pombe origin list',
+             'sc_cloned_ori': 'positive ARS (plasmid) assays',
+             'sc_cloned_no_ori': 'negative ARS (plasmid) assays',
+             'sc_2D_gel': '2D gel records (S. cerevisiae)', 'sp_2D_gel': '2D gel records (S. pombe)',
+             'local_pubmed': 'citation records', 'sc_ori_studies': 'registry of genome-wide studies',
+             'sp_ori_studies': 'registry of genome-wide studies',
+             'sc_confirmed_ACS': 'confirmed A elements'}
+    study_pmid = {}
+    for name in ('sc_ori_studies', 'sp_ori_studies'):
+        path = ROOT / 'reference' / 'v2' / manifest['tables'][name]['file']
+        for r in read_rows(path):
+            study_pmid[r['ori_table']] = '' if r['pubmed_id'] in ('NULL', '0') else r['pubmed_id']
+    out = []
+    for t in release['provenance']['source_tables']:
+        role = roles.get(t) or ('predicted A elements' if t.endswith('_ACS')
+                                else 'origin calls of a genome-wide study (linked by overlap, '
+                                     'v2_sources.tsv)')
+        out.append({'source': f'OriDB v2: {t}', 'file': f"reference/v2/{manifest['tables'][t]['file']}",
+                    'contributes': role, 'records': manifest['tables'][t]['rows'],
+                    'pmid': study_pmid.get(t, '') or release.get('elements', {}).get(
+                        'studies', {}).get(t, {}).get('pmid', '')})
+    for f, role in (('curated_ars_assays.tsv', 'ARS assays published since OriDB v2'),
+                    ('ars_assay_strength.tsv', 'assay strength for v2 records'),
+                    ('retired_v2_sites.tsv', 'v2 origins withdrawn, and merged into'),
+                    ('origin_accessions.tsv', 'accessions of sites with no v2 record'),
+                    ('reuter2024_A_elements.tsv', 'predicted A elements'),
+                    ('reuter2024_B2_elements.tsv', 'predicted B2 elements'),
+                    ('literature_B_elements.tsv', 'B elements defined by mutation'),
+                    ('pubmed_cache.tsv', 'citation records not held by v2'),
+                    ('sgd_saccer3_ars_features.bed', 'SGD ARS features, for comparison only')):
+        rows = read_rows(ROOT / 'reference' / f) if not f.endswith('.bed') else [
+            ln for ln in (ROOT / 'reference' / f).read_text().splitlines()
+            if ln and not ln.startswith('#')]
+        pmids = sorted({r.get('pmid') or r.get('study_pmid') or '' for r in rows
+                        if isinstance(r, dict)} - {''})
+        out.append({'source': f, 'file': f'reference/{f}', 'contributes': role,
+                    'records': len(rows), 'pmid': ';'.join(pmids) if len(pmids) <= 3 else ''})
+    for d in release['tiers']['datasets']:
+        spec = next(r for r in read_rows(ROOT / 'reference' / 'datasets.tsv')
+                    if r['dataset_id'] == d['dataset_id'])
+        calls = read_rows(ROOT / spec['calls_file'])
+        key, _, value = spec['calls_filter'].partition('=')
+        calls = [c for c in calls if not key or c.get(key) == value]
+        if spec['rank_max']:
+            calls = [c for c in calls if int(c['rank']) <= int(spec['rank_max'])]
+        out.append({'source': f"dataset {d['dataset_id']}", 'file': spec['calls_file'],
+                    'contributes': f"{d['measures']} calls"
+                                   + (', counted towards the tier' if d['counts_towards_tier'] == 'yes'
+                                      else ', recorded but not counted towards the tier'),
+                    'records': len(calls), 'pmid': d['study_pmid']})
+    out.append({'source': 'UCSC chain sacCer1 to sacCer3', 'file': release['lift']['chain'],
+                'contributes': 'lift of S. cerevisiae coordinates', 'records': '', 'pmid': ''})
+    return out
+
+
 def dump(release: dict) -> str:
     return json.dumps(release, indent=2, ensure_ascii=False) + '\n'
 
@@ -157,6 +228,7 @@ def write_build() -> None:
         sys.exit('write_release: a step rewrote a table without refreshing its checksum: '
                  + '; '.join(stale))
     release['files'] = files
+    release['data_sources'] = data_sources(release)
     release['inputs'] = inputs()
     release['site_files'] = site_files(BUILD.parent / 'assets')
     release['build'] = build_block()

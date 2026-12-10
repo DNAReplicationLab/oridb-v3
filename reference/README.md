@@ -39,7 +39,7 @@ the two builds is why the released data records `source_chromosome` separately.
   assigned to, overriding overlap), `hold` (`yes` keeps the row out of the release) and
   `note` (the reason for either). First source: `Liachko2013_S3`, the 160 manual assays in
   Supplemental Table 3 of Liachko et al. 2013 (PMID 23241746), in table order. See
-  `docs/liachko2013-review.md`.
+  `docs/history/liachko2013-review.md`.
 
 `ars_assay_strength.tsv`
 : The grade a publication reported for an ARS assay that OriDB v2 stored only as "+".
@@ -74,7 +74,17 @@ the two builds is why the released data records `source_chromosome` separately.
 `origin_accessions.tsv`
 : The frozen accession of every site that has no v2 record, written by `bin/build_tiers.py`
   when it first mints one. A row is never rewritten; a withdrawn site is marked in
-  `retired_in` and `retired_because`, so its number is never issued again.
+  `retired_in` and `retired_because`, and `merged_into` names the site it was merged into
+  where there is one, so its number is never issued again.
+
+`retired_v2_sites.tsv`
+: OriDB v2 origins withdrawn since publication: `accession`, `legacy_id` (checked against
+  the extract), `retired_in`, `reason` and `merged_into` (required). The overlay through
+  which a v2 site is withdrawn without editing the frozen extract. `bin/build_from_v2.py`
+  drops the site after accessions are minted, so nothing is renumbered, and checks that
+  every record naming the merged-into site is attached to it. Withdrawn accessions of both
+  kinds are published in `public/data/retired.tsv`. Current content: ODB-SC-0088, merged
+  into ODB-SC-0089 (ARS302).
 
 `element_accessions.tsv`
 : The frozen `ODB-EL` accession of every element, keyed by `source_table` and `source_id`.

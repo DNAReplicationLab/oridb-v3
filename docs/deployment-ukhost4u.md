@@ -1,5 +1,7 @@
 # Deploying the trial to the existing UKhost4U account
 
+> **Status.** Current operations note for the hosting account. It quotes no data counts.
+
 UKhost4U shared hosting is cPanel on LiteSpeed. This application needs PHP 8.1 or later and
 no database, so it can go live alongside the existing site without touching it.
 

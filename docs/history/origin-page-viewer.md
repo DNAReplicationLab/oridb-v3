@@ -1,5 +1,10 @@
 # A genome-browser panel on the origin page, and how the page should be laid out
 
+> **History, not maintained.** Moved to `docs/history/` in release 3.0.0-trial.2.
+> It records how a decision was reached and does not describe the current release; its
+> counts are from the builds it was written against. The current rules are printed on the
+> site's Methods page and in `docs/tier-rebuild.md`, both from `public/data/release.json`.
+
 > **Design history.** The note the genome-view panel was built from; the panel is now
 > implemented. Counts and page layout below are from November 2026 and are not current.
 

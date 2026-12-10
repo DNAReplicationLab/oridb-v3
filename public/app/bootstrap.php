@@ -71,6 +71,31 @@ function send_404(string $message = 'Not found'): never
 }
 
 /**
+ * The tombstone of a withdrawn accession: HTTP 410 Gone, the reason, the release that
+ * withdrew it and, where it was merged, a link to the site it was merged into. An
+ * accession is never reused, so it resolves to this page for good (code review P4).
+ *
+ * @param array<string,string> $r a row of retired.tsv
+ */
+function send_410(array $r): never
+{
+    http_response_code(410);
+    $title = 'Withdrawn: ' . $r['accession'];
+    require ORIDB_APP_DIR . '/header.php';
+    echo '<h1>' . h($r['accession']) . ' has been withdrawn</h1>';
+    echo '<p class="lede">This accession was withdrawn in release ' . h($r['retired_in'])
+        . ' and is not reused. Reason: ' . h($r['reason']) . '.</p>';
+    if (($r['merged_into'] ?? '') !== '') {
+        echo '<p>It was merged into <a class="mono" href="' . h(u('origin.php', ['id' => $r['merged_into']]))
+            . '">' . h($r['merged_into']) . '</a>, which now holds its records.</p>';
+    }
+    echo '<p>Every withdrawn accession is listed in the <a href="release-notes.php#retired">release notes</a>'
+        . ' and in the release file <span class="mono">retired.tsv</span>.</p>';
+    require ORIDB_APP_DIR . '/footer.php';
+    exit;
+}
+
+/**
  * CSS modifier for a tier chip. The tiers are ordered by how much is known, and
  * the colours follow that order rather than implying good and bad: a site nobody
  * has looked at is not a failed one.

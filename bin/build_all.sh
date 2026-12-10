@@ -61,7 +61,7 @@ mv build/data public/data
 cp build/assets/acs_logo.svg build/assets/b2_logo.svg public/assets/
 
 echo "== checksums and smoke test (public/data)" >&2
-if ! php bin/refresh_release_checksums.php --check || ! php bin/smoke_test.php; then
+if ! php bin/refresh_release_checksums.php --check || ! ORIDB_SKIP_HUB_CHECK=1 php bin/smoke_test.php; then
     echo "the release failed its checks in public/data: restoring the previous one" >&2
     mv public/data build/data.failed && mv build/data.prev public/data
     cp build/assets.prev/*.svg public/assets/
