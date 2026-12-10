@@ -88,6 +88,7 @@ $targets = [
     ['release-notes.php', []],
     ['development.php', []],
     ['downloads.php', []],
+    ['cite.php', []],
     ['datahub.php', []],
     ['studies.php', []],
     ['search.php', []],

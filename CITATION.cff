@@ -1,0 +1,74 @@
+# How to cite OriDB. The version and date-released fields must equal the release
+# identifier and date in public/data/release.json (and RELEASE / RELEASE_DATE in
+# bin/oridb/release.py); CI checks this (tests/licences.py). Bump them together.
+# Both papers were checked against PubMed (PMIDs 17065467, 22121216) on 2026-12-10.
+cff-version: 1.2.0
+message: >-
+  If you use OriDB, please cite both OriDB papers listed under references and
+  the release you used (its identifier is the version below), and the primary
+  studies behind the records you use (listed in studies.tsv and on the site's
+  Studies page).
+type: dataset
+title: "OriDB: the DNA replication origin database"
+version: 3.0.0-trial.3
+date-released: 2026-12-10
+authors:
+  - name: OriDB contributors
+contact:
+  - name: OriDB curators
+    email: conrad@oridb.org
+repository-code: "https://github.com/DNAReplicationLab/oridb-v3"
+url: "https://v3.oridb.org/"
+license: CC-BY-4.0
+abstract: >-
+  OriDB collates confirmed and predicted DNA replication origin sites of
+  Saccharomyces cerevisiae and Schizosaccharomyces pombe. CC BY 4.0 covers
+  OriDB's own curation; third-party material keeps its source's terms (see
+  LICENSE and reference/LICENCES.md). The code is under the MIT licence.
+keywords:
+  - DNA replication
+  - replication origin
+  - ARS
+  - Saccharomyces cerevisiae
+  - Schizosaccharomyces pombe
+references:
+  - type: article
+    authors:
+      - family-names: Nieduszynski
+        given-names: Conrad A.
+      - family-names: Hiraga
+        given-names: Shin-ichiro
+      - family-names: Ak
+        given-names: Prashanth
+      - family-names: Benham
+        given-names: Craig J.
+      - family-names: Donaldson
+        given-names: Anne D.
+    title: "OriDB: a DNA replication origin database"
+    journal: Nucleic Acids Research
+    year: 2007
+    volume: 35
+    issue: Database issue
+    start: D40
+    end: D46
+    doi: 10.1093/nar/gkl758
+    url: "https://pubmed.ncbi.nlm.nih.gov/17065467/"
+  - type: article
+    authors:
+      - family-names: Siow
+        given-names: Cheuk C.
+      - family-names: Nieduszynska
+        given-names: Sian R.
+      - family-names: Müller
+        given-names: Carolin A.
+      - family-names: Nieduszynski
+        given-names: Conrad A.
+    title: "OriDB, the DNA replication origin database updated and extended"
+    journal: Nucleic Acids Research
+    year: 2012
+    volume: 40
+    issue: Database issue
+    start: D682
+    end: D686
+    doi: 10.1093/nar/gkr1091
+    url: "https://pubmed.ncbi.nlm.nih.gov/22121216/"

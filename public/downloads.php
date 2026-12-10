@@ -140,22 +140,8 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="cite">How to cite</h2>
 <p>
   Cite this release by its identifier, <strong>OriDB <?= h($release['release']) ?></strong>, with the
-  OriDB papers:
-</p>
-<ul>
-  <li>Nieduszynski CA, Hiraga S, Ak P, Benham CJ, Donaldson AD (2007) OriDB: a DNA replication
-      origin database. <cite>Nucleic Acids Research</cite> 35:D40&ndash;D46.
-      <a href="https://doi.org/10.1093/nar/gkl758">doi:10.1093/nar/gkl758</a></li>
-  <li>Siow CC, Nieduszynska SR, M&uuml;ller CA, Nieduszynski CA (2012) OriDB, the DNA replication
-      origin database updated and extended. <cite>Nucleic Acids Research</cite> 40:D682&ndash;D686.
-      <a href="https://doi.org/10.1093/nar/gkr1091">doi:10.1093/nar/gkr1091</a></li>
-</ul>
-<p>
-  Please also cite the studies behind the records you use; they are listed on
-  <a href="studies.php">Studies</a>. A DOI for this release will be minted when it is deposited.
-  The data are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-  Records derived from third-party publications (for example the ARS assay results
-  transcribed from Liachko <em>et al.</em> 2013) remain subject to their source&rsquo;s terms;
-  each record cites its source.
+  two OriDB papers (Nieduszynski <em>et al.</em> 2007, Siow <em>et al.</em> 2012) and the studies
+  behind the records you use. The full references, a suggested citation, BibTeX and the licence
+  and its scope are on <a href="cite.php">How to cite</a>.
 </p>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>
