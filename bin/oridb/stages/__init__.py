@@ -1,7 +1,7 @@
 """The build, as stages that pass tables to each other.
 
     inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values
-           -> elements -> release (-> preview: next/, published with trial.3)
+           -> elements -> release
 
 Each stage is a module with a run(ctx) function. It reads what earlier stages put on
 the Context and adds its own tables to it; no stage reads a file another stage wrote,
@@ -9,15 +9,13 @@ and only the release stage writes the released tables (code review C4). Before t
 package, three steps rewrote origins.tsv in place and six rewrote release.json, so each
 step's correctness depended on which steps had run before it.
 
-The seam for the v3-first catalogue (plan Phase 10) is the `sites` stage. Today it
-wraps the v2-backbone rule: every v2 origin not withdrawn is a site, at its v2 interval,
-and a cluster of free modern calls mints a new one. Phase 10 replaces that one module
-(and its registry columns) with sites built from calls. Every later stage takes
-ctx.sites as given: it does not care how a site was made, only that each site has an
-accession, a species, an interval on the current assembly and, where a v2 record lies
-behind it, that record's own interval (`v2_interval`), which associate_v2 and
-attach_evidence use to compare v2 records with each other on the assembly they were
-published on.
+Since 3.0.0-trial.3 the sites are built from genome-wide calls (v3-first, plan Phase
+10): `sites` makes the MCM loci and Ok-seq-only sites, `associate_v2` links the OriDB v2
+records to them, `attach_evidence` places the assays (making assay-only sites) and gives
+every site its accession, and `tier` derives the tier, labels and flags. Every later
+stage takes ctx.sites as given. A row of ctx.sites is a site (it carries `site_key` and
+`position`), an OriDB v2 record that no site matches (site_basis `v2_record`), or an S.
+pombe v2 site, which Phase 11 rebuilds.
 """
 from __future__ import annotations
 
@@ -26,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 STAGES = ('inputs', 'calls', 'sites', 'associate_v2', 'attach_evidence', 'tier',
-          'values', 'elements', 'release', 'preview')
+          'values', 'elements', 'release')
 
 
 @dataclass
@@ -45,6 +43,8 @@ class Context:
     refuted: list[dict[str, str]] = field(default_factory=list)
     retired: list[dict[str, str]] = field(default_factory=list)
     matrix: list[dict[str, str]] = field(default_factory=list)
+    calls_table: list[dict[str, str]] = field(default_factory=list)
+    v2_associations: list[dict[str, str]] = field(default_factory=list)
     elements: list[dict[str, str]] = field(default_factory=list)
     studies: list[dict[str, str]] = field(default_factory=list)
     # Accessions issued by this build that reference/ does not yet hold. The build
@@ -65,4 +65,20 @@ def run(ctx: Context, until: str | None = None) -> Context:
         importlib.import_module(f'{__name__}.{name}').run(ctx)
         if name == until:
             break
+    return ctx
+
+
+def run_stages(ctx: Context, names: tuple[str, ...], quiet: bool = False) -> Context:
+    """Run the named stages in order on a Context whose earlier stages are done (the
+    calibration's threshold sweep re-runs sites to tier on a variant registry)."""
+    import contextlib
+    import io
+    for name in names:
+        if name not in STAGES:
+            raise SystemExit(f'unknown stage {name!r}')
+        if quiet:
+            with contextlib.redirect_stdout(io.StringIO()):
+                importlib.import_module(f'{__name__}.{name}').run(ctx)
+        else:
+            importlib.import_module(f'{__name__}.{name}').run(ctx)
     return ctx
