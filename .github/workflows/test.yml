@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
 
+# Read the repository; nothing else. No job here writes to GitHub (code review H3).
+permissions:
+  contents: read
+
+# Actions are pinned to commit SHAs, not to movable tags (code review H3). The comment
+# beside each names the tag the SHA was taken from.
 jobs:
   php:
     runs-on: ubuntu-latest
@@ -11,26 +17,77 @@ jobs:
       matrix:
         php: ['8.1', '8.3', '8.4']
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php }}
       - name: Lint
         run: find public bin -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Smoke test
         run: php bin/smoke_test.php
-      - name: Verify released data checksums
+      - name: Verify release.json checksums (tables, inputs, site files)
+        run: php bin/refresh_release_checksums.php --check
+
+  # Rebuild the release from the committed inputs and require the committed outputs.
+  # A data file edited by hand, a step that no longer reproduces what is published,
+  # or a code change committed without its rebuilt data all fail here (code review T1).
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0     # the release-identity rule compares with the previous commit
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+      - name: Python packages (pinned)
+        run: pip install -r requirements.txt
+      - name: UCSC bedToBigBed, for the export checks
         run: |
-          php -r '
-            $r = json_decode(file_get_contents("public/data/release.json"), true);
-            $bad = 0;
-            foreach ($r["files"] as $f => $m) {
-                $have = md5_file("public/data/$f");
-                $rows = count(file("public/data/$f")) - 1;
-                if ($have !== $m["md5"] || $rows !== $m["rows"]) {
-                    fwrite(STDERR, "$f: checksum or row count does not match release.json\n");
-                    $bad++;
-                }
-            }
-            exit($bad === 0 ? 0 : 1);
-          '
+          mkdir -p "$HOME/ucsc"
+          curl -sSfo "$HOME/ucsc/bedToBigBed" https://hgdownload.soe.ucsc.edu/admin/exe/linux.x86_64/bedToBigBed
+          chmod +x "$HOME/ucsc/bedToBigBed"
+          echo "$HOME/ucsc" >> "$GITHUB_PATH"
+      - name: Cache the assemblies (verified against reference/genomes.tsv on every run)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: reference/genomes
+          key: genomes-${{ hashFiles('reference/genomes.tsv') }}
+      - name: Lint (pyflakes)
+        run: pyflakes bin tests
+      - name: Stored ranks match stored values
+        run: python3 bin/build_origin_ranks.py --check
+      - name: Golden values, committed release
+        run: python3 tests/golden_values.py --pages
+      - name: Rebuild
+        run: bin/build_all.sh
+      - name: The rebuild reproduces the committed release
+        run: |
+          git status --porcelain --untracked-files=all -- public/data reference public/assets
+          git diff --exit-code -- public/data reference public/assets/*.svg
+          test -z "$(git status --porcelain --untracked-files=all -- public/data reference public/assets)"
+
+  # The scratch-copy regression cases from Phase 2: each copies the tree, makes the
+  # one change that used to slip through, and checks the build or harness catches it.
+  regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: reference/genomes
+          key: genomes-${{ hashFiles('reference/genomes.tsv') }}
+      - name: Fetch and verify the assemblies
+        run: python3 bin/fetch_genomes.py
+      - name: Phase 2 regression cases
+        run: tests/phase2_regressions.sh

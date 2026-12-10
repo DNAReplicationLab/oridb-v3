@@ -945,5 +945,24 @@ if (!is_dir(dirname($root) . '/oridb-data-hub')) {
     }
 }
 
+// A trial release is not indexed: every page carries robots noindex, so the static
+// mirror on GitHub Pages carries it too (code review T9). Checked on one page and on
+// the 404 page, which share the header.
+if (str_contains((string) $rel['release'], 'trial')) {
+    $noindex = [];
+    foreach (['index.php', '404.php', 'origin.php'] as $p) {
+        [$out] = render_page($root . '/public/' . $p, $p === 'origin.php' ? ['id' => 'ODB-SC-0001'] : []);
+        if (preg_match('/<meta name="robots" content="noindex/', $out) !== 1) {
+            $noindex[] = $p;
+        }
+    }
+    if ($noindex !== []) {
+        $failures++;
+        echo 'FAIL  a trial release must not be indexed; no robots noindex on ' . implode(', ', $noindex) . "\n";
+    } else {
+        echo "ok    trial release: pages carry robots noindex\n";
+    }
+}
+
 printf("\n%d case(s) failed.\n", $failures);
 exit($failures === 0 ? 0 : 1);

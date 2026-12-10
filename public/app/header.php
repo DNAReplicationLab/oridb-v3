@@ -24,6 +24,12 @@ $menu = [
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<?php if (str_contains((string) ($release['release'] ?? ''), 'trial')): ?>
+<?php /* Not indexed while the release is a trial: accessions and URLs may still be
+   retired or merged in the v3-first rebuild, and search engines should not keep
+   them. In the template, so the static mirror carries it too (code review T9). */ ?>
+<meta name="robots" content="noindex, nofollow">
+<?php endif; ?>
 <title><?= h($title) ?> &middot; OriDB</title>
 <link rel="stylesheet" href="<?= h(Data::asset('assets/style.css')) ?>">
 </head>

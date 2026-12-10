@@ -1,0 +1,12 @@
+# Python packages for the data build and its checks, pinned so that a rebuild in CI
+# uses what the release was built with. bin/write_release.py records the build's
+# interpreter and library versions in release.json and refuses a library that
+# differs from the pin. Python itself: 3.13 (.github/workflows/test.yml).
+#
+#   pip install -r requirements.txt
+
+# The sacCer1 -> sacCer3 lift (bin/lift_to_saccer3.py).
+pyliftover==0.4.1
+
+# CI only: lint. Changes no released byte.
+pyflakes==4.1.0

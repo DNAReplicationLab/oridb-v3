@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate public/data/*.tsv and public/data/release.json from the OriDB v2 records.
+"""Step 1 of the build: the release tables from the OriDB v2 records, into build/data.
 
     python3 bin/build_from_v2.py
 
@@ -56,6 +56,13 @@ ASSEMBLY = {'sc': ('Saccharomyces cerevisiae', 'sacCer1'),
             'sp': ('Schizosaccharomyces pombe', 'ASM294v2')}
 
 ROOT = Path(__file__).resolve().parent.parent
+# Every step writes into the build directory, never into public/data: bin/build_all.sh
+# starts it empty, and only bin/write_release.py's finished release is swapped into
+# public/data (code review T6). ORIDB_BUILD_DIR overrides it.
+BUILD = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
+# The release metadata the steps pass along. Only bin/write_release.py writes
+# release.json, once, at the end of the build (code review T4).
+PARTIAL = 'release.partial.json'
 REFERENCE = ROOT / 'reference'
 V2 = REFERENCE / 'v2'
 V2_MANIFEST = V2 / 'manifest.json'
@@ -196,8 +203,8 @@ def overlaps(rows, chrom: int, start: int, end: int):
 
 def main() -> None:
     manifest = v2_manifest()
-    data_dir = ROOT / 'public' / 'data'
-    data_dir.mkdir(exist_ok=True)
+    data_dir = BUILD
+    data_dir.mkdir(parents=True, exist_ok=True)
 
     # One sc_cloned_no_ori record (chrXII 778-1,006,599) is 1,005,821 bp wide and
     # cannot be a cloned fragment; the other 224 have a median width of 4,685 bp.
@@ -605,7 +612,7 @@ def main() -> None:
             # sites those are - and appends its own entry, keyed 'sgd-coordinates'.
         ],
     }
-    (data_dir / 'release.json').write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
+    (data_dir / PARTIAL).write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
 
     print(f'{len(origins)} origins, {len(evidence)} evidence records, {len(studies)} studies')
     print(f'curation exceptions: {exceptions}')

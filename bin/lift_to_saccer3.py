@@ -46,7 +46,10 @@ except ImportError:  # pragma: no cover
     sys.exit("pyliftover is required: pip install pyliftover")
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / 'public' / 'data'
+# The build directory (see bin/build_from_v2.py); release.partial.json carries the
+# release metadata to bin/write_release.py, the only writer of release.json.
+DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
+PARTIAL = 'release.partial.json'
 CHAIN = ROOT / 'reference' / 'sacCer1ToSacCer3.over.chain.gz'
 # Records allowed to come out of the lift `unmapped`. Keyed by file and record:
 # origins.tsv by accession, evidence.tsv by source_table:source_id and
@@ -216,7 +219,7 @@ def main() -> None:
         print(f'{filename}: {len(rows)} rows written')
 
     # Release metadata
-    rel = json.loads((DATA / 'release.json').read_text())
+    rel = json.loads((DATA / PARTIAL).read_text())
     # The release date is set once, by build_from_v2.py, from the committed
     # RELEASE_DATE. Re-stamping it here with today's date would make every
     # rebuild differ from the committed release for no reason.
@@ -251,9 +254,13 @@ def main() -> None:
                 'curator review. The origins affected are:',
         'accessions': sorted(affected),
     })
-    for f in ('origins.tsv', 'evidence.tsv'):
+    # Every file this step rewrites gets its checksum refreshed here, where it is
+    # rewritten. refuted_fragments.tsv was left out, so its md5 was stale at the end
+    # of every build and a PHP step existed only to repair it (code review P10, T4).
+    # bin/write_release.py now refuses a stale entry rather than repairing it.
+    for _, _, _, f in lifted:
         rel['files'][f]['md5'] = hashlib.md5((DATA / f).read_bytes()).hexdigest()
-    (DATA / 'release.json').write_text(json.dumps(rel, indent=2) + '\n')
+    (DATA / PARTIAL).write_text(json.dumps(rel, indent=2) + '\n')
 
     print('lift outcomes:', counts)
 

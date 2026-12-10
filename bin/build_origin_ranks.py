@@ -36,12 +36,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'public' / 'data'
+BUILD = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
 
 # value column -> (column prefix for the derived columns, which end ranks first)
 MEASUREMENTS = (
@@ -151,9 +153,15 @@ def main() -> None:
     ap.add_argument('--check', action='store_true',
                     help='report whether the stored ranks match the stored values, '
                          'and write nothing')
+    ap.add_argument('--data-dir', type=Path, default=None,
+                    help='directory holding origins.tsv (default: public/data with '
+                         '--check, the build directory otherwise)')
     args = ap.parse_args()
+    data = args.data_dir or (DATA if args.check else BUILD)
 
-    path = DATA / 'origins.tsv'
+    path = data / 'origins.tsv'
+    if not path.exists():
+        sys.exit(f'missing {path}')
     header, rows = read_tsv(path)
     before = [{c: r.get(c, '') for c in rank_columns()} for r in rows]
     counts = apply_ranks(header, rows)
@@ -167,17 +175,23 @@ def main() -> None:
     if args.check:
         if stale:
             sys.exit(f'FAIL  {stale} origin(s) carry a stale rank: '
-                     'run bin/build_origin_ranks.py')
+                     'rebuild with bin/build_all.sh')
         print('ok    the stored ranks match the stored values')
         return
 
+    # Rewriting ranks is a build step: it works on a build directory, beside the
+    # release metadata the steps pass along, and never on public/data. The release
+    # is then written by bin/write_release.py and swapped in by bin/build_all.sh.
+    partial = data / 'release.partial.json'
+    if not partial.exists():
+        sys.exit(f'{data} is not a build directory (no release.partial.json): ranks are '
+                 'rewritten only inside a build; run bin/build_all.sh')
     write_tsv(path, header, rows)
-    release_path = DATA / 'release.json'
-    release = json.loads(release_path.read_text(encoding='utf-8'))
+    release = json.loads(partial.read_text(encoding='utf-8'))
     document(release, counts)
-    release_path.write_text(json.dumps(release, indent=4) + '\n', encoding='utf-8')
-    print(f'  wrote {path.relative_to(ROOT)} ({stale} row(s) changed) and the release note')
-    print('  now run: php bin/refresh_release_checksums.php')
+    partial.write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
+    print(f'  wrote {path} ({stale} row(s) changed) and the release note')
+    print('  now run: python3 bin/write_release.py')
 
 
 if __name__ == '__main__':

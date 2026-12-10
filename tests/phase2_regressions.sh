@@ -29,13 +29,34 @@ copy() {   # copy NAME -> prints the path of a fresh copy of the working tree
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1"; failed=$((failed + 1)); }
 build() { (cd "$1" && bash bin/build_all.sh) > "$1.log" 2>&1; }
+# Since Phase 3 the build checks golden values before it publishes, and a case that
+# mints a site or adds an element changes the pinned counts, as it should. Such a
+# build stops after writing build/data. built_only_golden NAME DIR PATTERN... passes
+# when the only failures are golden-value ones matching every PATTERN given; the
+# case then checks build/data, which holds what the build would have published.
+built_only_golden() {
+    local d=$2; shift 2
+    grep -q '^golden values (stable, pinned): [1-9]' "$d.log" || return 1
+    grep -q '^== swap' "$d.log" && return 1
+    for pat in "$@"; do grep -q -- "$pat" "$d.log" || return 1; done
+    [ -f "$d/build/data/origins.tsv" ]
+}
 
 # P1: a site with no frozen accession is minted, not crashed on.
 case_p1() {
     local d; d=$(copy p1)
     sed -i.bak '/^ODB-SC-0837	/d' "$d/reference/origin_accessions.tsv" && rm "$d/reference/origin_accessions.tsv.bak"
-    if ! build "$d"; then fail "p1: build failed after removing ODB-SC-0837 from the map ($(tail -1 "$d.log"))"; return; fi
-    local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976302" && $6=="976802" {print $1}' "$d/public/data/origins.tsv")
+    local data="$d/public/data"
+    if ! build "$d"; then
+        # The vanished accession is what the golden values must report.
+        if built_only_golden p1 "$d" 'published accession ODB-SC-0837 is neither current nor retired'; then
+            data="$d/build/data"
+        else
+            fail "p1: build failed after removing ODB-SC-0837 from the map ($(tail -1 "$d.log"))"; return
+        fi
+    fi
+    grep -q UnboundLocalError "$d.log" && { fail "p1: build_tiers.py crashed"; return; }
+    local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976302" && $6=="976802" {print $1}' "$data/origins.tsv")
     if [ -z "$row" ] || [ "$row" = "ODB-SC-0837" ]; then
         fail "p1: no newly minted site at chrXV:976302-976802 (got '$row')"; return
     fi
@@ -58,8 +79,16 @@ print(fa.replace('\n', '')[1000:1020].upper())
 EOF
 )" >> "$d/reference/literature_B_elements.tsv"
     cut -f1,16,17 "$d/public/data/elements.tsv" | tail -n +2 | sort > "$WORK/p2.before"
-    if ! build "$d"; then fail "p2: build failed ($(tail -1 "$d.log"))"; return; fi
-    cut -f1,16,17 "$d/public/data/elements.tsv" | tail -n +2 | sort > "$WORK/p2.after"
+    local data="$d/public/data"
+    if ! build "$d"; then
+        # One more element is a change to the pinned count, and nothing else.
+        if built_only_golden p2 "$d" 'pinned: n_elements is 1668'; then
+            data="$d/build/data"
+        else
+            fail "p2: build failed ($(tail -1 "$d.log"))"; return
+        fi
+    fi
+    cut -f1,16,17 "$data/elements.tsv" | tail -n +2 | sort > "$WORK/p2.after"
     local moved added
     moved=$(comm -23 "$WORK/p2.before" "$WORK/p2.after" | wc -l | tr -d ' ')
     added=$(comm -13 "$WORK/p2.before" "$WORK/p2.after")

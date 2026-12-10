@@ -65,7 +65,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / 'public' / 'data'
+# The build directory (see bin/build_from_v2.py). The two logos go beside it, in
+# build/assets, and bin/build_all.sh moves them into public/assets with the release.
+DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
+ASSETS_OUT = DATA.parent / 'assets'
+PARTIAL = 'release.partial.json'
 
 # element table -> (evidence class, study-level PubMed ID, source assembly per the v2 audit)
 # sc_confirmed_ACS is the exception: it cites a study PER RECORD, in its own
@@ -280,11 +284,14 @@ def write_logo(path: Path, freqs: list[dict[str, float]], info: list[float],
             if bh < 0.6:
                 continue
             y -= bh
-            out.append(f'<g transform="translate({x},{y + bh}) scale({cw / 10:.3f},{bh / 10:.3f})">'
+            # Rounded, like the scale: the 14th significant figure of y depends on the
+            # order the floating-point sums ran in, and the rebuild check compares bytes.
+            out.append(f'<g transform="translate({x},{round(y + bh, 6)}) scale({cw / 10:.3f},{bh / 10:.3f})">'
                        f'<text x="0" y="0" font-size="10" fill="{colour[b]}">{b}</text></g>')
         if (i + 1) % 5 == 0 or i == 0:
             out.append(f'<text class="ax" x="{x + 2}" y="{h + 12}">{i + 1}</text>')
     out.append('</svg>')
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('\n'.join(out) + '\n')
 
 
@@ -606,7 +613,7 @@ def main() -> None:
             r['motif_score'] = f'{sc:.2f}'
             r['motif_score_pct'] = str(int(round(100 * (sc - worst) / (best - worst))))
 
-    write_logo(ROOT / 'public' / 'assets' / 'acs_logo.svg', freqs, info, bases)
+    write_logo(ASSETS_OUT / 'acs_logo.svg', freqs, info, bases)
 
     # ---- the B2 motif: its own matrix, derived the same way ------------------
     # B2 is a different element with a different motif, so scoring it against the
@@ -633,7 +640,7 @@ def main() -> None:
         r['motif_score'] = f'{sc:.2f}'
         r['motif_score_pct'] = str(int(round(100 * (sc - b2_worst) / (b2_best - b2_worst))))
     if b2:
-        write_logo(ROOT / 'public' / 'assets' / 'b2_logo.svg', b2_freqs, b2_info, bases)
+        write_logo(ASSETS_OUT / 'b2_logo.svg', b2_freqs, b2_info, bases)
 
     header = ['accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'strand',
               'sequence', 'length', 'element_class', 'element_type', 'study_pmid',
@@ -743,7 +750,7 @@ def main() -> None:
     # writes origins.tsv at all - it only reads it, to link elements by position.
 
     # ---- release metadata ----------------------------------------------------
-    rel = json.loads((DATA / 'release.json').read_text())
+    rel = json.loads((DATA / PARTIAL).read_text())
     rel['acs_motif'] = {
         'width': MOTIF_WIDTH,
         'window': f'-{MOTIF_UP} to +{MOTIF_UP + MOTIF_CORE - 1 + MOTIF_DOWN - MOTIF_UP}',
@@ -821,7 +828,7 @@ def main() -> None:
                     'coordinate v2 recorded. They are published without coordinates rather '
                     'than placed on a guess; see anchor_status in elements.tsv.',
             'accessions': []})
-    (DATA / 'release.json').write_text(json.dumps(rel, indent=2) + '\n')
+    (DATA / PARTIAL).write_text(json.dumps(rel, indent=2) + '\n')
 
     print(f'elements.tsv: {len(records)} records')
     print(f'  anchoring: {counts}')

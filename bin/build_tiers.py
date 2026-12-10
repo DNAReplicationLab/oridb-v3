@@ -37,12 +37,16 @@ import bisect
 import collections
 import hashlib
 import json
+import os
 import importlib.util
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / 'public' / 'data'
+# The build directory (see bin/build_from_v2.py); only bin/write_release.py writes
+# release.json, from the metadata the steps leave in release.partial.json.
+DATA = Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
+PARTIAL = 'release.partial.json'
 REGISTRY = ROOT / 'reference' / 'datasets.tsv'
 ACCESSION_MAP = ROOT / 'reference' / 'origin_accessions.tsv'
 
@@ -518,7 +522,7 @@ def main() -> None:
     # new row is stamped with is read here, before the loop that uses it: it was
     # once read after it, so the first build that minted a site died with an
     # UnboundLocalError (code review P1).
-    rel_release = json.loads((DATA / 'release.json').read_text()).get('release', '')
+    rel_release = json.loads((DATA / PARTIAL).read_text()).get('release', '')
     known = {f['accession'] for f in frozen}
     for o in origins:
         if o['legacy_id'] == '' and o['accession'] not in known:
@@ -554,7 +558,7 @@ def main() -> None:
     fragments_with_a_site = {f"{e['source_table']}:{e['source_id']}" for e in evidence_rows
                              if e['method'] == 'plasmid (ARS assay, negative)'}
 
-    rel = json.loads((DATA / 'release.json').read_text())
+    rel = json.loads((DATA / PARTIAL).read_text())
     # Sites carried from OriDB v2 that have no assay record of their own. v2 built
     # them from genome-wide studies - ORC and MCM ChIP, replication timing - and
     # recorded the origin it called but not, per origin, which study called it. The
@@ -724,7 +728,7 @@ def main() -> None:
     for name in ('origins.tsv', 'evidence_matrix.tsv'):
         rel['files'][name] = {'md5': hashlib.md5((DATA / name).read_bytes()).hexdigest(),
                               'rows': sum(1 for _ in (DATA / name).open()) - 1}
-    (DATA / 'release.json').write_text(json.dumps(rel, indent=2) + '\n')
+    (DATA / PARTIAL).write_text(json.dumps(rel, indent=2) + '\n')
 
     print(f'  {len(origins)} sites, {len(novel_sites)} of them with no v2 record '
           f'({len(novel_rows) - len(restated)} minted on this run, '

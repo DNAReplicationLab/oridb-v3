@@ -110,6 +110,26 @@ php bin/smoke_test.php      # renders every page, fails on any PHP diagnostic
 php bin/build_static.php    # renders the whole site to build/static/ as flat HTML
 ```
 
+## Tests
+
+CI (`.github/workflows/test.yml`) runs, on every push:
+
+- PHP lint, the smoke test and `php bin/refresh_release_checksums.php --check` on PHP 8.1,
+  8.3 and 8.4;
+- `pyflakes`, `bin/build_origin_ranks.py --check` and `tests/golden_values.py --pages`;
+- `bin/build_all.sh`, then `git diff --exit-code` over `public/data`, `reference` and the
+  logos: the committed release must be what the committed inputs build;
+- `tests/phase2_regressions.sh`, the scratch-copy cases for the Phase 2 defects.
+
+`tests/golden_values.py` holds values checked by hand in two layers:
+`tests/golden/release_stable.json` (assay records, element sequences, every accession ever
+published, and invariants such as "one call supports one site") and
+`tests/golden/release_pinned.json` (tier counts and twenty origins in full for one named
+release, changed only by a reviewed diff; `--write-pinned` rewrites it for review).
+`tests/seeded_regressions.py` seeds 35 regressions into scratch copies and reports which
+check catches each. The GitHub Pages preview deploys only after the test workflow passes
+on `main`.
+
 ## Deployment
 
 Putting this repository on GitHub, from a machine with nothing set up yet:
@@ -127,13 +147,20 @@ preview cannot drift from the live site.
 
 ## Rebuilding the data
 
-Five steps, in order. They take no arguments: every input is in this repository, so a
-clean clone rebuilds the release. Each step silently produces a complete-looking set of
-files from the wrong input, so run the script rather than the individual commands:
+Five steps, in order, then one writer of `release.json`. They take no arguments: every
+input is in this repository, so a clean clone rebuilds the release. Each step silently
+produces a complete-looking set of files from the wrong input, so run the script rather
+than the individual commands:
 
 ```bash
+pip install -r requirements.txt    # pyliftover, pinned; Python 3.13
 bin/build_all.sh
 ```
+
+The steps write into `build/data`, which starts empty. `bin/write_release.py` then writes
+`release.json`, the data checks run against `build/data`, and only then does the release
+replace `public/data`, in one move; if the smoke test fails after the move, the previous
+release is put back.
 
 The two inputs that used to be paths on the maintainer's laptop are now part of the
 repository:
@@ -177,10 +204,14 @@ rather than today's date.
    rewrites that known issue with the numbers it measures. It runs last because the
    comparison is over the Confirmed tier, which step 4 decides.
 
-Checksums of the generated files are recorded in `public/data/release.json`, so a deposited
-copy can be proved identical to the served one. `bin/refresh_release_checksums.php` runs at
-the end of the pipeline to close one of them: `refuted_fragments.tsv` has its md5 recorded
-by step 1 and is then rewritten by the lift in step 2.
+`release.json` is written once, by `bin/write_release.py` at the end of the build. It
+records the md5, sha256, size and row count of every released table, the sha256 of every
+input the build read (`inputs`) and of the files served beside the release (`site_files`:
+the logos, `datahub.json`, `jbrowse.json`, the data licence), and the Python and
+pyliftover versions used (`build`). A deposited copy can therefore be proved identical to
+the served one. `php bin/refresh_release_checksums.php --check` verifies all of it and
+writes nothing. After regenerating `datahub.json` or `jbrowse.json`, refresh that one block
+with `python3 bin/write_release.py --site-files`.
 
 The **Data hub** page is built separately, because the hub is a different repository with
 its own release cycle:
@@ -228,7 +259,8 @@ php bin/build_datahub.php --hub-url https://dnareplicationlab.github.io/oridb-da
   && git diff --exit-code -- public/data/datahub.json
 ```
 
-Both forms produce the same file (`generated` and the recorded source aside). The network is
+Both forms produce the same file: it records no generation time and no source, so a
+regenerated copy can be compared byte for byte. The network is
 never the default, and a hub that cannot be read fails the build with a message and writes
 nothing, so the page can never be served a half-described hub.
 

@@ -89,8 +89,8 @@ const ELEMENT_COLOUR_JEXL = "jexl:get(feature,'elementClass')=='A'"
 // draws the same edge, in the side's dark colour.
 const ELEMENT_EDGE_JEXL = "jexl:get(feature,'elementClass')=='A'?'#15467f':'#8a4a12'";
 
+// No generation time: it changed on every run, so the file never matched a rebuild.
 $out = [
-    'generated' => gmdate('c'),
     'hub' => ['base_url' => $base, 'url' => $hub['hub']['url']],
     'assemblies' => [],
     'tracks' => [],

@@ -168,9 +168,8 @@ $bytes = static function (int $n): string {
   <a href="<?= h($meta['repo_url']) ?>"><?= h($meta['repo_url']) ?></a>.
 </p>
 <p class="small">
-  This page is generated from the hub's own configuration files
-  (<?= h(substr((string) $hub['generated'], 0, 10)) ?>), so it describes what the hub
-  serves rather than what someone last wrote down.
+  This page is generated from the hub's own configuration files, so it describes what
+  the hub serves rather than what someone last wrote down.
 </p>
 <?php endif; ?>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

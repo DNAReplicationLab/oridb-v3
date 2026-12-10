@@ -1,13 +1,11 @@
 {
-    "generated": "2026-12-09T19:37:51Z",
     "hub": {
         "name": "oridb_data_hub",
         "shortLabel": "OriDB data hub",
         "longLabel": "OriDB: genome-wide DNA replication datasets",
         "url": "https://dnareplicationlab.github.io/oridb-data-hub/hub.txt",
         "base_url": "https://dnareplicationlab.github.io/oridb-data-hub/",
-        "repo_url": "https://github.com/dnareplicationlab/oridb-data-hub",
-        "read_from": "local checkout"
+        "repo_url": "https://github.com/dnareplicationlab/oridb-data-hub"
     },
     "genomes": [
         {

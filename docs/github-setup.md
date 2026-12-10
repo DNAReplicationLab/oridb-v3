@@ -180,8 +180,9 @@ Reload the GitHub page: the files are there, and the README renders on the front
 The repository ships two workflows in `.github/workflows/`.
 
 **Tests** (`test.yml`) run on every push with no setup: PHP 8.1, 8.3 and 8.4 in parallel,
-linting every file, running `bin/smoke_test.php`, and verifying the data checksums recorded
-in `public/data/release.json`. Watch the first run under the *Actions* tab. If Actions are
+linting every file, running `bin/smoke_test.php`, verifying the checksums recorded in
+`public/data/release.json`, checking golden values, and rebuilding the release from its
+inputs to compare with what is committed (see the README, *Tests*). Watch the first run under the *Actions* tab. If Actions are
 disabled by an organisation policy, enable them at *Settings* → *Actions* → *General* →
 *Allow all actions*.
 
@@ -281,5 +282,5 @@ served one.
 | `Updates were rejected because the remote contains work that you do not have locally` | The GitHub repository was initialised with a README | Delete it and recreate it empty, or `git pull --rebase origin main` and push again |
 | `public/app/config.local.php` shows in `git status` | You created a local config | Correct — it is gitignored; if it appears, you added it with `git add -f` |
 | Pages workflow succeeds but the URL 404s | Pages source still set to a branch | *Settings* → *Pages* → Source: GitHub Actions, then re-run |
-| Tests fail on `Verify released data checksums` | `public/data/*.tsv` edited by hand | Regenerate with `bin/build_all.sh`, which runs all five steps and rewrites the checksums; `build_from_v2.py` alone produces an unlifted, untiered release |
+| Tests fail on `Verify release.json checksums` or on `The rebuild reproduces the committed release` | `public/data/*.tsv` edited by hand, or code or inputs changed without a rebuild | Rebuild with `bin/build_all.sh` and commit what it writes; a step run on its own writes only to `build/data` |
 | Reviewers cannot find where to comment | Discussions never enabled | Step 11. The site footer links to Discussions whether or not it is on, so enable it before circulating the site for review |

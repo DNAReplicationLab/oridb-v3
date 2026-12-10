@@ -25,11 +25,15 @@ import argparse
 import collections
 import csv
 import json
+import os
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DATA = ROOT / 'public' / 'data'
+# The build directory (see bin/build_from_v2.py); only bin/write_release.py writes
+# release.json, from the metadata the steps leave in release.partial.json.
+DATA = pathlib.Path(os.environ.get('ORIDB_BUILD_DIR', ROOT / 'build' / 'data'))
+PARTIAL = 'release.partial.json'
 FEATURES = ROOT / 'reference' / 'sgd_saccer3_ars_features.bed'
 ISSUE_ID = 'sgd-coordinates'
 
@@ -125,7 +129,7 @@ def main(argv=None):
     if args.dry_run:
         return
 
-    release = json.loads((DATA / 'release.json').read_text())
+    release = json.loads((DATA / PARTIAL).read_text())
     issues = release.setdefault('known_issues', [])
     entry = next((i for i in issues if isinstance(i, dict) and i.get('id') == ISSUE_ID), None)
     if entry is None:
@@ -138,7 +142,7 @@ def main(argv=None):
         'feature_source': 'UCSC sgdOther for sacCer3, features named ARS*',
         'counts': counts,
     }
-    (DATA / 'release.json').write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
+    (DATA / PARTIAL).write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
     print(f'\nrelease.json: known issue "{ISSUE_ID}" updated')
 
 

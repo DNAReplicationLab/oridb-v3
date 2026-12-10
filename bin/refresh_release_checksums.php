@@ -2,80 +2,64 @@
 declare(strict_types=1);
 
 /**
- * Recompute the checksums release.json records for the files it ships.
+ * Verify the checksums public/data/release.json records. Writes nothing.
  *
  *     php bin/refresh_release_checksums.php [--check]
  *
- * public/data/release.json carries an md5 and a row count for every released file, and
- * bin/smoke_test.php and the CI workflow fail when one disagrees with the file on disk.
- * That is the point of them: a data file that changed without the release being rebuilt
- * is exactly the defect the checksums exist to catch.
+ * release.json records an md5, a sha256, a size and a row count for every released
+ * table, and a sha256 and size for every input the build read and every other file
+ * the site serves beside the release. This checks each against the file on disk and
+ * exits non-zero on any difference.
  *
- * It also means the manifest has to be refreshed deliberately, which is what this does.
- * It prints every entry it changes, so the diff is the evidence: one line moving means
- * one file drifted, and a page of lines means something larger happened and should be
- * understood before it is committed.
- *
- * --check makes no changes and exits non-zero if anything disagrees, which is the same
- * question the CI step asks, in a form that can be run by hand.
+ * It used to REPAIR a stale entry as well, by rewriting release.json. That made a
+ * hand-edited table pass once the refresher had been run, and it existed only
+ * because one step left a checksum stale on every build (code review T4, T5, P10).
+ * The checksums are now written once, by bin/write_release.py at the end of the
+ * build, and a difference here means the file changed after the build: rebuild with
+ * bin/build_all.sh. --check is accepted for compatibility; it is the only mode.
  */
 
 $root = dirname(__DIR__);
-$check = in_array('--check', array_slice($argv, 1), true);
-
 $path = $root . '/public/data/release.json';
 $release = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 
-$changed = [];
-$missing = [];
-foreach ($release['files'] as $name => $meta) {
+$bad = [];
+$n = 0;
+foreach ($release['files'] ?? [] as $name => $meta) {
+    $n++;
     $file = $root . '/public/data/' . $name;
     if (!is_readable($file)) {
-        $missing[] = $name;
+        $bad[] = "public/data/{$name}: listed in release.json, not on disk";
         continue;
     }
-    // Row count excludes the header, which is how release.json has always counted and
-    // how the CI step counts; counting every line reports one row too many.
-    $md5 = (string) md5_file($file);
-    $rows = count(file($file)) - 1;
-    if ($md5 !== ($meta['md5'] ?? '') || $rows !== ($meta['rows'] ?? -1)) {
-        $changed[$name] = [
-            'md5' => [$meta['md5'] ?? '(absent)', $md5],
-            'rows' => [$meta['rows'] ?? '(absent)', $rows],
-        ];
-        $release['files'][$name]['md5'] = $md5;
-        $release['files'][$name]['rows'] = $rows;
+    $rows = count(file($file)) - 1;   // the header is not a row
+    foreach (['md5' => md5_file($file), 'sha256' => hash_file('sha256', $file),
+              'bytes' => filesize($file), 'rows' => $rows] as $k => $have) {
+        if (($meta[$k] ?? null) !== $have) {
+            $bad[] = "public/data/{$name}: {$k} is {$have}, release.json says " . json_encode($meta[$k] ?? null);
+        }
     }
 }
-
-foreach ($missing as $name) {
-    fwrite(STDERR, "release.json lists {$name}, which is not in public/data\n");
-}
-foreach ($changed as $name => $was) {
-    printf("%s\n", $name);
-    if ($was['md5'][0] !== $was['md5'][1]) {
-        printf("    md5  %s -> %s\n", $was['md5'][0], $was['md5'][1]);
+foreach (['inputs', 'site_files'] as $block) {
+    if (!isset($release[$block])) {
+        $bad[] = "release.json has no {$block} block";
+        continue;
     }
-    if ($was['rows'][0] !== $was['rows'][1]) {
-        printf("    rows %s -> %s\n", (string) $was['rows'][0], (string) $was['rows'][1]);
+    foreach ($release[$block] as $rel => $meta) {
+        $n++;
+        $file = $root . '/' . $rel;
+        if (!is_readable($file)) {
+            $bad[] = "{$rel}: listed in release.json {$block}, not on disk";
+            continue;
+        }
+        if (hash_file('sha256', $file) !== ($meta['sha256'] ?? '') || filesize($file) !== ($meta['bytes'] ?? -1)) {
+            $bad[] = "{$rel}: sha256 or size differs from release.json {$block}";
+        }
     }
 }
-
-if ($check) {
-    printf("%d of %d file(s) disagree with release.json\n",
-        count($changed), count($release['files']));
-    exit($changed === [] && $missing === [] ? 0 : 1);
+foreach ($bad as $line) {
+    fwrite(STDERR, "FAIL  {$line}\n");
 }
-
-if ($changed === []) {
-    echo "every file matches release.json; nothing written\n";
-    exit($missing === [] ? 0 : 1);
-}
-
-// Written with the same flags the build scripts use, so refreshing a checksum does not
-// reformat the whole file and bury the one line that matters.
-file_put_contents($path,
-    json_encode($release, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
-printf("%d entr%s refreshed in public/data/release.json\n",
-    count($changed), count($changed) === 1 ? 'y' : 'ies');
-exit($missing === [] ? 0 : 1);
+printf("%d of %d checksummed file(s) disagree with release.json%s\n", count($bad) > 0 ? count($bad) : 0, $n,
+    $bad === [] ? '' : ': rebuild with bin/build_all.sh (or, for a regenerated site file only, python3 bin/write_release.py --site-files)');
+exit($bad === [] ? 0 : 1);

@@ -426,8 +426,10 @@ if ($genomes === [] || $nTracks === 0) {
     exit(1);
 }
 
+// No generation time and no note of where the hub was read from: both changed on every
+// run, so a regenerated file never matched the committed one and the documented
+// staleness check could not pass (code review T9). The file is a function of the hub.
 $payload = [
-    'generated' => gmdate('Y-m-d\TH:i:s\Z'),
     'hub' => [
         'name' => $hubMeta['hub'] ?? '',
         'shortLabel' => $hubMeta['shortLabel'] ?? '',
@@ -435,7 +437,6 @@ $payload = [
         'url' => $hubUrl,
         'base_url' => $baseUrl,
         'repo_url' => $repoUrl,
-        'read_from' => $src['mode'] === 'http' ? $src['base'] : 'local checkout',
     ],
     'genomes' => $genomes,
     'counts' => [
