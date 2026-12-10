@@ -46,21 +46,16 @@ function study_short(string $pmid): string
 }
 
 /**
- * What a registered dataset is, in words a reader can use. Keyed on the dataset id
- * because the registry carries no title; an unknown id falls back to its kind, so a
- * new dataset is described rather than left as an identifier.
+ * What a registered dataset is, in words a reader can use: the registry's label
+ * (reference/datasets.tsv, carried in release.json). A row of the evidence matrix
+ * carries only the dataset id, so it is looked up; a dataset with no label falls back
+ * to its kind, so it is described rather than left as an identifier.
  */
 function dataset_title(array $d): string
 {
-    $titles = [
-        'foss2024_mcm' => 'ranked MCM binding sites',
-        'reuter2024_mcm' => 'MCM2-7 double-hexamer footprints in G1',
-        'mcguffee2013_okseq' => 'Ok-seq initiation zones',
-        'reuter2024_orc_nonorigin' => 'ORC footprints annotated as non-origins',
-        'muller2014_trep' => 'replication-timing peaks',
-    ];
+    $label = (string) ($d['label'] ?? (dataset_by_id((string) ($d['dataset_id'] ?? ''))['label'] ?? ''));
 
-    return $titles[$d['dataset_id'] ?? ''] ?? measures_label((string) ($d['measures'] ?? ''));
+    return $label !== '' ? $label : measures_label((string) ($d['measures'] ?? ''));
 }
 
 /** A dataset as a reader sees it: "Ok-seq initiation zones (McGuffee et al. 2013)". */

@@ -1,0 +1,53 @@
+{
+  "description": "The call sets the build reads, verified on every build (bin/oridb/registry.py). sha256, bytes and rows are refreshed by bin/update_calls_manifest.py; source and derivation are written by hand. Files under pending/ are registered but kept out of the release inputs until the release that uses them.",
+  "files": {
+    "foss2024_mcm_sites.bed": {
+      "sha256": "29c2b63566436e5993e27725577e0318e1af576cb68d61a7a7c25ef69f69745f",
+      "bytes": 1258793,
+      "rows": 17618,
+      "status": "active",
+      "source": "Foss et al. 2024 (PMID 38315095), GEO GSE242131 supplementary file GSE242131_17618_CMBSs_chr_coord_rank_082923_1.txt.gz (sha256 6416f51a80e17ad4f6d90a8bff9c567b90ddc2c5bcdf307742cded45bb4a62b0), sacCer3",
+      "derivation": "reference/calls/derive/foss2024_mcm.py reproduces this file byte for byte from the deposited file (checked 10 Dec 2026)"
+    },
+    "mcguffee2013_okseq_initiation_sites.bed": {
+      "sha256": "9071010b9b84d73558c5d7811d5c2bacaf2981c2ab5a7d020000a5eb9abe175e",
+      "bytes": 34176,
+      "rows": 383,
+      "status": "active",
+      "source": "McGuffee et al. 2013 (PMID 23562327), GEO GSE40696 reads, re-analysed on sacCer3",
+      "derivation": "https://github.com/DNAReplicationLab/oridb-data-hub at revision 8b0a6a5: pipelines/okseq-mcguffee2013/ (run_okseq.py, okseq_lib.py); byte-identical to the hub file sacCer3/mcguffee2013/okseq.initiation_sites.bed, and okseq_lib.py reproduces all 383 intervals from okseq.derivative.bw"
+    },
+    "muller2014_trep_peaks.bed": {
+      "sha256": "01e9cecef31a9a3742f530f54a256025e7d6bad6fe682a0c33e1065ca62ff3d2",
+      "bytes": 13853,
+      "rows": 212,
+      "status": "active",
+      "source": "Müller et al. 2014 (PMID 24089142), GEO GSE42243 and GSE48212, reprocessed on sacCer3",
+      "derivation": "Byte-identical to https://github.com/DNAReplicationLab/oridb-data-hub at revision 8b0a6a5: sacCer3/muller2014/syncseq.trep.peaks.bed. The peak caller (the replication-timing-nf run recorded in sacCer3/muller2014/dataset.json, pipeline_revision null) is not committed to either repository: outstanding."
+    },
+    "reuter2024_footprints.bed": {
+      "sha256": "86185ce3ba0f00e4cdd2d187afb3c2ca7c6e62edfee9b66f4c5879651af30527",
+      "bytes": 62996,
+      "rows": 873,
+      "status": "active",
+      "source": "Reuter et al. 2024 (PMID 39181881): the footprint tables published with the paper (MCM2-7 double hexamers in G1, ORC in G2, ORC at non-origin sites), indexed on the OriDB origin list, sacCer3",
+      "derivation": "Transcribed from the publication; no conversion code is committed: outstanding."
+    },
+    "study_resolution.csv": {
+      "sha256": "d0869bed642ed3534280d60021423053bb56bc305dcdef26623b86db298b73c7",
+      "bytes": 2296,
+      "rows": 22,
+      "status": "active",
+      "source": "OriDB curation: the positional error of each origin-mapping study, measured against curated Confirmed origins (docs/history/tier-evidence-proposal.md)",
+      "derivation": "The measuring code is not committed: outstanding. The window of each registered dataset is read from err_p75_bp here."
+    },
+    "pending/reuter2024_chexmix_mcm4_g1_filtered.bed": {
+      "sha256": "40ae68516d50a8b923bf4e1475f0472954703d2b3f78ddf205fa31903f343295",
+      "bytes": 33050,
+      "rows": 350,
+      "status": "pending",
+      "source": "Reuter et al. 2024 (PMID 39181881), GEO GSE173527: the deposited ChExMix event files for Mcm4 in G1, GSM5269283 and GSM5269284 (fetched 9 Dec 2026)",
+      "derivation": "Events merged into loci by single linkage at 200 bp within and then across replicates; loci kept with events in both replicates and a best score of at least 100 in each; position the median of the top-scoring events. 350 loci. The filtering code is in the curator’s analysis notes (Dec 2026, reuter_chexmix_tables), not yet in a repository: to be committed beside this file when it is registered for 3.0.0-trial.3."
+    }
+  }
+}

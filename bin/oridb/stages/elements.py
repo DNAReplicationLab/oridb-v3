@@ -388,21 +388,15 @@ def run(ctx) -> None:
         r['species'] = 'Saccharomyces cerevisiae'
         r['assembly'] = 'sacCer3' if r['start'] else ''
         r['length'] = str(len(r['sequence']))
-    # A newly issued accession is frozen the moment it is issued. The map was once
-    # only ever read, so the ten literature B elements released as ODB-EL-1658 to
-    # 1667 were never written into it, and adding one row to
-    # reference/literature_B_elements.tsv renumbered all ten (code review P2). New
-    # rows are appended, in the file's own CRLF line endings, and no existing row is
-    # rewritten.
+    # A newly issued accession must be frozen the moment it is published: the map was
+    # once only ever read, and adding one row to reference/literature_B_elements.tsv
+    # renumbered ten published elements (code review P2). The build does not write
+    # reference/ (P8): bin/freeze_accessions.py appends these rows for review.
+    ctx.pending_accessions['element_accessions.tsv'] = [
+        dict(source_table=t, source_id=i, accession=a) for t, i, a in minted]
     if minted:
-        new_file = not acc_path.exists()
-        with acc_path.open('a', newline='') as fh:
-            out = csv.writer(fh, delimiter='\t', lineterminator='\r\n')
-            if new_file:
-                out.writerow(['source_table', 'source_id', 'accession'])
-            out.writerows(minted)
-        print(f'  {len(minted)} new element accession(s) frozen in reference/{ACCESSION_MAP}: '
-              f'{minted[0][2]} to {minted[-1][2]}')
+        print(f'  {len(minted)} new element accession(s) not yet frozen in '
+              f'reference/{ACCESSION_MAP}: {minted[0][2]} to {minted[-1][2]}')
 
     # ---- link to released origins by position --------------------------------
     origin_rows = ctx.sites

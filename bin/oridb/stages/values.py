@@ -16,12 +16,10 @@ from ..paths import ROOT
 from ..registry import read_bed
 from ..support import SITE_IMPRECISION_CAP_BP
 
-# The two value datasets: registry id and call file. The value layer reads column 9 of
-# the BED (raw OEM; Trep at the summit in minutes), which the tier does not use.
-OKSEQ_DATASET, OKSEQ_CALLS = ('mcguffee2013_okseq',
-                              'mcguffee2013_okseq_initiation_sites.bed')
-TREP_DATASET, TREP_CALLS = 'muller2014_trep', 'muller2014_trep_peaks.bed'
-CALLS_DIR = ROOT / 'docs'
+# The two value datasets are the registry rows whose value_key names them. The value
+# layer reads column 9 of their BED (raw OEM; Trep at the summit in minutes), which the
+# tier does not use.
+VALUE_KEYS = ('okseq', 'replication_time')
 VALUE_COLUMNS = ['okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
                  'median_replication_time_composite_min',
                  'replication_time_call', 'replication_time_distance_bp']
@@ -29,10 +27,15 @@ VALUE_COLUMNS = ['okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
 
 def run(ctx) -> None:
     origins, matrix = ctx.sites, ctx.matrix
+    value_sets = {k: next(d for d in ctx.inputs.datasets if d['value_key'] == k)
+                  for k in VALUE_KEYS}
+    OKSEQ_DATASET = value_sets['okseq']['dataset_id']
+    TREP_DATASET = value_sets['replication_time']['dataset_id']
     cerevisiae = [o for o in origins if o['assembly'] == 'sacCer3']
     score = {}
-    for ds_id, filename in ((OKSEQ_DATASET, OKSEQ_CALLS), (TREP_DATASET, TREP_CALLS)):
-        for call in read_bed(CALLS_DIR / filename):
+    for d in value_sets.values():
+        ds_id = d['dataset_id']
+        for call in read_bed(ROOT / d['calls_file']):
             score[(ds_id, call['name'])] = call['value']
     assigned = {(m['accession'], m['dataset_id']): m
                 for m in matrix if m['supported'] == 'yes'}
@@ -99,7 +102,7 @@ def run(ctx) -> None:
                        'decides both.',
             'distance': 'From the origin midpoint to the call\'s anchor point, which is the '
                         'same point against which that dataset\'s positional error was '
-                        'measured in docs/study_resolution.csv: the derivative peak for an '
+                        'measured in reference/calls/study_resolution.csv: the derivative peak for an '
                         'Ok-seq initiation zone, and the midpoint of the 1-minute band for a '
                         'timing peak.',
             'tolerance': 'The dataset\'s support window plus the site\'s own half-width, '
@@ -124,33 +127,19 @@ def run(ctx) -> None:
                                        'judge a soft attribution.',
             'documentation': 'public/methods.php (Firing efficiency and replication time); the derivation history is docs/history/origin_activity_timing.md',
         },
-        'datasets': {
-            'okseq': {
-                'calls': 'docs/' + OKSEQ_CALLS,
-                'n_calls': sum(1 for k in score if k[0] == OKSEQ_DATASET),
-                'dataset_id': 'mcguffee2013-saccer3',
-                'title': 'Okazaki-fragment sequencing (McGuffee, Smith & Whitehouse 2013), '
-                         're-analysed on sacCer3',
-                'pmid': '23562327',
-                'doi': '10.1016/j.molcel.2013.03.004',
-                'archive_series': ['GSE40696'],
-                'hub_track': 'sacCer3/mcguffee2013/okseq.initiation_sites.bb',
-                'call_definition': 'maxima of the derivative of fork directionality, OEM > 0.05',
-            },
-            'replication_time': {
-                'calls': 'docs/' + TREP_CALLS,
-                'n_calls': sum(1 for k in score if k[0] == TREP_DATASET),
-                'dataset_id': 'muller2014-saccer3',
-                'title': 'The dynamics of genome replication using deep sequencing '
-                         '(Muller et al. 2014), reprocessed on sacCer3',
-                'pmid': '24089142',
-                'doi': '10.1093/nar/gkt878',
-                'archive_series': ['GSE42243', 'GSE48212'],
-                'hub_track': 'sacCer3/muller2014/syncseq.trep.bw',
-                'call_definition': 'local minima of the smoothed sync-seq Trep profile; the '
-                                   'called interval is the band within 1 minute of the trough',
-            },
-        },
+        # From the registry (reference/datasets.tsv), not typed here (code review C3).
+        'datasets': {key: {
+            'calls': d['calls_file'],
+            'n_calls': sum(1 for k in score if k[0] == d['dataset_id']),
+            'registry_dataset': d['dataset_id'],
+            'dataset_id': d['hub_dataset'],
+            'title': d['title'],
+            'pmid': d['study_pmid'],
+            'doi': d['doi'],
+            'archive_series': d['archive'].split(';'),
+            'hub_track': d['hub_track'],
+            'call_definition': d['call_definition'],
+        } for key, d in value_sets.items()},
         'counts': {
             'cerevisiae_origins': len(cerevisiae),
             'with_a_value': {'okseq': tally[OKSEQ_DATASET],

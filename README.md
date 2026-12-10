@@ -8,7 +8,7 @@ that serves them. Trial site: [v3.oridb.org](https://v3.oridb.org/). Runtime: PH
 later, no database, no Composer.
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.2`, generated 2026-12-09: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.2.1`, generated 2026-12-10: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|

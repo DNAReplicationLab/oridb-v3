@@ -29,41 +29,35 @@ copy() {   # copy NAME -> prints the path of a fresh copy of the working tree
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1"; failed=$((failed + 1)); }
 build() { (cd "$1" && bash bin/build_all.sh) > "$1.log" 2>&1; }
-# Since Phase 3 the build checks golden values before it publishes, and a case that
-# mints a site or adds an element changes the pinned counts, as it should. Such a
-# build stops after writing build/data. built_only_golden NAME DIR PATTERN... passes
-# when the only failures are golden-value ones matching every PATTERN given; the
-# case then checks build/data, which holds what the build would have published.
-built_only_golden() {
-    local d=$2; shift 2
-    grep -q '^golden values (stable, pinned): [1-9]' "$d.log" || return 1
+# Since Phase 5 the build never writes reference/ (code review P8): a build that issues
+# an accession the maps do not hold stops before publishing, with build/data written, and
+# bin/freeze_accessions.py adds the rows for review. frozen_gate NAME DIR passes when the
+# build stopped there and did not touch reference/.
+frozen_gate() {
+    local d=$2
+    grep -q 'accession(s) issued by this build are not frozen' "$d.log" || return 1
     grep -q '^== swap' "$d.log" && return 1
-    for pat in "$@"; do grep -q -- "$pat" "$d.log" || return 1; done
     [ -f "$d/build/data/origins.tsv" ]
 }
 
-# P1: a site with no frozen accession is minted, not crashed on.
+# P1: a site with no frozen accession is minted, not crashed on, and frozen on request.
 case_p1() {
     local d; d=$(copy p1)
     sed -i.bak '/^ODB-SC-0837	/d' "$d/reference/origin_accessions.tsv" && rm "$d/reference/origin_accessions.tsv.bak"
-    local data="$d/public/data"
-    if ! build "$d"; then
-        # The vanished accession is what the golden values must report.
-        if built_only_golden p1 "$d" 'published accession ODB-SC-0837 is neither current nor retired'; then
-            data="$d/build/data"
-        else
-            fail "p1: build failed after removing ODB-SC-0837 from the map ($(tail -1 "$d.log"))"; return
-        fi
-    fi
+    cp "$d/reference/origin_accessions.tsv" "$WORK/p1.map"
+    if build "$d"; then fail "p1: the build published a site whose accession is not frozen"; return; fi
     grep -q UnboundLocalError "$d.log" && { fail "p1: the build crashed minting a site"; return; }
-    local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976302" && $6=="976802" {print $1}' "$data/origins.tsv")
+    frozen_gate p1 "$d" || { fail "p1: build failed, but not at the freeze gate ($(tail -1 "$d.log"))"; return; }
+    cmp -s "$WORK/p1.map" "$d/reference/origin_accessions.tsv" || { fail "p1: the build wrote reference/origin_accessions.tsv"; return; }
+    local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976302" && $6=="976802" {print $1}' "$d/build/data/origins.tsv")
     if [ -z "$row" ] || [ "$row" = "ODB-SC-0837" ]; then
         fail "p1: no newly minted site at chrXV:976302-976802 (got '$row')"; return
     fi
+    (cd "$d" && python3 bin/freeze_accessions.py) >> "$d.log" 2>&1 || { fail "p1: freeze_accessions.py failed"; return; }
     if ! grep -q "^$row	Saccharomyces cerevisiae	chrXV	976302	976802	3.0.0-" "$d/reference/origin_accessions.tsv"; then
         fail "p1: $row was not frozen in reference/origin_accessions.tsv with a release"; return
     fi
-    pass "p1: build succeeds; the site is re-minted at its locus as $row and frozen"
+    pass "p1: the site is re-minted at its locus as $row; the build stops unfrozen, and freeze_accessions.py freezes it"
 }
 
 # P2: a new element source appends an accession; no published one moves.
@@ -72,23 +66,18 @@ case_p2() {
     # A real chrI sequence, so the new element sorts first in genome order: the
     # position most likely to push every later number along.
     printf 'TEST_B2\tARS102\tB2\tpredicted\t21558171\tchrI\t1001\t1020\t+\t%s\tregression test row\n' \
-        "$(python3 - "$d" <<'EOF'
+        "$(python3 - "$d" <<'EOF2'
 import sys, pathlib
 fa = pathlib.Path(sys.argv[1], 'reference/genomes/sacCer3/chrI.fa').read_text().split('\n', 1)[1]
 print(fa.replace('\n', '')[1000:1020].upper())
-EOF
+EOF2
 )" >> "$d/reference/literature_B_elements.tsv"
     cut -f1,16,17 "$d/public/data/elements.tsv" | tail -n +2 | sort > "$WORK/p2.before"
-    local data="$d/public/data"
-    if ! build "$d"; then
-        # One more element is a change to the pinned count, and nothing else.
-        if built_only_golden p2 "$d" 'pinned: n_elements is 1668'; then
-            data="$d/build/data"
-        else
-            fail "p2: build failed ($(tail -1 "$d.log"))"; return
-        fi
-    fi
-    cut -f1,16,17 "$data/elements.tsv" | tail -n +2 | sort > "$WORK/p2.after"
+    cp "$d/reference/element_accessions.tsv" "$WORK/p2.map"
+    if build "$d"; then fail "p2: the build published an element whose accession is not frozen"; return; fi
+    frozen_gate p2 "$d" || { fail "p2: build failed, but not at the freeze gate ($(tail -1 "$d.log"))"; return; }
+    cmp -s "$WORK/p2.map" "$d/reference/element_accessions.tsv" || { fail "p2: the build wrote reference/element_accessions.tsv"; return; }
+    cut -f1,16,17 "$d/build/data/elements.tsv" | tail -n +2 | sort > "$WORK/p2.after"
     local moved added
     moved=$(comm -23 "$WORK/p2.before" "$WORK/p2.after" | wc -l | tr -d ' ')
     added=$(comm -13 "$WORK/p2.before" "$WORK/p2.after")
@@ -96,10 +85,11 @@ EOF
     if [ "$(printf '%s\n' "$added" | cut -f1)" != "ODB-EL-1668" ]; then
         fail "p2: expected one new accession ODB-EL-1668, got: $added"; return
     fi
+    (cd "$d" && python3 bin/freeze_accessions.py) >> "$d.log" 2>&1 || { fail "p2: freeze_accessions.py failed"; return; }
     if ! grep -q $'^LiteratureB\tTEST_B2\tODB-EL-1668\r$' "$d/reference/element_accessions.tsv"; then
         fail "p2: the new accession was not written to reference/element_accessions.tsv"; return
     fi
-    pass "p2: no published accession moved; the new element is ODB-EL-1668 and frozen"
+    pass "p2: no published accession moved; the new element is ODB-EL-1668, frozen on request"
 }
 
 # P3: an assay whose end falls in a chain gap stops the build unless excepted.

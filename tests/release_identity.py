@@ -3,9 +3,11 @@
 
     python3 tests/release_identity.py [--base REF]      # default REF: HEAD~1
 
-1. Identity. If any released table's checksum differs from REF's release.json, the
-   release identifier must differ too, and CHANGELOG.md must have a section for the
-   new identifier. One identifier once named two different datasets.
+1. Identity. If any released table's checksum differs from REF's release.json, or the
+   build's inputs differ (a file added, removed, moved or changed in the `inputs`
+   manifest), the release identifier must differ too, and CHANGELOG.md must have a
+   section for the new identifier. One identifier once named two different datasets.
+   The site files (logos, datahub.json, jbrowse.json) are not data and are exempt.
 2. Tombstones. Every accession published in REF's origins.tsv is either still in the
    release or listed in retired.tsv. A withdrawn accession must still resolve.
 
@@ -51,8 +53,12 @@ def main() -> None:
     old_md5 = {f: m['md5'] for f, m in old['files'].items()}
     new_md5 = {f: m['md5'] for f, m in new['files'].items()}
     changed = sorted(f for f in set(old_md5) | set(new_md5) if old_md5.get(f) != new_md5.get(f))
-    if changed and old['release'] == new['release']:
-        failures.append(f"released data changed ({', '.join(changed)}) but the identifier is still "
+    old_in = {f: m['sha256'] for f, m in old.get('inputs', {}).items()}
+    new_in = {f: m['sha256'] for f, m in new.get('inputs', {}).items()}
+    inputs_changed = sorted(f for f in set(old_in) | set(new_in) if old_in.get(f) != new_in.get(f))
+    if (changed or inputs_changed) and old['release'] == new['release']:
+        what = ', '.join(changed + [f'input {f}' for f in inputs_changed[:5]])
+        failures.append(f"released data or its inputs changed ({what}) but the identifier is still "
                         f"{new['release']}: bump RELEASE and RELEASE_DATE in bin/oridb/release.py")
     if old['release'] != new['release']:
         log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8') if (ROOT / 'CHANGELOG.md').exists() else ''
@@ -75,7 +81,8 @@ def main() -> None:
     if failures:
         sys.exit(1)
     print(f"ok    release {new['release']} against {a.base} ({old['release']}): "
-          f"{len(changed)} table(s) changed, every earlier accession resolves")
+          f"{len(changed)} table(s) and {len(inputs_changed)} input(s) changed, "
+          "every earlier accession resolves")
 
 
 if __name__ == '__main__':

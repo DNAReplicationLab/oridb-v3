@@ -1,5 +1,14 @@
 # Reference files
 
+Everything under `reference/` is a committed input of the build, and every file is
+described below. The build reads these files and **never writes any of them** (code review
+P8): the only commands that change a file here are `bin/freeze_accessions.py` (the two
+accession maps), `bin/update_calls_manifest.py` (the call-set checksums),
+`bin/refresh_pubmed_cache.py` (the citation cache) and `bin/extract_v2.py` (the v2
+extract), and each change is a diff a curator reviews. `reference/genomes/` is the one
+exception, and it is not committed: a download cache, verified on every build. The sha256
+of every input file is recorded in `release.json` (`inputs`).
+
 `sacCer1ToSacCer3.over.chain.gz`
 : UCSC liftOver chain, sacCer1 (SGD Oct 2003) to sacCer3 (SGD R64, Apr 2011).
   Source: <https://hgdownload.soe.ucsc.edu/goldenPath/sacCer1/liftOver/sacCer1ToSacCer3.over.chain.gz>
@@ -72,8 +81,10 @@ the two builds is why the released data records `source_chromosome` separately.
   Current content: none (header only); no v2 or curated record is unmapped.
 
 `origin_accessions.tsv`
-: The frozen accession of every site that has no v2 record, read by the build's `sites` stage
-  when it first mints one. A row is never rewritten; a withdrawn site is marked in
+: The frozen accession of every site that has no v2 record, read by the build's `sites`
+  stage. When the build mints a site it stops before publishing and lists the new
+  accession; `bin/freeze_accessions.py` adds the row (stamped with the release identifier)
+  for review. A row is never rewritten; a withdrawn site is marked in
   `retired_in` and `retired_because`, and `merged_into` names the site it was merged into
   where there is one, so its number is never issued again.
 
@@ -88,9 +99,10 @@ the two builds is why the released data records `source_chromosome` separately.
 
 `element_accessions.tsv`
 : The frozen `ODB-EL` accession of every element, keyed by `source_table` and `source_id`.
-  The `elements` stage issues a new element the next number above the highest here and
-  appends the row (CRLF line endings, as the file has always had), so adding a source never
-  renumbers a published element. Commit the new rows with the build that issued them.
+  The `elements` stage issues a new element the next number above the highest here, so
+  adding a source never renumbers a published element; the build then stops before
+  publishing, and `bin/freeze_accessions.py` appends the row (CRLF line endings, as the
+  file has always had). Commit the new rows with the build that issued them.
 
 `sgd_saccer3_ars_features.bed`
 : The SGD replication-origin annotation OriDB's intervals are compared against, extracted
@@ -98,3 +110,65 @@ the two builds is why the released data records `source_chromosome` separately.
   `ARS` (389 of them, retrieved 2026-11-22). Committed so that the `tier` stage's SGD comparison is
   reproducible offline; refresh it from UCSC when SGD's annotation changes. BED, so 0-based
   half-open, where the released tables are 1-based and fully closed.
+
+`datasets.tsv`
+: The dataset registry: one row per genome-wide call set scored against the sites. Read by
+  the build (`bin/oridb/registry.py`, which checks the columns and their values) and carried
+  into `release.json` (`tiers.datasets`), from which every page names and cites a dataset.
+  Columns:
+  - `dataset_id`: the identifier used in `evidence_matrix.tsv`.
+  - `status`: `active` (used by this release) or `pending` (committed and verified, kept out
+    of every released file until a later release; its calls live in `calls/pending/`).
+  - `species`; `role` (`licensing`, `firing`, `timing` or `negative`); `measures` (the value
+    the evidence matrix publishes in its `measures` column).
+  - `tier_use`: `counts` (counts towards the tier and may create a site), `corroborates`
+    (shown, never counted, never creates or promotes a site) or `context` (recorded in the
+    matrix, excluded from the tier). The matrix's `counts_towards_tier` is derived from it.
+  - `independent_of_oridb`: `no` where the call set was made at, or indexed on, the OriDB
+    origin list, so that it cannot be independent evidence for it (the Reuter 2024 tables).
+  - `label` (what a page calls the dataset), `study_pmid`, `citation`, `doi`, `archive`
+    (GEO series, `;`-separated).
+  - `calls_file` (under `calls/`), `calls_filter` (`column=value`), `anchor` (`thickStart`
+    or `midpoint`), `support_window_bp`, `rank_max` (blank for none): how the calls are
+    selected and measured. See `docs/tier-rebuild.md`.
+  - `value_key` (`okseq` or `replication_time` for the two datasets that supply
+    per-origin values), `title`, `hub_dataset`, `hub_track`, `call_definition`: what the
+    release says about a value dataset.
+  - `coverage_note`: what absence of a call means for this dataset; `note`: why it is
+    registered as it is, including curator rulings and when they take effect.
+
+`species.tsv`
+: One row per species: `species`, `code` (as in v2's table names), `short_name`,
+  `assembly` (the current assembly of every released interval), `v2_assembly` (the assembly
+  OriDB v2 published), `accession_prefix`, `sequence_naming`, `ucsc_db`, and the species'
+  own genome-browser link (`browser_label`, `browser_url` with `{assembly}` and `{position}`
+  placeholders, and `browser_when`: `always`, or `no-hub` for a species the OriDB hub
+  covers). Carried into `release.json` (`species`), from which pages build browser links.
+
+`calls/`
+: The call sets the registry names, and `study_resolution.csv`, the measured positional
+  error of each origin-mapping study from which the support windows are taken. Verified on
+  every build against `calls/manifest.json`, which records each file's sha256, size, row
+  count, source and derivation; `calls/derive/` holds the code that derives a call set from
+  its public deposit where it is committed here. See `calls/README.md`.
+
+`reuter2024_A_elements.tsv`
+: Predicted A elements of Reuter et al. 2024 (PMID 39181881), one row per element at the
+  origins the paper analysed, sacCer3, with the authors' sequence and motif call. Read by
+  the `elements` stage, which locates each element by its sequence and rescores it against
+  OriDB's own ACS matrix.
+
+`reuter2024_B2_elements.tsv`
+: Predicted B2 elements of Reuter et al. 2024: the published 1-based inclusive interval
+  (`published_start`, `published_end`), read by the `elements` stage as 32 bp anchored on
+  `published_end` (see `docs/b2-motif.md`).
+
+`literature_B_elements.tsv`
+: B elements defined by mutation in the primary literature, one row per element with its
+  study (`study_pmid`), a stable `source_id`, and the published sacCer3 interval and
+  sequence. Read by the `elements` stage; a functionally defined element takes no motif
+  window.
+
+`genomes/` (not committed)
+: The two assemblies, downloaded by `bin/fetch_genomes.py` from UCSC on first use and
+  verified against `genomes.tsv`. Git-ignored.

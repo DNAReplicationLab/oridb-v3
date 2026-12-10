@@ -42,7 +42,7 @@ small one.
 
 Each dataset in `reference/datasets.tsv` carries a `support_window_bp`. A site is
 supported if a call's anchor lies within that window of the site. The windows come from
-`docs/study_resolution.csv`, which measured each assay's positional error against
+`reference/calls/study_resolution.csv`, which measured each assay's positional error against
 curated confirmed-origin intervals:
 
 | dataset | window | basis |

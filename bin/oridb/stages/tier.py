@@ -29,7 +29,9 @@ from ..support import SITE_IMPRECISION_CAP_BP, assess, resolve_shared_calls
 from .sites import CLUSTER_BP
 
 SGD_FEATURES = REFERENCE / 'sgd_saccer3_ars_features.bed'
-EXPECTED_ASSEMBLY = {'Saccharomyces cerevisiae': 'sacCer3', 'Schizosaccharomyces pombe': 'ASM294v2'}
+DATASET_KEYS = ('dataset_id', 'study_pmid', 'species', 'measures', 'counts_towards_tier',
+                'support_window_bp', 'rank_max', 'role', 'tier_use', 'independent_of_oridb',
+                'label', 'citation', 'coverage_note')
 MATRIX_COLUMNS = ['accession', 'dataset_id', 'measures', 'counts_towards_tier', 'supported',
                   'call', 'distance_bp', 'held_by', 'study_pmid']
 
@@ -132,8 +134,9 @@ def run(ctx) -> None:
     origins = ctx.sites
     calls = {k: v.by_chrom for k, v in ctx.calls.items()}
     # Every call set is on the current assembly. Refuse to score origins that are not.
+    expected = {s['species']: s['assembly'] for s in ctx.inputs.species}
     wrong = sorted({(o['species'], o['assembly']) for o in origins
-                    if o['assembly'] != EXPECTED_ASSEMBLY.get(o['species'], o['assembly'])})
+                    if o['assembly'] != expected.get(o['species'], o['assembly'])})
     if wrong:
         raise SystemExit('sites are not on the expected assembly: '
                          + '; '.join(f'{sp} on {asm}' for sp, asm in wrong))
@@ -218,9 +221,9 @@ def run(ctx) -> None:
         'refutation': 'a negative ARS assay is carried as the ars_negative flag, never as a '
                       'tier: it describes a tested interval, and a site can hold a positive '
                       'and a negative assay at once',
-        'datasets': [{k: d[k] for k in ('dataset_id', 'study_pmid', 'species', 'measures',
-                                        'counts_towards_tier', 'support_window_bp', 'rank_max')}
-                     for d in registry],
+        # What a page needs to name, cite and explain each dataset: pages read the
+        # registry here and never from literals (code review C3, A9).
+        'datasets': [{k: d[k] for k in DATASET_KEYS} for d in registry],
         # Every site with no v2 record behind it, not only the ones minted on this run,
         # so that re-running the step does not erase the ones it minted last time.
         'novel_sites': {'n': len(novel_sites),

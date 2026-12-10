@@ -18,12 +18,12 @@ Two kinds of v2 record are linked here.
 """
 from __future__ import annotations
 
-from ..paths import ROOT
+from ..registry import CALLS
 from ..tsv import read_csv
 from ..v2 import unescape
 from .inputs import ASSAY_TABLES
 
-STUDY_RESOLUTION = ROOT / 'docs' / 'study_resolution.csv'
+STUDY_RESOLUTION = CALLS / 'study_resolution.csv'
 
 
 def v2_studies(inputs) -> list[tuple[str, dict, dict[int, list[tuple[int, int]]]]]:
@@ -80,4 +80,4 @@ def run(ctx) -> None:
         'resolution': 'v2_declared_resolution_bp is what v2 stated and is unreliable '
                       '(2 bp for Xu 2006, 7,500 bp for Alvino 2007). '
                       'measured_resolution_bp is the p75 displacement re-measured '
-                      'against curated confirmed origins in docs/study_resolution.csv.'}
+                      'against curated confirmed origins in reference/calls/study_resolution.csv.'}

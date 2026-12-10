@@ -25,13 +25,17 @@ fi
 cd "$(dirname "$0")/.."
 sac1=reference/genomes/sacCer1; sac3=reference/genomes/sacCer3
 export ORIDB_BUILD_DIR="$PWD/build/data"
-rm -rf build/data build/assets build/data.prev build/assets.prev build/data.failed
+rm -rf build/data build/assets build/data.prev build/assets.prev build/data.failed \
+       build/pending_accessions.json
 mkdir -p build/data build/assets
 
 echo "== 1/2 fetch_genomes" >&2; python3 bin/fetch_genomes.py
 echo "== 2/2 build"         >&2; python3 bin/build.py --sacCer1 "$sac1" --sacCer3 "$sac3"
 
 echo "== data checks (build/data)" >&2
+# The build never writes reference/ (code review P8). An accession it issued that the
+# maps do not hold stops it here: bin/freeze_accessions.py adds it for review.
+python3 bin/freeze_accessions.py --check
 python3 bin/build_origin_ranks.py --check --data-dir build/data
 python3 tests/golden_values.py --data-dir build/data
 

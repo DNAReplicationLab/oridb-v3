@@ -1,8 +1,8 @@
 {
-  "release": "3.0.0-trial.2",
-  "generated": "2026-12-09",
+  "release": "3.0.0-trial.2.1",
+  "generated": "2026-12-10",
   "description": "OriDB v3.0: every origin OriDB v2 held, carried forward with its evidence records, with ARS assays published since added, and with the tier recomputed from modern data.",
-  "inclusion_rule": "An origin is Confirmed if its interval overlaps at least one plasmid (ARS) assay positive or one 2D gel electrophoresis record, whether that record comes from OriDB v2 or from the assays curated since. The remaining tiers are set by bin/build_tiers.py from the evidence matrix; see docs/tier-rebuild.md.",
+  "inclusion_rule": "An origin is Confirmed if its interval overlaps at least one plasmid (ARS) assay positive or one 2D gel electrophoresis record, whether that record comes from OriDB v2 or from the assays curated since. The remaining tiers are set by the build's tier stage from the evidence matrix; see docs/tier-rebuild.md.",
   "curated_assays": {
     "file": "reference/curated_ars_assays.tsv",
     "n": 160,
@@ -79,6 +79,34 @@
       "note": "Lifted from sacCer1 with the UCSC chain file. Each record keeps its original sacCer1 position in source_chromosome/source_start/source_end and the outcome of a base-for-base sequence check in lift_status."
     }
   },
+  "species": [
+    {
+      "species": "Saccharomyces cerevisiae",
+      "code": "sc",
+      "short_name": "S. cerevisiae",
+      "assembly": "sacCer3",
+      "v2_assembly": "sacCer1",
+      "accession_prefix": "ODB-SC",
+      "sequence_naming": "UCSC roman (chrI..chrXVI)",
+      "ucsc_db": "sacCer3",
+      "browser_label": "UCSC Genome Browser (without the OriDB hub)",
+      "browser_url": "https://genome.ucsc.edu/cgi-bin/hgTracks?db={assembly}&position={position}",
+      "browser_when": "no-hub"
+    },
+    {
+      "species": "Schizosaccharomyces pombe",
+      "code": "sp",
+      "short_name": "S. pombe",
+      "assembly": "ASM294v2",
+      "v2_assembly": "ASM294v2",
+      "accession_prefix": "ODB-SP",
+      "sequence_naming": "PomBase roman (I, II, III)",
+      "ucsc_db": "GCA_000002945.3",
+      "browser_label": "Ensembl Fungi",
+      "browser_url": "https://fungi.ensembl.org/Schizosaccharomyces_pombe/Location/View?r={position}",
+      "browser_when": "always"
+    }
+  ],
   "coordinate_convention": "1-based, fully closed intervals",
   "files": {
     "origins.tsv": {
@@ -135,7 +163,7 @@
     "n_pairs": 3927,
     "n_sites": 1556,
     "n_studies": 14,
-    "resolution": "v2_declared_resolution_bp is what v2 stated and is unreliable (2 bp for Xu 2006, 7,500 bp for Alvino 2007). measured_resolution_bp is the p75 displacement re-measured against curated confirmed origins in docs/study_resolution.csv."
+    "resolution": "v2_declared_resolution_bp is what v2 stated and is unreliable (2 bp for Xu 2006, 7,500 bp for Alvino 2007). measured_resolution_bp is the p75 displacement re-measured against curated confirmed origins in reference/calls/study_resolution.csv."
   },
   "provenance": {
     "source": "reference/v2/, a frozen extract of the OriDB v2 tables this pipeline reads (OriDB v2.1.0 cerevisiae / v1.0.0 pombe)",
@@ -623,7 +651,13 @@
         "measures": "licensing",
         "counts_towards_tier": "yes",
         "support_window_bp": "500",
-        "rank_max": "500"
+        "rank_max": "500",
+        "role": "licensing",
+        "tier_use": "counts",
+        "independent_of_oridb": "yes",
+        "label": "ranked MCM binding sites",
+        "citation": "Foss et al. 2024, Elife",
+        "coverage_note": "Genome-wide: all 17,618 deposited sites are ranked; only the top 500 count."
       },
       {
         "dataset_id": "mcguffee2013_okseq",
@@ -632,7 +666,13 @@
         "measures": "firing",
         "counts_towards_tier": "yes",
         "support_window_bp": "1160",
-        "rank_max": ""
+        "rank_max": "",
+        "role": "firing",
+        "tier_use": "counts",
+        "independent_of_oridb": "yes",
+        "label": "Ok-seq initiation zones",
+        "citation": "McGuffee et al. 2013, Mol Cell",
+        "coverage_note": "Genome-wide; detects origins that fire in an asynchronous population, so a dormant origin has no call."
       },
       {
         "dataset_id": "reuter2024_mcm",
@@ -641,7 +681,13 @@
         "measures": "licensing",
         "counts_towards_tier": "yes",
         "support_window_bp": "500",
-        "rank_max": ""
+        "rank_max": "",
+        "role": "licensing",
+        "tier_use": "counts",
+        "independent_of_oridb": "no",
+        "label": "MCM2-7 double-hexamer footprints in G1",
+        "citation": "Reuter et al. 2024, Nat Commun",
+        "coverage_note": "Indexed on the OriDB origin list, not genome-wide: absence of a footprint is not evidence against a site."
       },
       {
         "dataset_id": "reuter2024_orc_nonorigin",
@@ -650,7 +696,13 @@
         "measures": "orc-without-mcm",
         "counts_towards_tier": "no",
         "support_window_bp": "500",
-        "rank_max": ""
+        "rank_max": "",
+        "role": "negative",
+        "tier_use": "context",
+        "independent_of_oridb": "no",
+        "label": "ORC footprints annotated as non-origins",
+        "citation": "Reuter et al. 2024, Nat Commun",
+        "coverage_note": "Indexed on Reuter’s own ORC footprints; a second source for ORC-without-MCM is an outstanding action."
       },
       {
         "dataset_id": "muller2014_trep",
@@ -659,7 +711,13 @@
         "measures": "timing",
         "counts_towards_tier": "no",
         "support_window_bp": "5520",
-        "rank_max": ""
+        "rank_max": "",
+        "role": "timing",
+        "tier_use": "context",
+        "independent_of_oridb": "yes",
+        "label": "replication-timing peaks",
+        "citation": "Müller et al. 2014, Nucleic Acids Res",
+        "coverage_note": "Genome-wide; a timing peak locates replication, not initiation."
       }
     ],
     "novel_sites": {
@@ -718,7 +776,7 @@
     "empty_is_not_zero": "An origin with no qualifying call has an EMPTY value, never a zero. Both are firing assays: no call means the origin was not detected firing in that experiment, which is a real and interesting state - it may be licensed but rarely activated - and is not a measurement of zero activity or of a replication time of zero.",
     "assignment_rule": {
       "summary": "An origin takes the value of the call the tier assigned it, and carries no value when the tier assigned it none. One pairing decides both.",
-      "distance": "From the origin midpoint to the call's anchor point, which is the same point against which that dataset's positional error was measured in docs/study_resolution.csv: the derivative peak for an Ok-seq initiation zone, and the midpoint of the 1-minute band for a timing peak.",
+      "distance": "From the origin midpoint to the call's anchor point, which is the same point against which that dataset's positional error was measured in reference/calls/study_resolution.csv: the derivative peak for an Ok-seq initiation zone, and the midpoint of the 1-minute band for a timing peak.",
       "tolerance": "The dataset's support window plus the site's own half-width, capped at 500 bp - the same tolerance() the tier uses. The window is the assay's positional error; the capped half-width is how imprecisely OriDB v2 located the site. See docs/history/site-definition-and-support.md.",
       "one_call_one_site": "A call supplies the nearest site it supports and no other, so no value is attributed from a call that belongs to a neighbour. The site that lost it records which site holds it, and its page says so rather than reporting no call.",
       "why_not_a_stricter_rule": "The value layer used to apply its own test - mutually nearest, within a flat per-assay cap - on the argument that attributing a number to a site is a stronger claim than saying a dataset supports it. That is true, but two rules produced two answers on one page and disagreed by 1 bp on every distance. Where both assigned a call they always assigned the same one (495 of 495 pairings), so the stricter rule was withdrawn in favour of publishing the call and the distance beside every value and letting a reader judge a soft attribution.",
@@ -726,8 +784,9 @@
     },
     "datasets": {
       "okseq": {
-        "calls": "docs/mcguffee2013_okseq_initiation_sites.bed",
+        "calls": "reference/calls/mcguffee2013_okseq_initiation_sites.bed",
         "n_calls": 383,
+        "registry_dataset": "mcguffee2013_okseq",
         "dataset_id": "mcguffee2013-saccer3",
         "title": "Okazaki-fragment sequencing (McGuffee, Smith & Whitehouse 2013), re-analysed on sacCer3",
         "pmid": "23562327",
@@ -739,8 +798,9 @@
         "call_definition": "maxima of the derivative of fork directionality, OEM > 0.05"
       },
       "replication_time": {
-        "calls": "docs/muller2014_trep_peaks.bed",
+        "calls": "reference/calls/muller2014_trep_peaks.bed",
         "n_calls": 212,
+        "registry_dataset": "muller2014_trep",
         "dataset_id": "muller2014-saccer3",
         "title": "The dynamics of genome replication using deep sequencing (Muller et al. 2014), reprocessed on sacCer3",
         "pmid": "24089142",
@@ -1068,35 +1128,35 @@
     },
     {
       "source": "dataset foss2024_mcm",
-      "file": "docs/foss2024_mcm_sites.bed",
+      "file": "reference/calls/foss2024_mcm_sites.bed",
       "contributes": "licensing calls, counted towards the tier",
       "records": 500,
       "pmid": "38315095"
     },
     {
       "source": "dataset mcguffee2013_okseq",
-      "file": "docs/mcguffee2013_okseq_initiation_sites.bed",
+      "file": "reference/calls/mcguffee2013_okseq_initiation_sites.bed",
       "contributes": "firing calls, counted towards the tier",
       "records": 383,
       "pmid": "23562327"
     },
     {
       "source": "dataset reuter2024_mcm",
-      "file": "docs/reuter2024_footprints.bed",
+      "file": "reference/calls/reuter2024_footprints.bed",
       "contributes": "licensing calls, counted towards the tier",
       "records": 308,
       "pmid": "39181881"
     },
     {
       "source": "dataset reuter2024_orc_nonorigin",
-      "file": "docs/reuter2024_footprints.bed",
+      "file": "reference/calls/reuter2024_footprints.bed",
       "contributes": "orc-without-mcm calls, recorded but not counted towards the tier",
       "records": 242,
       "pmid": "39181881"
     },
     {
       "source": "dataset muller2014_trep",
-      "file": "docs/muller2014_trep_peaks.bed",
+      "file": "reference/calls/muller2014_trep_peaks.bed",
       "contributes": "timing calls, recorded but not counted towards the tier",
       "records": 212,
       "pmid": "24089142"
@@ -1110,37 +1170,41 @@
     }
   ],
   "inputs": {
-    "docs/foss2024_mcm_sites.bed": {
-      "sha256": "29c2b63566436e5993e27725577e0318e1af576cb68d61a7a7c25ef69f69745f",
-      "bytes": 1258793
-    },
-    "docs/mcguffee2013_okseq_initiation_sites.bed": {
-      "sha256": "9071010b9b84d73558c5d7811d5c2bacaf2981c2ab5a7d020000a5eb9abe175e",
-      "bytes": 34176
-    },
-    "docs/muller2014_trep_peaks.bed": {
-      "sha256": "01e9cecef31a9a3742f530f54a256025e7d6bad6fe682a0c33e1065ca62ff3d2",
-      "bytes": 13853
-    },
-    "docs/reuter2024_footprints.bed": {
-      "sha256": "86185ce3ba0f00e4cdd2d187afb3c2ca7c6e62edfee9b66f4c5879651af30527",
-      "bytes": 62996
-    },
-    "docs/study_resolution.csv": {
-      "sha256": "d0869bed642ed3534280d60021423053bb56bc305dcdef26623b86db298b73c7",
-      "bytes": 2296
-    },
     "reference/ars_assay_strength.tsv": {
       "sha256": "fa96d7e7ddc26409c68b3339752420e6aacd72c42231a89e23be93090f39a62a",
       "bytes": 4638
+    },
+    "reference/calls/foss2024_mcm_sites.bed": {
+      "sha256": "29c2b63566436e5993e27725577e0318e1af576cb68d61a7a7c25ef69f69745f",
+      "bytes": 1258793
+    },
+    "reference/calls/manifest.json": {
+      "sha256": "8820034832d5548966eb6f107c128e07f5777705dac1da81b1b00083fa3f9041",
+      "bytes": 3956
+    },
+    "reference/calls/mcguffee2013_okseq_initiation_sites.bed": {
+      "sha256": "9071010b9b84d73558c5d7811d5c2bacaf2981c2ab5a7d020000a5eb9abe175e",
+      "bytes": 34176
+    },
+    "reference/calls/muller2014_trep_peaks.bed": {
+      "sha256": "01e9cecef31a9a3742f530f54a256025e7d6bad6fe682a0c33e1065ca62ff3d2",
+      "bytes": 13853
+    },
+    "reference/calls/reuter2024_footprints.bed": {
+      "sha256": "86185ce3ba0f00e4cdd2d187afb3c2ca7c6e62edfee9b66f4c5879651af30527",
+      "bytes": 62996
+    },
+    "reference/calls/study_resolution.csv": {
+      "sha256": "d0869bed642ed3534280d60021423053bb56bc305dcdef26623b86db298b73c7",
+      "bytes": 2296
     },
     "reference/curated_ars_assays.tsv": {
       "sha256": "6ad057f33478126f7ed35a07bbe5231f1270f5a1f5eec2c22fd8f446fb8c5fdd",
       "bytes": 15008
     },
     "reference/datasets.tsv": {
-      "sha256": "0c24fb47f04e9fe4adb914c9a4ef74035ed87b244415f5c8a4dd7b4a912e3f4b",
-      "bytes": 2121
+      "sha256": "c3b5850df34b39bfd54b93d2364ee572691b3e35f09d8ba6855c9786ea7d3a0d",
+      "bytes": 4988
     },
     "reference/element_accessions.tsv": {
       "sha256": "6ab9d4d12feaee95fe635e83d654ee1b5a871b1013518cb1baf4e365a1d13285",
@@ -1185,6 +1249,10 @@
     "reference/sgd_saccer3_ars_features.bed": {
       "sha256": "aa2617720c88c7e25d21c26d26923298fb354605282796b0318a62c761f115e2",
       "bytes": 12018
+    },
+    "reference/species.tsv": {
+      "sha256": "2dbb0b2788464582129267788f8d22d6c4b0cf616caec63a0d9595e4e6dd9d5b",
+      "bytes": 556
     },
     "reference/v2/Alvino2007_ori.tsv": {
       "sha256": "7ce00b18c0c523ffe2c311a28f38b16fdf4b258fa8a5b4fc8f68d13f613f5f1e",
@@ -1313,12 +1381,12 @@
       "bytes": 13126
     },
     "public/assets/jbrowse.json": {
-      "sha256": "9220c20220f84f098bae3ffd27f1887948aec1d370c307daf8d25dbd87badcd2",
-      "bytes": 75378
+      "sha256": "d3950ecdcf249d437418282bc4f1b0d0e2613a04ec2d5d8b438da67d5c3c0d1a",
+      "bytes": 75386
     },
     "public/data/datahub.json": {
-      "sha256": "47d9b43499ac30ef30f7b59cd92e5f2f93b3371823380b839487b0803589b3c0",
-      "bytes": 112444
+      "sha256": "182d55b74b3cde5671101250b5de131429e92b647a43374762a78318e7d6361e",
+      "bytes": 112448
     },
     "public/data/LICENSE": {
       "sha256": "bd977bdd75f58581e5b287af1b77b0b89a1b9ef88823e8d8d3fdfcfd5e344dca",

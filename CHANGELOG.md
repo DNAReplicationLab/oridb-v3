@@ -5,6 +5,36 @@ Every change to released data gets a new release identifier (CI enforces this:
 Table counts are produced by `python3 bin/release_diff.py --git <previous> --markdown`, which
 compares rows by key; "changed" means the key is in both releases and a value differs.
 
+## 3.0.0-trial.2.1 (2026-12-10)
+
+No released table changed: all eight tables are byte-identical to 3.0.0-trial.2, and so
+are every tier, accession, coordinate and value. Only `release.json` changed, because it
+records where the build's inputs are and what the registry says about each dataset. Under
+the identity rule that is a change to a released file, so it takes a new identifier
+(implementation plan, Phase 5).
+
+| File | Change |
+|---|---|
+| eight tables | none (byte-identical) |
+| `release.json` | `release` and `generated`; `inputs`: the four call sets and `study_resolution.csv` listed under `reference/calls/` instead of `docs/` (same sha256), plus `reference/calls/manifest.json` and `reference/species.tsv`, and the new sha256 of `reference/datasets.tsv`; `data_sources` and `per_origin_values.datasets.*.calls` give the new paths; `tiers.datasets` gains `role`, `tier_use`, `independent_of_oridb`, `label`, `citation` and `coverage_note`; `per_origin_values.datasets.*` gains `registry_dataset`; new `species` block; three sentences name the new paths or the build stage instead of a deleted script; `site_files` for the regenerated `datahub.json` and `jbrowse.json` |
+| `datahub.json`, `jbrowse.json` | the hub's OriDB track titles name 3.0.0-trial.2.1 |
+
+- **Inputs (code review C2, D3, P8; site review R130).** The call sets moved from `docs/`
+  to `reference/calls/`, verified on every build against a manifest that records each
+  file's source and derivation. The Foss 2024 call set is now derived by committed code
+  (`reference/calls/derive/foss2024_mcm.py`) from the GEO deposit, byte for byte. No build
+  step writes into `reference/`: `bin/freeze_accessions.py` freezes new accessions for
+  review. Every `reference/` file is documented.
+- **Registry (C3).** `reference/datasets.tsv` gains a role, a tier use (`counts`,
+  `corroborates`, `context`), independence of the OriDB list, a label, a citation and a
+  coverage note; `reference/species.tsv` carries each species' assembly, accession prefix
+  and browser link. Pages read these from `release.json`, not from literals.
+- **Reuter 2024 (curator ruling, 10 December 2026).** Reuter's MCM data are to be
+  corroboration only, and Foss plus Reuter must never create or promote a site. Applying
+  that changes tiers, so it takes effect with 3.0.0-trial.3; the registry records the
+  ruling now. The filtered Reuter ChExMix Mcm4 set (350 loci) is registered as `pending`,
+  corroboration only, and kept out of every released file until then.
+
 ## 3.0.0-trial.2 (2026-12-09)
 
 Corrections from the November 2026 code and site reviews, and two curator rulings of
@@ -85,7 +115,7 @@ generated `data_sources` table (site review R067), printed on Methods and in the
 kept: 28 rows change (for example "McGuffee SR" to "McGuffee, S R", "Liachko, Ivan" to
 "Liachko, I").
 
-**Ok-seq call widths (curator ruling).** `docs/mcguffee2013_okseq_initiation_sites.bed`,
+**Ok-seq call widths (curator ruling).** `reference/calls/mcguffee2013_okseq_initiation_sites.bed`,
 an input, now gives each initiation zone's width at half the derivative peak's height
 rather than at half its prominence: 376 of 383 intervals change, median width 6,250 bp
 to 4,750 bp. Peak positions (thickStart), identifiers and values are unchanged, so no

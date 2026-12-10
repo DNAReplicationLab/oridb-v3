@@ -13,7 +13,7 @@ from typing import Any
 from .. import v2
 from ..lift import Lifter
 from ..paths import REFERENCE
-from ..registry import load_datasets
+from ..registry import load_datasets, load_species, verify_calls
 from ..tsv import read_reference, read_tsv
 
 CURATED_ASSAYS = REFERENCE / 'curated_ars_assays.tsv'
@@ -44,7 +44,10 @@ class Inputs:
     retired_v2: list[dict[str, str]]
     pubmed_cache: list[dict[str, str]]
     origin_accessions: list[dict[str, str]]
-    datasets: list[dict[str, str]]
+    datasets: list[dict[str, str]]          # active rows: what the release uses
+    datasets_all: list[dict[str, str]]      # with pending rows, for next/calls.tsv
+    species: list[dict[str, str]]
+    calls_manifest: dict
     chrom_length: dict[str, int]
     lifter: Any
 
@@ -72,5 +75,8 @@ def run(ctx) -> None:
         pubmed_cache=read_reference(PUBMED_CACHE),
         origin_accessions=frozen,
         datasets=load_datasets(),
+        datasets_all=load_datasets(include_pending=True),
+        species=load_species(),
+        calls_manifest=verify_calls(),
         chrom_length=chrom_length,
         lifter=Lifter(ctx.sacCer1, ctx.sacCer3))

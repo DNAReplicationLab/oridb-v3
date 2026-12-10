@@ -22,7 +22,7 @@ accession, its identifiers and its evidence records.
 <!-- END generated:tier-steps -->
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.2`, generated 2026-12-09: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.2.1`, generated 2026-12-10: 1,570 origins, 815 assay records, 1,667 elements and 63 cited publications. 1 origin(s) have no OriDB v2 record; 10 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
@@ -94,13 +94,15 @@ and is not yet possible; see "What is missing" below.
 plus its call file, then a rerun.
 
 <!-- BEGIN generated:datasets -->
-| dataset | PMID | measures | counts towards the tier | window | rank cut |
-|---|---|---|---|---:|---:|
-| `foss2024_mcm` | 38315095 | licensing | yes | 500 bp | 500 |
-| `mcguffee2013_okseq` | 23562327 | firing | yes | 1,160 bp | - |
-| `reuter2024_mcm` | 39181881 | licensing | yes | 500 bp | - |
-| `reuter2024_orc_nonorigin` | 39181881 | orc-without-mcm | no | 500 bp | - |
-| `muller2014_trep` | 24089142 | timing | no | 5,520 bp | - |
+| dataset | PMID | measures | tier use | independent of OriDB | window | rank cut |
+|---|---|---|---|---|---:|---:|
+| `foss2024_mcm` | 38315095 | licensing | counts | yes | 500 bp | 500 |
+| `mcguffee2013_okseq` | 23562327 | firing | counts | yes | 1,160 bp | - |
+| `reuter2024_mcm` | 39181881 | licensing | counts | no | 500 bp | - |
+| `reuter2024_orc_nonorigin` | 39181881 | orc-without-mcm | context | no | 500 bp | - |
+| `muller2014_trep` | 24089142 | timing | context | yes | 5,520 bp | - |
+
+`counts`: counts towards the tier and may create a site. `corroborates`: shown beside a site, never counted, never creates or promotes one. `context`: recorded in the evidence matrix, excluded from the tier.
 <!-- END generated:datasets -->
 
 A dataset supports a site when one of its calls lies within
@@ -132,7 +134,7 @@ The windows themselves do not all come from the same place, and it matters which
 
 - `mcguffee2013_okseq` (1,160 bp) and `muller2014_trep` (5,520 bp) are the **measured p75
   positional error** of that assay against the confirmed origins, from
-  `docs/study_resolution.csv`.
+  `reference/calls/study_resolution.csv`.
 - `foss2024_mcm` (500 bp) is **not** its measured p75, which is 130 bp. That figure was
   measured against curated confirmed-origin intervals; the sites being tested here include
   v2 records whose coordinates are a good deal less precise — 15 confirmed origins have no

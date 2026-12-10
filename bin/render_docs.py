@@ -80,12 +80,15 @@ def blocks(rel: dict) -> dict[str, str]:
     out['support-rule'] = '\n'.join(f'> {md(sr[k])}' + ('\n>' if k != 'anchors' else '')
                                     for k in ('limit', 'one_call_one_site', 'anchors'))
 
-    ds = ['| dataset | PMID | measures | counts towards the tier | window | rank cut |',
-          '|---|---|---|---|---:|---:|']
+    ds = ['| dataset | PMID | measures | tier use | independent of OriDB | window | rank cut |',
+          '|---|---|---|---|---|---:|---:|']
     for d in rel['tiers']['datasets']:
         ds.append(f"| `{d['dataset_id']}` | {d['study_pmid']} | {d['measures']} | "
-                  f"{d['counts_towards_tier']} | {n(int(d['support_window_bp']))} bp | "
-                  f"{d['rank_max'] or '-'} |")
+                  f"{d['tier_use']} | {d['independent_of_oridb']} | "
+                  f"{n(int(d['support_window_bp']))} bp | {d['rank_max'] or '-'} |")
+    ds += ['', '`counts`: counts towards the tier and may create a site. `corroborates`: shown '
+               'beside a site, never counted, never creates or promotes one. `context`: '
+               'recorded in the evidence matrix, excluded from the tier.']
     out['datasets'] = '\n'.join(ds)
 
     matrix = read_tsv('evidence_matrix.tsv')

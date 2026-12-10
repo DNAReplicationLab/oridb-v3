@@ -573,23 +573,24 @@ final class Data
             ];
             break;
         }
-        if ($links === [] && str_starts_with($origin['assembly'], 'sacCer')) {
-            // The db follows the record's own assembly, so a link cannot point at a
-            // build the coordinates do not belong to - which is what OriDB v2 did.
-            $links[] = [
-                'label' => 'UCSC Genome Browser (without the OriDB hub)',
-                'url' => 'https://genome.ucsc.edu/cgi-bin/hgTracks?db=' . rawurlencode($origin['assembly'])
-                    . '&position=' . rawurlencode($pos),
-                'hub' => false,
-            ];
-        }
-        if (!str_starts_with($origin['assembly'], 'sacCer')) {
-            $links[] = [
-                'label' => 'Ensembl Fungi',
-                'url' => 'https://fungi.ensembl.org/Schizosaccharomyces_pombe/Location/View?r='
-                    . rawurlencode($pos),
-                'hub' => false,
-            ];
+        // The species' own browser, from the species table (reference/species.tsv, in
+        // release.json): offered always, or only when there is no hub link. The
+        // assembly in the URL is the record's own, so a link cannot point at a build
+        // the coordinates do not belong to - which is what OriDB v2 did.
+        foreach (self::release()['species'] ?? [] as $sp) {
+            if (($sp['species'] ?? '') !== $origin['species'] || ($sp['browser_url'] ?? '') === '') {
+                continue;
+            }
+            if (($sp['browser_when'] ?? '') === 'always' || $links === []) {
+                $links[] = [
+                    'label' => (string) $sp['browser_label'],
+                    'url' => strtr((string) $sp['browser_url'], [
+                        '{assembly}' => rawurlencode($origin['assembly']),
+                        '{position}' => rawurlencode($pos),
+                    ]),
+                    'hub' => false,
+                ];
+            }
         }
 
         return $links;

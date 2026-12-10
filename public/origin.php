@@ -389,6 +389,8 @@ echo $status === 'Confirmed' ? $assayBlock . $datasetBlock : $datasetBlock . $as
 // Per-origin values. The call that sets the tier is the call that supplies the
 // value: one pairing, described in release.json per_origin_values.assignment_rule.
 $pov = Data::release()['per_origin_values'] ?? [];
+// Which registered dataset supplies each value is the registry's, not this page's.
+$valueSet = static fn (string $key): string => (string) ($pov['datasets'][$key]['registry_dataset'] ?? '');
 $dyn = [
     [
         'label'   => 'Firing efficiency',
@@ -397,7 +399,7 @@ $dyn = [
         'unit'    => 'Ok-seq OEM, 0 to 1',
         'call'    => $origin['okseq_call'] ?? '',
         'dist'    => $origin['okseq_distance_bp'] ?? '',
-        'dataset' => 'mcguffee2013_okseq',
+        'dataset' => $valueSet('okseq'),
         'prefix'  => 'okseq_activity',
         'better'  => 'most efficient',
         'assay'   => 'Ok-seq',
@@ -413,7 +415,7 @@ $dyn = [
         'unit'    => 'min, median',
         'call'    => $origin['replication_time_call'] ?? '',
         'dist'    => $origin['replication_time_distance_bp'] ?? '',
-        'dataset' => 'muller2014_trep',
+        'dataset' => $valueSet('replication_time'),
         'prefix'  => 'replication_time',
         'better'  => 'earliest',
         'assay'   => 'replication-timing',

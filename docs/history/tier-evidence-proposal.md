@@ -352,7 +352,7 @@ smoothed track — giving **212 calls**, median width 6 kb (the band within 1 mi
 trough minimum). Method and parameters:
 [`docs/trep_peak_calls.md`](https://github.com/DNAReplicationLab/oridb-data-hub/blob/main/docs/trep_peak_calls.md)
 in the hub repository; the calls are
-[`docs/muller2014_trep_peaks.bed`](muller2014_trep_peaks.bed) here and a bigBed track in
+[`reference/calls/muller2014_trep_peaks.bed`](muller2014_trep_peaks.bed) here and a bigBed track in
 the hub.
 
 Measured the same way as every row above — confirmed origin to nearest call, 20 kb window

@@ -6,6 +6,7 @@ tables into the build directory, and writes release.json (bin/oridb/release.py).
 """
 from __future__ import annotations
 
+import json
 import sys
 
 from .. import lift, release as rel_writer
@@ -36,11 +37,12 @@ TREP_PMID = '24089142'   # Muller et al. 2014
 # The published order of release.json's top-level keys, and of the known issues by the
 # stage that raised them. Stages contribute in stage order; the file keeps one order.
 KEY_ORDER = ('release', 'generated', 'description', 'inclusion_rule', 'curated_assays',
-             'assemblies', 'coordinate_convention', 'files', 'v2_sources', 'provenance',
+             'assemblies', 'species', 'coordinate_convention', 'files', 'v2_sources', 'provenance',
              'retired_v2_sites', 'known_issues', 'lift', 'acs_motif', 'b2_motif', 'elements',
              'carried_from_v2', 'tiers', 'support_rule', 'ars_negative_definition',
              'per_origin_values', 'retired', 'sgd_comparison')
 ISSUE_ORDER = ('v2', 'lift', 'elements', 'sgd')
+PENDING = 'pending_accessions.json'
 
 
 def citations(ctx) -> list[dict[str, str]]:
@@ -99,7 +101,7 @@ def metadata(ctx) -> dict:
                           'plasmid (ARS) assay positive or one 2D gel electrophoresis '
                           'record, whether that record comes from OriDB v2 or from the '
                           'assays curated since. The remaining tiers are set by '
-                          'bin/build_tiers.py from the evidence matrix; see '
+                          "the build's tier stage from the evidence matrix; see "
                           'docs/tier-rebuild.md.',
         'assemblies': {
             'ASM294v2': {'species': 'Schizosaccharomyces pombe', 'ucsc_db': 'GCA_000002945.3',
@@ -112,6 +114,9 @@ def metadata(ctx) -> dict:
                          'original sacCer1 position in source_chromosome/source_start/'
                          'source_end and the outcome of a base-for-base sequence check in '
                          'lift_status.')}},
+        # The species table (reference/species.tsv): assembly, accession prefix and
+        # genome-browser link, so that no page names an assembly or a browser itself.
+        'species': ctx.inputs.species,
         'coordinate_convention': '1-based, fully closed intervals',
         'files': {},
         'provenance': {'source': 'reference/v2/, a frozen extract of the OriDB v2 tables '
@@ -157,3 +162,7 @@ def run(ctx) -> None:
     write_tsv(BUILD / 'elements.tsv', ctx.notes['element_header'], ctx.elements)
     write_tsv(BUILD / 'evidence_matrix.tsv', MATRIX_COLUMNS, matrix)
     rel_writer.write_release(release)
+    # Accessions this build issued that reference/ does not hold yet. bin/build_all.sh
+    # refuses to publish while any is listed; bin/freeze_accessions.py adds them.
+    (BUILD.parent / PENDING).write_text(
+        json.dumps(ctx.pending_accessions, indent=2) + '\n', encoding='utf-8')

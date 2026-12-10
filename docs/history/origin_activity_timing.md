@@ -44,12 +44,12 @@ field, never `0`, and the distinction is stated in `release.json` under
 
 | | Ok-seq activity | Replication time |
 |---|---|---|
-| calls | `docs/mcguffee2013_okseq_initiation_sites.bed` | `docs/muller2014_trep_peaks.bed` |
+| calls | `reference/calls/mcguffee2013_okseq_initiation_sites.bed` | `reference/calls/muller2014_trep_peaks.bed` |
 | n | 383 initiation zones | 212 timing peaks |
 | study | McGuffee, Smith & Whitehouse 2013, PMID 23562327, GSE40696 | Muller *et al.* 2014, PMID 24089142, GSE42243 / GSE48212 |
 | hub track | `sacCer3/mcguffee2013/okseq.initiation_sites.bb` | `sacCer3/muller2014/syncseq.trep.bw` |
 | call definition | maxima of the derivative of fork directionality, OEM > 0.05 | local minima of the smoothed Trep profile; the interval is the band within 1 min of the trough |
-| measured positional error (`docs/study_resolution.csv`) | median 348 bp, p75 1,160 bp | median 963 bp, p75 5,520 bp |
+| measured positional error (`reference/calls/study_resolution.csv`) | median 348 bp, p75 1,160 bp | median 963 bp, p75 5,520 bp |
 | caveat | raw OEM; the deconvolution correction of the original paper is not applied, so values near termination zones are under-estimates | the peak is called on 1 kb bins, so its position is quantised |
 
 ## The assignment rule
@@ -65,7 +65,7 @@ the holder.
 
 Distance is measured from the origin midpoint to the call's **anchor point**, the same
 point against which that dataset's positional error was measured in
-`docs/study_resolution.csv`: the derivative peak (BED `thickStart`) for an Ok-seq zone, and
+`reference/calls/study_resolution.csv`: the derivative peak (BED `thickStart`) for an Ok-seq zone, and
 the midpoint of the 1-minute band for a timing peak.
 
 ## History: the mutual-nearest rule, withdrawn 29 Nov 2026

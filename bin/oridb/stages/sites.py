@@ -36,12 +36,9 @@ import sys
 from ..coords import seqname, systematic
 from ..release import RELEASE
 from ..support import tolerance
-from ..tsv import write_tsv
 from ..v2 import no_null, unescape
-from .inputs import ORIGIN_ACCESSIONS, RETIRED_V2
+from .inputs import RETIRED_V2
 
-ASSEMBLY = {'sc': ('Saccharomyces cerevisiae', 'sacCer1'),
-            'sp': ('Schizosaccharomyces pombe', 'ASM294v2')}
 # Two calls belong to the same novel site if their anchors are within this far of the
 # cluster's first call. It is the largest support window in the registry: a cluster
 # must be tight enough that every member could be supporting one origin.
@@ -51,7 +48,6 @@ CLUSTER_BP = 1160
 MIN_NOVEL_WIDTH = 501
 MAP_COLUMNS = ['accession', 'species', 'chromosome', 'start', 'end', 'first_release',
                'retired_in', 'retired_because', 'merged_into']
-PREFIX = {'Saccharomyces cerevisiae': 'ODB-SC', 'Schizosaccharomyces pombe': 'ODB-SP'}
 
 
 def v2_accessions(tables) -> dict[tuple[str, str], str]:
@@ -85,6 +81,7 @@ def withdrawn_v2(inputs, accession) -> dict[tuple[str, str], dict[str, str]]:
 
 def v2_sites(inputs, accession, retired) -> list[dict]:
     """One site per v2 origin not withdrawn, in v2 order, lifted."""
+    species = {s['code']: s for s in inputs.species}
     sites = []
     for sp, ori_key in (('sc', 'sc_ori'), ('sp', 'sp_ori')):
         for o in sorted(inputs.v2[ori_key], key=lambda r: (int(r['chr']), int(r['start']))):
@@ -92,8 +89,8 @@ def v2_sites(inputs, accession, retired) -> list[dict]:
                 continue
             chrom, start, end = int(o['chr']), int(o['start']), int(o['end'])
             site = dict(
-                accession=accession[(sp, o['ori_id'])], species=ASSEMBLY[sp][0],
-                assembly=ASSEMBLY[sp][1], chromosome=seqname(sp, chrom),
+                accession=accession[(sp, o['ori_id'])], species=species[sp]['species'],
+                assembly=species[sp]['v2_assembly'], chromosome=seqname(sp, chrom),
                 start=str(start), end=str(end), name=unescape(o['name']),
                 systematic=systematic(chrom, start, end),
                 other_names=no_null(unescape(o['othernames'])),
@@ -110,6 +107,7 @@ def novel_sites(ctx, sites: list[dict]) -> list[dict]:
     """Sites minted from modern calls that lie outside every existing site's limit,
     and published novel sites re-created at their frozen loci."""
     inputs, datasets = ctx.inputs, ctx.inputs.datasets
+    prefix = {s['species']: s['accession_prefix'] for s in inputs.species}
     calls = {k: v.by_chrom for k, v in ctx.calls.items()}
     frozen = inputs.origin_accessions
     species_with_data = {d['species'] for d in datasets if d['counts_towards_tier'] == 'yes'}
@@ -169,7 +167,7 @@ def novel_sites(ctx, sites: list[dict]) -> list[dict]:
     all_accessions = [o['accession'] for o in sites] + [f['accession'] for f in frozen]
     next_num = {pfx: max([int(a.split('-')[-1]) for a in all_accessions
                           if a.startswith(pfx)], default=0) + 1
-                for pfx in PREFIX.values()}
+                for pfx in prefix.values()}
 
     def claim(cl: dict) -> str | None:
         # The frozen, current accession whose locus this cluster overlaps. A RETIRED
@@ -191,7 +189,7 @@ def novel_sites(ctx, sites: list[dict]) -> list[dict]:
 
     out, used_frozen = [], set()
     for cl in sorted(clusters, key=lambda c: (c['species'], c['chromosome'], c['start'])):
-        p = PREFIX[cl['species']]
+        p = prefix[cl['species']]
         acc = claim(cl)
         if acc is not None:
             used_frozen.add(acc)
@@ -236,18 +234,14 @@ def retired_accessions(inputs, sites: list[dict]) -> list[dict[str, str]]:
     return retired
 
 
-def freeze_minted(inputs, sites: list[dict]) -> None:
-    """Every site with no v2 record keeps its accession: new ones are added to the map.
-    Existing rows are never rewritten."""
-    frozen = list(inputs.origin_accessions)
-    known = {f['accession'] for f in frozen}
-    for o in sites:
-        if o['legacy_id'] == '' and o['accession'] not in known:
-            frozen.append(dict(accession=o['accession'], species=o['species'],
-                               chromosome=o['chromosome'], start=o['start'],
-                               end=o['end'], first_release=RELEASE))
-    frozen.sort(key=lambda f: f['accession'])
-    write_tsv(ORIGIN_ACCESSIONS, MAP_COLUMNS, frozen)
+def unfrozen(inputs, sites: list[dict]) -> list[dict[str, str]]:
+    """Sites with no v2 record whose accession reference/origin_accessions.tsv does not
+    yet hold. The build does not write reference/ (code review P8): it reports them,
+    and bin/freeze_accessions.py adds them to the map for a curator to review."""
+    known = {f['accession'] for f in inputs.origin_accessions}
+    return [dict(accession=o['accession'], species=o['species'], chromosome=o['chromosome'],
+                 start=o['start'], end=o['end'], first_release=RELEASE)
+            for o in sites if o['legacy_id'] == '' and o['accession'] not in known]
 
 
 def run(ctx) -> None:
@@ -258,7 +252,7 @@ def run(ctx) -> None:
     novel = novel_sites(ctx, sites)
     ctx.sites = sites + novel
     ctx.retired = retired_accessions(inputs, ctx.sites)
-    freeze_minted(inputs, ctx.sites)
+    ctx.pending_accessions['origin_accessions.tsv'] = unfrozen(inputs, ctx.sites)
     ctx.notes['v2_accession'] = accession
     ctx.notes['retired_v2'] = retired
     ctx.release['retired_v2_sites'] = [

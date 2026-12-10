@@ -37,8 +37,8 @@ from .tsv import read_bed_records as read_rows
 # nothing. Bump both, and add a CHANGELOG.md section, whenever a released file changes
 # (tests/release_identity.py enforces it). ORIDB_RELEASE_DATE overrides the date for a
 # one-off.
-RELEASE = '3.0.0-trial.2'
-RELEASE_DATE = '2026-12-09'
+RELEASE = '3.0.0-trial.2.1'
+RELEASE_DATE = '2026-12-10'
 
 
 def release_date() -> str:
@@ -59,10 +59,11 @@ TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv',
           'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv')
 # Inputs: every committed file the build reads. Documentation is not an input.
 INPUT_DIRS = ('reference',)
-INPUT_FILES = ('docs/foss2024_mcm_sites.bed', 'docs/mcguffee2013_okseq_initiation_sites.bed',
-               'docs/muller2014_trep_peaks.bed', 'docs/reuter2024_footprints.bed',
-               'docs/study_resolution.csv', 'requirements.txt')
-INPUT_SKIP = ('reference/genomes/',)   # verified per sequence against reference/genomes.tsv
+INPUT_FILES = ('requirements.txt',)
+# reference/genomes/ is verified per sequence against reference/genomes.tsv; the code
+# that derives a call set is not read by the build; a pending call set is not used by
+# this release.
+INPUT_SKIP = ('reference/genomes/', 'reference/calls/derive/', 'reference/calls/pending/')
 # Served beside the release but not part of it. The logos are this build's own.
 SITE_FILES = ('public/assets/acs_logo.svg', 'public/assets/b2_logo.svg',
               'public/assets/jbrowse.json', 'public/data/datahub.json',
