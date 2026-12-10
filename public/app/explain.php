@@ -78,7 +78,7 @@ function measures_label(string $kind): string
 }
 
 /**
- * How far from an origin's midpoint a call may lie and still detect it: the
+ * How far from an origin's position a call may lie and still detect it: the
  * dataset's window plus half the origin's width, the half-width capped. This is
  * bin/oridb/support.py's tolerance(); the smoke test checks the cap is the same
  * number in both places and that every published "yes" lies within this limit.
@@ -137,19 +137,22 @@ function tier_definitions(bool $long = false): array
     }
 
     $likely = rule_html((string) ($text['Likely'] ?? ''));
+    $dubious = rule_html((string) ($text['Dubious'] ?? ''));
+    $v2class = rule_html((string) ($text['v2 record: not supported by v3 data'] ?? ''));
 
-    $unsupported = rule_html((string) ($text['Unsupported'] ?? ''));
+    // The calibration, from the data: how many Confirmed sites would fail the test for
+    // Likely. It is what a reader needs to weigh Dubious and the v2-record class.
     $cal = Data::confirmedCalibration();
+    $calibration = '';
     foreach ($cal as $sp => $c) {
         if ($c['fail'] > 0 && $c['confirmed'] > 0) {
-            $oneIn = (int) round($c['confirmed'] / $c['fail']);
-            $unsupported .= ' The same test fails ' . h(bp($c['fail'])) . ' of the '
+            $calibration .= ' The same test fails ' . h(bp($c['fail'])) . ' of the '
                 . h(bp($c['confirmed'])) . ' Confirmed <em>' . h(species_abbrev($sp))
-                . '</em> origins (about one in '
-                . h([2 => 'two', 3 => 'three', 4 => 'four', 5 => 'five', 6 => 'six', 7 => 'seven',
-                     8 => 'eight', 9 => 'nine', 10 => 'ten'][$oneIn] ?? (string) $oneIn) . ').';
+                . '</em> sites (' . h((string) round(100 * $c['fail'] / $c['confirmed'])) . '%).';
         }
     }
+    $dubious .= $calibration;
+    $v2class .= $calibration;
 
     $notAssessed = rule_html((string) ($text['Not assessed'] ?? ''));
     if ($unscored !== []) {
@@ -166,12 +169,21 @@ function tier_definitions(bool $long = false): array
         $likely .= ' Genome-wide datasets are scored for ' . species_list_html($scored) . ' only.';
     }
 
-    return [
+    $out = [
         'Confirmed' => $confirmed,
         'Likely' => $likely,
-        'Unsupported' => $unsupported,
+        'Dubious' => $dubious,
+        'v2 record: not supported by v3 data' => $v2class,
         'Not assessed' => $notAssessed,
     ];
+    // A tier the release still defines but no longer assigns (none in 3.0.0-trial.3).
+    foreach ($text as $tier => $def) {
+        if (!isset($out[$tier])) {
+            $out[$tier] = rule_html((string) $def);
+        }
+    }
+
+    return $out;
 }
 
 /** The ARS-negative flag, defined once, in release.json. */
@@ -221,6 +233,7 @@ function tier_reason(array $origin, array $evidence, array $support): string
     $negatives = Data::negativeAssaysFor($origin);
     $spanning = count(array_filter($negatives, static fn (array $n): bool => $n['spans']));
     $partial = count($negatives) - $spanning;
+    $flagged = ($origin['ars_negative'] ?? 'no') === 'yes';
 
     $counted = array_values(array_filter($support,
         static fn (array $r): bool => $r['counts_towards_tier'] === 'yes'));
@@ -230,7 +243,8 @@ function tier_reason(array $origin, array $evidence, array $support): string
     $n = count($counted);
     $k = count($yes);
     $abbrev = '<em>' . h(species_abbrev($origin['species'])) . '</em>';
-    $rule = 'Likely needs two, at least one of them an MCM dataset.';
+    $rule = 'Likely needs both an MCM call and an Ok-seq peak.';
+    $which = ' genome-wide datasets that build sites';
 
     $parts = [];
     if (($origin['legacy_id'] ?? '') === '') {
@@ -246,17 +260,22 @@ function tier_reason(array $origin, array $evidence, array $support): string
             $how[] = n_of($gel, '2D gel record');
         }
         $parts[] = 'Confirmed by ' . h(implode(' and ', $how)) . '.';
-    } elseif ($status === 'Likely') {
-        $parts[] = 'Likely: detected by ' . h($k . ' of ' . $n) . ' genome-wide datasets ('
-            . h(implode(', ', $kinds)) . '). ' . $rule;
-    } elseif ($status === 'Unsupported') {
-        if ($k === 0) {
-            $parts[] = 'Unsupported: not detected by any of the ' . h((string) $n)
-                . ' genome-wide datasets. ' . $rule;
-        } else {
-            $parts[] = 'Unsupported: detected by ' . h($k . ' of ' . $n) . ' genome-wide datasets ('
-                . h(implode(', ', $kinds)) . '). ' . $rule;
+        if (($origin['confirmed_qualifier'] ?? '') !== '') {
+            $parts[] = h(ucfirst($origin['confirmed_qualifier'])) . '.';
         }
+    } elseif ($status === 'Likely') {
+        $parts[] = 'Likely: detected by ' . h($k . ' of ' . $n) . $which . ' ('
+            . h(implode(', ', $kinds)) . ').';
+    } elseif ($status === 'Dubious') {
+        $parts[] = 'Dubious: detected by ' . h($k . ' of ' . $n) . $which . ' ('
+            . h(implode(', ', $kinds)) . '). ' . $rule;
+    } elseif ($status === 'v2 record: not supported by v3 data') {
+        $parts[] = 'v2 record: not supported by v3 data: no v3 site lies within this OriDB v2 '
+            . 'record or within the support limit of it, and it is not detected by any of the '
+            . h((string) $n) . $which . '. It keeps its accession; OriDB v2 called it '
+            . h($origin['v2_status'] !== '' ? $origin['v2_status'] : 'unclassified') . '.';
+    } elseif ($status === 'Unsupported') {
+        $parts[] = 'Unsupported: detected by ' . h($k . ' of ' . $n) . ' genome-wide datasets.';
     } elseif ($status === 'Not assessed') {
         $parts[] = 'Not assessed: genome-wide datasets have not yet been scored for ' . $abbrev . '.';
     } else {
@@ -272,14 +291,17 @@ function tier_reason(array $origin, array $evidence, array $support): string
             $neg[] = n_of($partial, 'ARS assay') . ' of a fragment covering part of the origin';
         }
         $sentence = ucfirst(implode(', and ', $neg)) . ' found no activity.';
+        if ($flagged && $spanning === 0) {
+            $sentence .= ' Together, the negative fragments span the whole site.';
+        }
         $parts[] = ($status === 'Confirmed' ? 'Conflicting result: ' . lcfirst($sentence) : $sentence);
     }
 
     if ($status === 'Confirmed') {
         if ($counted !== [] && $k === 0) {
-            $parts[] = 'Not detected by any of the ' . h((string) $n) . ' genome-wide datasets.';
+            $parts[] = 'Not detected by any of the ' . h((string) $n) . $which . '.';
         } elseif ($counted !== []) {
-            $parts[] = 'Detected by ' . h($k . ' of ' . $n) . ' genome-wide datasets.';
+            $parts[] = 'Detected by ' . h($k . ' of ' . $n) . $which . '.';
         } else {
             $parts[] = 'Genome-wide datasets have not yet been scored for ' . $abbrev . '.';
         }
@@ -290,6 +312,29 @@ function tier_reason(array $origin, array $evidence, array $support): string
     }
 
     return implode(' ', $parts);
+}
+
+/**
+ * How a row of origins.tsv was made, in one sentence (Phase 10 brief 1.2 and 1.4: an
+ * assay-only site's page says that its position is its fragment's).
+ */
+function site_basis_sentence(array $origin): string
+{
+    $pos = '<span class="mono">' . h($origin['chromosome']) . ':' . h(bp($origin['position'] ?? '')) . '</span>';
+    return match ($origin['site_basis'] ?? '') {
+        'mcm_locus' => 'An MCM locus: Foss 2024 MCM calls merged at 1,160&nbsp;bp, positioned at '
+            . 'its best-ranked call (' . $pos . '); the interval runs from its first call to its last.',
+        'okseq_only' => 'An Ok-seq-only site: an Ok-seq initiation peak with no MCM locus within '
+            . 'reach, positioned at the peak (' . $pos . '); the interval is the peak '
+            . '&plusmn;&nbsp;1,160&nbsp;bp, the Ok-seq positional error.',
+        'assay_only' => 'An assay-only site: a positive assay that lies at no MCM locus or Ok-seq '
+            . 'peak. Its interval is the assayed fragment and its position (' . $pos . ') is the '
+            . 'midpoint of that fragment, not a measured origin position.',
+        'v2_record' => ($origin['species'] ?? '') === 'Saccharomyces cerevisiae'
+            ? 'An OriDB v2 record that no v3 site matches, shown at its v2 interval.'
+            : 'An OriDB v2 origin, carried at its v2 interval until the S. pombe sites are rebuilt.',
+        default => '',
+    };
 }
 
 /**

@@ -10,7 +10,7 @@ require_once __DIR__ . '/app/bootstrap.php';
  */
 $moved = [
     'tiering' => ['guide.php#tiers', 'How an origin is tiered', 'Guide: evidence tiers'],
-    'v2-carry-forward' => ['methods.php#v2-studies', 'What an origin carried from v2 rests on', 'Methods: origins carried from OriDB v2'],
+    'v2-carry-forward' => ['methods.php#v2-studies', 'What an origin carried from v2 rests on', 'Methods: OriDB v2 records that no site matches'], 'independence' => ['methods.php#independence', 'Which datasets are independent of OriDB', 'Methods: independence (the Reuter sets corroborate only; the rank cut was tuned on Confirmed sites)'],
     'dynamics' => ['methods.php#values', 'Replication dynamics values', 'Methods: firing efficiency and replication time'],
     'elements' => ['guide.php#elements', 'Origin elements', 'Guide: origin elements (placement and scoring are on Methods)'],
 ];

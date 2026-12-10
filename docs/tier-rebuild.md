@@ -7,10 +7,17 @@
 How every site in OriDB v3 is placed in a tier, which datasets decide it, where each
 threshold came from, and what changing one would cost. Produced by the build's `tier` stage (`bin/oridb/stages/tier.py`).
 
-The 2012 tiers were a judgement about the literature of the time. This rebuild replaces
-them with a rule evaluated against genome-wide datasets re-analysed on the current
-assemblies. Nothing from v2 is discarded: every origin it held is still here, with its
-accession, its identifiers and its evidence records.
+The 2012 tiers were a judgement about the literature of the time. Since 3.0.0-trial.3 the
+*S. cerevisiae* catalogue is built **v3-first**: the sites are made from genome-wide calls
+and from positive assays, and every OriDB v2 record is then linked to the site it matches.
+Nothing from v2 is discarded: a v2 record keeps its accession on the site it maps to, is
+merged into that site with a redirect, or stays as a row of the class "v2 record: not
+supported by v3 data", and every record's fate is in `v2_associations.tsv`.
+
+The rules were decided by the curator on 9 and 10 December 2026 (the Phase 10 brief).
+Sections further down that give measurements name the build they were made on; where an
+older section describes the trial.1/trial.2 rule (Unsupported, sites minted from free
+calls, assays attached to every site they overlap), the rule here supersedes it.
 
 ## The tiers
 
@@ -34,6 +41,25 @@ Release `3.0.0-trial.2.1`, generated 2026-12-10: 1,570 origins, 815 assay record
 <!-- END generated:counts -->
 
 The table of how the 2012 tiers moved is on the site's Release notes page.
+
+## The v3-first catalogue (3.0.0-trial.3)
+
+| step | rule | where |
+|---|---|---|
+| MCM loci | Foss 2024 calls of rank <= 500 merged by single linkage at 1,160 bp; two calls lying in positive assays that name different v2 origins are never joined, even through a chain. Position: the best-ranked call. Interval: first to last call. | `sites` |
+| Ok-seq | Each McGuffee 2013 peak joins its nearest MCM locus, when peak +/- 1,160 bp overlaps the locus interval; otherwise it makes an Ok-seq-only site (peak +/- 1,160 bp), and overlapping ones are one site. Exclusive for display as well as tiers. | `sites` |
+| v2 records | A v2 record links to a site whose position lies inside the v2 interval or within tolerance (500 bp, or 1,160 bp for an Ok-seq-only site, plus min(half-width, 500 bp)). | `associate_v2` |
+| assays | One record, one site: the site the named v2 record links to (by the record's `name`, or a curated row's `site`), else the call-built site it covers most (fraction of the site interval, then nearest position). A record that reaches no call-built site makes an assay-only site: its narrowest fragment, positioned at the fragment's midpoint. | `attach_evidence` |
+| accessions | A v2 record keeps its accession on its site; one-to-many: the best-ranked site takes it; many-to-one: one record keeps it (the one a positive assay at the site names; then position inside; then v2 status; then distance) and the others are merged into it, unless their own positive assays name them, in which case they keep their accession on an assay-only site of those assays. A site with no v2 record takes a new accession, frozen by `bin/freeze_accessions.py`. | `associate_v2.assign_accessions` |
+| ARS-negative | Only when one negative fragment, or several together, span the row's interval (`union_covers`); a partial negative is shown without the flag. | `attach_evidence` |
+| tiers | Confirmed: an attached positive assay. Likely: an MCM call and an assigned Ok-seq peak. Dubious: one of them. v2 record: not supported by v3 data: a class for unmatched v2 records. | `tier` |
+| labels | Confirmed sites: "chromosomal activity observed" (assigned Ok-seq peak or 2D gel) or "plasmid assay only"; flags "contested" (positive ARS fragment re-tested negative on the identical fragment), "weak assay only" (every positive record very weak), "needs-curation". Never demoted. | `tier` |
+| Reuter | Both Reuter 2024 sets corroborate only: shown at every row within 500 bp + capped half-width, never counted, never create or promote a site. | registry `tier_use` |
+
+`calls.tsv` records where every registered call went, and `release.json` `calibration`
+gives the rule's sensitivity on Confirmed sites, its chance rate and a sweep of the rank
+cut. The implementation choices the brief left open are listed in the Phase 10 report
+(`rule_choices.md`).
 
 Three of the promotions to Confirmed are v2 records that already overlapped a positive ARS
 assay or a 2D gel but were not Confirmed in v2 (`sc_ori` 79, 84 and 741). They are raised

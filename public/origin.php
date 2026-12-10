@@ -20,6 +20,10 @@ $abbrev = species_abbrev($species);
 $status = $origin['status'];
 $isNew = ($origin['legacy_id'] ?? '') === '';
 $flagged = ($origin['ars_negative'] ?? 'no') === 'yes';
+$qualifier = (string) ($origin['confirmed_qualifier'] ?? '');
+$flags = array_values(array_filter(explode(';', (string) ($origin['flags'] ?? ''))));
+$v2links = Data::v2AssociationsFor($accession);
+$builtFromCalls = in_array($origin['site_basis'] ?? '', ['mcm_locus', 'okseq_only'], true);
 
 // Read once, at the top: the summary block states what each section holds, so
 // the records have to exist before the first section is rendered.
@@ -87,14 +91,23 @@ require ORIDB_APP_DIR . '/header.php';
 ?>
 <h1><?= h($name) ?>
     <span class="tag <?= h(tier_class($status)) ?>"><?= h($status) ?></span>
+    <?php if ($qualifier !== ''): ?>
+      <a class="tag note" href="guide.php#tiers" title="Confirmed qualifier"><?= h($qualifier) ?></a>
+    <?php endif; ?>
+    <?php foreach ($flags as $f): ?>
+      <a class="tag warn" href="guide.php#flags"><?= h($f) ?></a>
+    <?php endforeach; ?>
     <?php if ($flagged): ?>
       <a class="tag warn" href="guide.php#ars-negative" title="<?= h(strip_tags(ars_negative_definition())) ?>">ARS-negative</a>
     <?php endif; ?></h1>
 
 <dl class="facts summary">
   <dt>Position</dt>
-  <dd><span class="mono"><?= h($origin['chromosome']) ?>:<?= h(bp($origin['start'])) ?>&ndash;<?= h(bp($origin['end'])) ?></span>
+  <dd><span class="mono"><?= h($origin['chromosome']) ?>:<?= h(bp($origin['position'])) ?></span>;
+      interval <span class="mono"><?= h(bp($origin['start'])) ?>&ndash;<?= h(bp($origin['end'])) ?></span>
       (<?= h(bp($width)) ?>&nbsp;bp), <em><?= h($species) ?></em>, <span class="mono"><?= h($origin['assembly']) ?></span></dd>
+  <dt>Site</dt>
+  <dd><?= site_basis_sentence($origin) ?></dd>
   <dt>Tier</dt>
   <dd class="reason"><span class="tag <?= h(tier_class($status)) ?>"><?= h($status) ?></span>
       <?= tier_reason($origin, $evidence, $support) ?>
@@ -124,6 +137,15 @@ require ORIDB_APP_DIR . '/header.php';
   <dt>Genome browser</dt>
   <dd><?php foreach ($links as $i => $l): ?><?= $i > 0 ? '; ' : '' ?><a href="<?= h($l['url']) ?>"><?= h($l['label']) ?></a><?php endforeach; ?></dd>
   <dt>Accession</dt><dd class="mono"><?= h($origin['accession']) ?></dd>
+  <?php if ($v2links !== [] && ($origin['site_basis'] ?? '') !== 'v2_record'): ?>
+  <dt>OriDB v2</dt>
+  <dd><?php foreach ($v2links as $i => $v): ?><?= $i > 0 ? '; ' : '' ?><?php
+      if ($v['v2_accession'] === $accession): ?>carries the accession of v2 record <span class="mono"><?= h($v['legacy_id']) ?></span><?= $v['name'] !== '' ? ' (' . h($v['name']) . ')' : '' ?>, v2 tier <?= h($v['v2_status']) ?><?php
+      elseif ($v['outcome'] === 'merged into a v3 site' && $v['accession'] === $accession): ?><span class="mono"><?= h($v['v2_accession']) ?></span><?= $v['name'] !== '' ? ' (' . h($v['name']) . ')' : '' ?> was merged into this site<?php
+      else: ?>v2 record <a href="<?= h(u('origin.php', ['id' => $v['accession']])) ?>"><?= h($v['v2_accession']) ?></a><?= $v['name'] !== '' ? ' (' . h($v['name']) . ')' : '' ?> also links here; its accession is on <?= h($v['accession']) ?><?php
+      endif; ?><?php endforeach; ?>.
+      <?php if (in_array('needs-curation', $flags, true)): ?>The link needs curation.<?php endif; ?></dd>
+  <?php endif; ?>
 </dl>
 
 <nav class="sectionnav" aria-label="Sections of this page">
@@ -139,7 +161,7 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="evidence">Evidence</h2>
 <?php
 // The block that decides the tier comes first: the assay records on a Confirmed
-// page, the genome-wide datasets on a Likely or Unsupported one.
+// page, the genome-wide datasets on any other.
 ob_start();
 ?>
 <h3 id="assays">Assay records</h3>
@@ -271,8 +293,10 @@ ob_start();
 <h3 id="datasets">Genome-wide datasets</h3>
 <p>
   The genome-wide datasets below are scored against every <em><?= h($abbrev) ?></em> origin;
-  all but those marked &ldquo;not used for the tier&rdquo; count towards it. A dataset detects this origin when one of its calls lies within the limit shown and is
-  not closer to another origin. Distance is measured from the middle of the origin.
+  all but those marked &ldquo;not used for the tier&rdquo; count towards it. The MCM and Ok-seq
+  calls build the sites: each belongs to the one site it created or joined. Any other dataset
+  detects this origin when one of its calls lies within the limit shown. Distance is measured
+  from the site&rsquo;s position.
   <a href="methods.php#support-rule">How the limit is set</a>.
 </p>
 <div class="tablewrap">
@@ -288,19 +312,22 @@ ob_start();
       <td><?= h(measures_label($r['measures'])) ?><?= $r['counts_towards_tier'] === 'no'
             ? '<br><span class="unit">not used for the tier</span>' : '' ?></td>
       <td><?php
-        if ($r['supported'] === 'yes') {
+        if ($r['supported'] === 'yes' && $r['counts_towards_tier'] === 'yes' && $builtFromCalls) {
+            echo '<strong>yes</strong>: its call built this site';
+        } elseif ($r['supported'] === 'yes') {
             echo '<strong>yes</strong>';
         } elseif (($r['held_by'] ?? '') !== '') {
             $holder = Data::origin($r['held_by']);
             $holderName = $holder !== null && $holder['name'] !== '' ? $holder['name'] : $r['held_by'];
-            echo 'no: the nearest call is closer to <a href="' . h(u('origin.php', ['id' => $r['held_by']])) . '">'
+            echo 'no: the nearest call belongs to <a href="' . h(u('origin.php', ['id' => $r['held_by']])) . '">'
                . h($holderName) . '</a> and is counted there';
         } else {
             echo 'no';
         }
       ?></td>
       <td class="num"><?= $r['distance_bp'] !== ''
-            ? h(bp((int) $r['distance_bp'])) . '&nbsp;bp <span class="unit">(limit ' . h(bp($limit)) . '&nbsp;bp)</span>'
+            ? h(bp((int) $r['distance_bp'])) . '&nbsp;bp' . (($r['supported'] === 'yes' && $r['counts_towards_tier'] === 'yes' && $builtFromCalls)
+                ? '' : ' <span class="unit">(limit ' . h(bp($limit)) . '&nbsp;bp)</span>')
             : empty_mark('none') ?></td>
     </tr>
   <?php endforeach; ?>

@@ -126,7 +126,18 @@ final class Data
      */
     public static function elementsFor(string $accession): array
     {
-        $rows = self::indexBy('elements', 'origin_accession')[$accession] ?? [];
+        // An element may link to more than one origin (origin_accessions, 3.0.0-trial.3).
+        static $byOrigin = null;
+        if ($byOrigin === null) {
+            $byOrigin = [];
+            foreach (self::elements() as $e) {
+                $links = $e['origin_accessions'] ?? $e['origin_accession'];
+                foreach (array_filter(explode(';', $links)) as $a) {
+                    $byOrigin[$a][] = $e;
+                }
+            }
+        }
+        $rows = $byOrigin[$accession] ?? [];
         usort($rows, static function (array $a, array $b): int {
             $rank = ['contained' => 0, 'overlapping' => 1];
             return [$rank[$a['relation']] ?? 2, (int) $a['start']]
@@ -134,6 +145,26 @@ final class Data
         });
 
         return $rows;
+    }
+
+    /**
+     * The OriDB v2 records behind a row (v2_associations.tsv): the record whose
+     * accession it carries, records merged into it, and records that link to it but
+     * carry their accession elsewhere.
+     *
+     * @return list<array<string,string>>
+     */
+    public static function v2AssociationsFor(string $accession): array
+    {
+        $out = [];
+        foreach (self::table('v2_associations') as $r) {
+            if ($r['accession'] === $accession
+                || in_array($accession, explode(';', $r['linked_sites']), true)) {
+                $out[] = $r;
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string,string>|null */
@@ -189,7 +220,8 @@ final class Data
     /** @return array<string,int> site count per tier, in tier order */
     public static function tierCounts(?string $species = null): array
     {
-        $order = ['Confirmed' => 0, 'Likely' => 0, 'Unsupported' => 0, 'Not assessed' => 0];
+        $order = ['Confirmed' => 0, 'Likely' => 0, 'Dubious' => 0,
+                  'v2 record: not supported by v3 data' => 0, 'Unsupported' => 0, 'Not assessed' => 0];
         foreach (self::origins() as $row) {
             if ($species !== null && $row['species'] !== $species) {
                 continue;
@@ -508,8 +540,9 @@ final class Data
             if ($o['status'] !== 'Confirmed' || !self::speciesIsScored($o['species'])) {
                 continue;
             }
+            // The Likely rule (3.0.0-trial.3): an MCM call and an Ok-seq peak.
             $kinds = array_filter(explode(';', $o['support_kinds'] ?? ''));
-            $passes = (int) ($o['n_support'] ?? 0) >= 2 && in_array('licensing', $kinds, true);
+            $passes = in_array('licensing', $kinds, true) && in_array('firing', $kinds, true);
             $out[$o['species']] ??= ['fail' => 0, 'confirmed' => 0];
             $out[$o['species']]['confirmed']++;
             if (!$passes) {
@@ -610,7 +643,9 @@ final class Data
     /**
      * Every negative ARS assay recorded against an origin, with how much of the
      * origin the tested fragment covers. "spans" means the fragment contains the
-     * whole origin interval; otherwise it covers part of it.
+     * whole origin interval; otherwise it covers part of it. Several fragments can
+     * together span a site (the row's ars_negative flag says so); "spans" is about
+     * one fragment alone.
      *
      * @return list<array{record: array<string,string>, spans: bool, covered_pct: int}>
      */

@@ -31,10 +31,12 @@ browser panel on an origin page reads: the assemblies, their sequence files, eve
 and which handful to draw by default — the last taken from the hub's own *overview*
 section rather than chosen here. How a profile is drawn is also the hub's decision, not
 this repository's: `negateValues` turns the y-axis over so an early replication time reads
-as a peak, the lower bound of `viewLimits` becomes the floor of that axis so a profile that
-never approaches zero is not drawn from zero, and `graphTypeDefault points` turns the fill
-off, leaving a trace rather than a block of colour. The upper bound is deliberately left to
-autoscale, so a window still fills the panel. The fill is turned off on the XY plot rather
+as a peak; where the hub fixes the axis (`autoScale off`: fork direction from -1 to +1, copy
+number, replication time in minutes) both bounds of `viewLimits` are used, and the hub's
+reference line (`yLineMark`) becomes the pivot between the plot's two colours; where the hub
+lets the axis follow the data (`autoScale on`, as for occupancy), the panel autoscales too;
+and `graphTypeDefault points` turns the fill off, leaving a trace rather than a block of
+colour. The fill is turned off on the XY plot rather
 than by selecting JBrowse's `line` rendering, which in 4.3.0 ignores `inverted` and so
 draws an upside-down profile against a correctly labelled axis. `build_oridb_tracks.py` goes the other way, rendering
 this database's origins, elements and ARS-negative fragments as bigBed **into the hub**,

@@ -58,7 +58,10 @@ require ORIDB_APP_DIR . '/header.php';
 </p>
 
 <h2 id="tiers"><span id="tiering"></span>Evidence tiers</h2>
-<p>Every origin is in exactly one tier. The tier describes the evidence, not the importance of the origin.</p>
+<p>Every <em>S.&nbsp;cerevisiae</em> site is built from genome-wide calls (an MCM locus, or an Ok-seq
+  peak with no MCM locus) or from a positive assay, and is in exactly one tier. An OriDB v2 record
+  that no site matches keeps its accession in a class of its own, which is not a tier. The tier
+  describes the evidence, not the importance of the origin.</p>
 <div class="tablewrap">
 <table class="defs">
   <thead><tr><th scope="col">Tier</th><th scope="col">What it means</th>
@@ -84,6 +87,14 @@ require ORIDB_APP_DIR . '/header.php';
   <span class="tag warn">ARS-negative</span> <?= ars_negative_definition() ?>
   It can be filtered on separately in <a href="browse.php">Browse</a>.
 </p>
+<?php $labels = $release['tiers']['labels'] ?? []; ?>
+<p id="flags">
+  A Confirmed site is labelled
+  <?php foreach ($labels['confirmed_qualifier'] ?? [] as $i => $q): ?><?= $i > 0 ? ' or ' : '' ?><span class="tag note"><?= h($q) ?></span><?php endforeach; ?>:
+  whether an Ok-seq peak or a 2D gel shows it firing in the chromosome, or only a plasmid assay
+  shows it can act as an origin. Flags sit beside the tier and never change it:
+  <?php $i = 0; foreach ($labels['flags'] ?? [] as $f => $what): ?><?= $i++ > 0 ? '; ' : '' ?><span class="tag warn"><?= h($f) ?></span> <?= h($what) ?><?php endforeach; ?>.
+</p>
 <p>
   Tiers are computed by the build from the evidence records, not assigned by hand. The rule in
   full, with the datasets and limits it uses, is on <a href="methods.php#tier-rule">Methods</a>.
@@ -97,10 +108,11 @@ require ORIDB_APP_DIR . '/header.php';
       and replication time where they exist, other names, and links to genome browsers.</dd>
   <dt>Evidence</dt>
   <dd>The records the tier rests on come first: the assay records on a Confirmed page, the
-      genome-wide datasets on a Likely or Unsupported page. For each dataset the page shows
+      genome-wide datasets on any other. The MCM and Ok-seq calls build the sites, and each
+      belongs to the one site it created or joined; for every other dataset the page shows
       whether it detects the origin, the distance to its nearest call, and the limit that call
-      had to fall within. A call closer to a neighbouring origin is counted there, and the page
-      names that origin. <em>Earlier evidence</em> lists the OriDB v2 mapping studies that also
+      had to fall within. A call that belongs to a neighbouring site is counted there, and the
+      page names that site. <em>Earlier evidence</em> lists the OriDB v2 mapping studies that also
       placed an origin here; they do not count towards the tier.</dd>
   <dt>Activity and timing</dt>
   <dd><em>S.&nbsp;cerevisiae</em> only. <a href="#g-oem">Firing efficiency</a> from Ok-seq and
@@ -246,7 +258,7 @@ require ORIDB_APP_DIR . '/header.php';
   <dd>Sequencing of DNA copy number in a synchronised culture through S phase, which gives the
       replication time of every region.</dd>
   <dt id="g-tier">Tier</dt>
-  <dd>The class of evidence for an origin: Confirmed, Likely, Unsupported or Not assessed. See
+  <dd>The class of evidence for an origin: Confirmed, Likely, Dubious or Not assessed (and, for an OriDB v2 record that no site matches, the class &ldquo;v2 record: not supported by v3 data&rdquo;). See
       <a href="#tiers">Evidence tiers</a>.</dd>
   <dt id="g-v2">OriDB v2</dt>
   <dd>The previous release of OriDB (Siow <em>et al.</em> 2012), from which every origin except

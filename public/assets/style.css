@@ -48,9 +48,12 @@ tr:hover td { background: #fbfcfd; }
 .tag { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: .35rem; padding: .1rem .45rem; color: #fff; background: var(--confirmed); }
 .tag.confirmed { background: var(--confirmed); }
 .tag.likely { background: #2f7d9b; }
+.tag.dubious { background: #8a5a1f; }
+.tag.v2record { background: #fff; color: #4b5059; border: 1px dashed #7c838d; }
 .tag.unsupported { background: #646b75; }
 .tag.unassessed { background: #fff; color: #5a6069; border: 1px solid #c7ccd3; }
 .tag.warn { background: #fff; color: #9a3b1f; border: 1px solid #d79a86; }
+.tag.note { background: #fff; color: #1a6b45; border: 1px solid #8fc2a6; }
 td .tag { font-size: .7rem; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
 

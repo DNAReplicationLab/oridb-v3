@@ -105,6 +105,8 @@ function tier_class(string $tier): string
     return [
         'Confirmed' => 'confirmed',
         'Likely' => 'likely',
+        'Dubious' => 'dubious',
+        'v2 record: not supported by v3 data' => 'v2record',
         'Unsupported' => 'unsupported',
         'Not assessed' => 'unassessed',
     ][$tier] ?? 'unsupported';

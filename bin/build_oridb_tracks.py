@@ -45,14 +45,20 @@ import sys
 # Unsupported chip was darkened to #646b75 for contrast). 'Not assessed' is white
 # on the page, which is invisible against a browser background, so the export's
 # mid grey is used instead. The score column shades the same order for browsers
-# that colour by score rather than by itemRgb.
+# that colour by score rather than by itemRgb. Dubious (an amber brown) and the class
+# "v2 record: not supported by v3 data" (a lighter grey) came with 3.0.0-trial.3;
+# Unsupported stays for S. pombe and for tombstones of earlier releases.
 TIER_RGB = {
     'Confirmed':    '26,127,75',
     'Likely':       '47,125,155',
+    'Dubious':      '138,90,31',
+    'v2 record: not supported by v3 data': '124,131,141',
     'Unsupported':  '100,107,117',
     'Not assessed': '160,166,173',
 }
-TIER_SHADE = {'Confirmed': 1000, 'Likely': 700, 'Unsupported': 400, 'Not assessed': 200}
+TIER_SHADE = {'Confirmed': 1000, 'Likely': 700, 'Dubious': 500,
+              'v2 record: not supported by v3 data': 300, 'Unsupported': 400,
+              'Not assessed': 200}
 
 # Element colour follows the origin-page figure (public/app/elements_view.php)
 # exactly, so a track and a figure cannot disagree. The hue carries the SIDE of

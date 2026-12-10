@@ -37,6 +37,8 @@ if ($format === 'bed') {
     $style = [
         'Confirmed'    => [1000, '26,127,75'],
         'Likely'       => [700, '47,125,155'],
+        'Dubious'      => [500, '138,90,31'],
+        'v2 record: not supported by v3 data' => [300, '124,131,141'],
         'Unsupported'  => [400, '100,107,117'],
         'Not assessed' => [200, '160,166,173'],
     ];

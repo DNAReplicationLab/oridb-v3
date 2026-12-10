@@ -28,8 +28,10 @@ $carried = 0;
 $carriedConfirmed = 0;
 $noRecord = 0;
 $onlyNegative = 0;
+// The OriDB v2 records that no v3 site matches (3.0.0-trial.3), by their v2 tier.
 foreach (Data::origins() as $o) {
-    if (($o['legacy_id'] ?? '') === '') {
+    if (($o['site_basis'] ?? '') !== 'v2_record'
+        || $o['species'] !== 'Saccharomyces cerevisiae') {
         continue;
     }
     $carried++;
@@ -71,7 +73,7 @@ require ORIDB_APP_DIR . '/header.php';
     <li><a href="#datasets">Registered genome-wide datasets</a></li>
     <li><a href="#support-rule">When a dataset detects an origin</a></li>
     <li><a href="#tier-rule">The tier rule in full</a></li>
-    <li><a href="#v2-studies">Origins carried from OriDB v2</a></li>
+    <li><a href="#v2-studies">OriDB v2 records that no site matches</a></li>
     <li><a href="#values">Firing efficiency and replication time</a></li>
     <li><a href="#elements">Origin elements: placement and scoring</a></li>
     <li><a href="#sources">Data sources</a></li>
@@ -81,9 +83,12 @@ require ORIDB_APP_DIR . '/header.php';
 
 <h2 id="datasets">Registered genome-wide datasets</h2>
 <p>
-  Each registered dataset is a set of calls from one study, scored against every origin of its
-  species. Only datasets marked as counting take part in the tier; the others are recorded so
-  that a reader can see they were examined.
+  Each registered dataset is a set of calls from one study. Since release 3.0.0-trial.3 the two
+  datasets marked as counting <strong>build</strong> the <em>S.&nbsp;cerevisiae</em> sites: every
+  MCM call within the rank cut and every Ok-seq peak creates a site or joins one, and decides its
+  tier. The others are recorded beside the sites, so that a reader can see they were examined,
+  and never create or promote a site. Every call and where it went is in
+  <span class="mono">calls.tsv</span>.
 </p>
 <div class="tablewrap">
 <table>
@@ -116,13 +121,19 @@ require ORIDB_APP_DIR . '/header.php';
   <li><strong>Why ORC alone does not count.</strong> ORC bound without MCM is not licensing, and
       the study annotates those sites as non-origins. They are recorded so that the page can
       say an ORC footprint without MCM lies near an origin, and they never support it.</li>
-  <li><strong>Independence.</strong> The genome-wide datasets are not wholly independent of
-      OriDB&rsquo;s own origin list. The MCM footprint table of Reuter <em>et al.</em> 2024 is
-      indexed on the OriDB origin list: nearly all of its calls sit at Confirmed origins, so it can
-      seldom detect an origin that is not already Confirmed. The cut on the ranked MCM sites of Foss <em>et al.</em> 2024
-      was chosen by weighing how many Confirmed origins it captures against how many ARS-negative
-      fragments it falls in. Both choices are documented in the
-      <a href="<?= h($repo) ?>docs/tier-rebuild.md">tier note</a>.</li>
+  <li id="independence"><strong>Independence.</strong> The genome-wide datasets are not wholly
+      independent of OriDB&rsquo;s own origin list. <strong>The two Reuter <em>et al.</em> 2024
+      sets are indexed on OriDB and are used only as corroboration.</strong> The MCM footprint
+      table was built at the OriDB origin list, and the deposited ChExMix events for Mcm4 were
+      called only inside about 350 windows the authors chose around known origins, so a missing
+      call is not evidence against a site. Both are shown at every site they cover; neither counts
+      towards a tier, and two licensing datasets without firing (Foss and Reuter) never make a
+      site Likely. <strong>The rank cut on the MCM sites of Foss <em>et al.</em> 2024 (the top
+      500) was tuned on Confirmed sites</strong>, weighing how many Confirmed origins it captures
+      against how many ARS-negative fragments it falls in, so the share of Confirmed sites that
+      meet the test for Likely is partly circular. Both choices are documented in the
+      <a href="<?= h($repo) ?>docs/tier-rebuild.md">tier note</a>, and the calibration below
+      gives the rule&rsquo;s chance rate and a sweep of the rank cut.</li>
 </ul>
 
 <h2 id="support-rule">When a dataset detects an origin</h2>
@@ -139,32 +150,68 @@ require ORIDB_APP_DIR . '/header.php';
   <?php endforeach; ?>
 </ol>
 <p>
-  A negative ARS assay never sets a tier. It sets the ARS-negative flag on the origins its
-  fragment overlaps, because it describes the fragment tested, and a fragment can contain an
-  origin that a positive assay confirms.
+  A negative ARS assay never sets a tier. It sets the ARS-negative flag on a site only when one
+  negative fragment, or several together, span the whole site; a fragment that covers part of a
+  site is shown on its page without the flag. It describes the fragment tested, and a fragment
+  can contain an origin that a positive assay confirms.
 </p>
 <p>
-  <strong>New origins.</strong> Where the build finds
-  <?= h((string) ($release['tiers']['novel_sites']['rule'] ?? '')) ?>, it mints a new origin with
-  the next free accession. This release has
-  <?= h((string) ($release['tiers']['novel_sites']['n'] ?? 0)) ?>:
-  <?php foreach ($release['tiers']['novel_sites']['accessions'] ?? [] as $i => $acc): ?><?= $i > 0 ? ', ' : '' ?><a class="mono" href="<?= h(u('origin.php', ['id' => $acc])) ?>"><?= h($acc) ?></a><?php endforeach; ?>.
+  <strong>Accessions.</strong> A site that an OriDB v2 record links to carries that record&rsquo;s
+  accession. Where one record links to several sites, the best-ranked site takes it; where
+  several records link to one site, one keeps it by rule and the others are merged into it, with
+  a redirect (both cases carry the <em>needs-curation</em> flag). A site that no v2 record links
+  to has a new accession, frozen when it is first issued:
+  <?= h((string) ($release['tiers']['novel_sites']['n'] ?? 0)) ?> in this release. Every
+  accession that disappears is listed, with its reason, in <span class="mono">retired.tsv</span>,
+  and every v2 record&rsquo;s fate is in <span class="mono">v2_associations.tsv</span>.
 </p>
+<?php $cal = $release['calibration'] ?? []; $sens = $cal['sensitivity_on_confirmed'] ?? []; $rnd = $cal['random_placement'] ?? []; ?>
+<h3 id="calibration">Calibration</h3>
 <p>
-  <strong>Calibration.</strong>
   <?php foreach (Data::confirmedCalibration() as $sp => $c): ?>
-    Applied to the Confirmed <em><?= h(species_abbrev($sp)) ?></em> origins, the test for Likely
+    Applied to the Confirmed <em><?= h(species_abbrev($sp)) ?></em> sites, the test for Likely
     passes <?= h(bp($c['confirmed'] - $c['fail'])) ?> of <?= h(bp($c['confirmed'])) ?> and fails
-    <?= h(bp($c['fail'])) ?>. An origin that fails it is therefore not shown to be absent.
+    <?= h(bp($c['fail'])) ?>. A site that fails it is therefore not shown to be absent.
   <?php endforeach; ?>
+  <?php if ($rnd !== []): ?>
+    An interval of the same width as an OriDB v2 record that v2 did not call Confirmed, placed at
+    random on the same chromosome, meets the test <?= h((string) $rnd['rate_pct']) ?>% of the
+    time (<?= h(bp((int) $rnd['placements'])) ?> placements, the calls held by Confirmed sites set
+    aside): <?= h((string) $rnd['expected_by_chance']) ?> of those
+    <?= h(bp((int) $rnd['n_records'])) ?> records would meet it by chance, and
+    <?= h((string) $rnd['observed_meeting_the_rule']) ?> do.
+  <?php endif; ?>
 </p>
+<?php if (($cal['threshold_sweep']['cuts'] ?? []) !== []): ?>
+<div class="tablewrap">
+<table>
+  <caption>The MCM rank cut, for creation and support at once (the release uses <?= h((string) $cal['threshold_sweep']['shipped_rank_max']) ?>)</caption>
+  <thead><tr><th scope="col" class="num">Rank cut</th><th scope="col" class="num">MCM loci</th>
+    <th scope="col" class="num">Ok-seq-only</th><th scope="col" class="num">Assay-only</th>
+    <th scope="col" class="num">Confirmed</th><th scope="col" class="num">Likely</th>
+    <th scope="col" class="num">Dubious</th><th scope="col" class="num">New accessions</th>
+    <th scope="col" class="num">v2 records not supported</th></tr></thead>
+  <tbody>
+  <?php foreach ($cal['threshold_sweep']['cuts'] as $c): ?>
+    <tr><td class="num"><?= h(bp((int) $c['rank_max'])) ?></td><td class="num"><?= h(bp((int) $c['mcm_loci'])) ?></td>
+      <td class="num"><?= h(bp((int) $c['okseq_only_sites'])) ?></td><td class="num"><?= h(bp((int) $c['assay_only_sites'])) ?></td>
+      <td class="num"><?= h(bp((int) $c['confirmed'])) ?></td><td class="num"><?= h(bp((int) $c['likely'])) ?></td>
+      <td class="num"><?= h(bp((int) $c['dubious'])) ?></td><td class="num"><?= h(bp((int) $c['new_sites_without_a_v2_record'])) ?></td>
+      <td class="num"><?= h(bp((int) $c['v2_records_not_supported'])) ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
+</div>
+<?php endif; ?>
 
-<h2 id="v2-studies">Origins carried from OriDB v2</h2>
+<h2 id="v2-studies">OriDB v2 records that no site matches</h2>
 <p>
-  Of the <?= h(bp($carried)) ?> origins carried from OriDB v2, <?= h(bp($carriedConfirmed)) ?> are
-  Confirmed by an individual assay. The other <?= h(bp($carried - $carriedConfirmed)) ?> have no
-  positive assay: <?= h(bp($noRecord)) ?> have no assay record at all and <?= h(bp($onlyNegative)) ?>
-  have only a negative ARS assay. OriDB v2 listed them from
+  <?= h(bp($carried)) ?> <em>S.&nbsp;cerevisiae</em> records of OriDB v2 link to no v3 site: no MCM
+  locus, Ok-seq peak or positive assay lies inside the record or within the support limit of it.
+  Each keeps its accession, as &ldquo;v2 record: not supported by v3 data&rdquo;, so that links and
+  citations still resolve. None of them has a positive assay of its own; <?= h(bp($noRecord)) ?>
+  have no assay record at all and <?= h(bp($onlyNegative)) ?> have only a negative ARS assay.
+  OriDB v2 listed most of them from
   <?= h((string) count($v2Studies)) ?> genome-wide mapping studies but did not record which study
   called which origin. This release recomputes that link by overlap and lists the result on each
   origin page under <em>Earlier evidence</em>.
@@ -175,7 +222,7 @@ require ORIDB_APP_DIR . '/header.php';
   origin is recomputed here rather than recorded by v2. The studies are also of
   different kinds: most measured ORC or MCM binding, replication timing or DNA synthesis, and one
   (Segurado <em>et al.</em> 2003) identified <em>S.&nbsp;pombe</em> origins as A+T-rich islands in
-  the sequence. Carried origins are tiered on the registered datasets alone.
+  the sequence. The v3 sites are built from the registered datasets and assays alone.
 </p>
 <div class="tablewrap">
 <table>

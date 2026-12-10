@@ -8,8 +8,8 @@
 # 1. bin/build_all.sh: the release, checked, into public/data.
 # 2. bin/render_docs.py: counts and rule text stamped into README.md and docs/.
 # 3. bin/build_oridb_tracks.py, once per assembly, into the hub checkout, then the
-#    hub's own make_trackhub.py over every dataset, as the hub's CI does. The
-#    track builder refuses tables that differ from release.json.
+#    hub's own make_trackhub.py over every dataset and its make_descriptions.py, as the
+#    hub's CI does. The track builder refuses tables that differ from release.json.
 # 4. The commands that commit this repository's build and then the hub. The hub is
 #    pushed BEFORE this repository, so the site never describes tracks the hub does
 #    not yet serve.
@@ -44,7 +44,10 @@ if [ "${1:-}" != "--after-hub-push" ]; then
             [ -f "$spec" ] || spec="docs/containers_${dataset}.json"
             python3 bin/make_trackhub.py --hub-root . --genome "$genome" --dataset "$dataset" --spec "$spec"
         done
-    done)
+    done
+    # The description pages are generated from the trackDb and each dataset.json; the
+    # hub's CI fails if they are stale (bin/make_descriptions.py --check).
+    python3 bin/make_descriptions.py --hub-root .)
     release=$(python3 -c 'import json;print(json.load(open("public/data/release.json"))["release"])')
     cat <<MSG
 == 4 commit, in this order
