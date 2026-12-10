@@ -25,7 +25,7 @@ fi
 cd "$(dirname "$0")/.."
 sac1=reference/genomes/sacCer1; sac3=reference/genomes/sacCer3
 export ORIDB_BUILD_DIR="$PWD/build/data"
-rm -rf build/data build/assets build/data.prev build/assets.prev build/data.failed \
+rm -rf build/data build/assets build/next build/data.prev build/assets.prev build/data.failed \
        build/pending_accessions.json
 mkdir -p build/data build/assets
 
@@ -38,6 +38,7 @@ echo "== data checks (build/data)" >&2
 python3 bin/freeze_accessions.py --check
 python3 bin/build_origin_ranks.py --check --data-dir build/data
 python3 bin/validate_schema.py --data-dir build/data
+python3 bin/validate_schema.py --data-dir build/next --tables calls.tsv
 python3 tests/golden_values.py --data-dir build/data
 
 # The swap. public/data also holds three files the build does not make; they are
@@ -66,3 +67,6 @@ if ! php bin/refresh_release_checksums.php --check || ! ORIDB_SKIP_HUB_CHECK=1 p
     exit 1
 fi
 rm -rf build/data.prev build/assets.prev
+# The outputs prepared for 3.0.0-trial.3 (bin/oridb/stages/preview.py): in the
+# repository, so CI's rebuild-diff covers them, but outside the web root.
+rm -rf next && mv build/next next

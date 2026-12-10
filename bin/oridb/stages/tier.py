@@ -51,6 +51,22 @@ def build_matrix(sites, datasets, calls) -> list[dict[str, str]]:
     return matrix
 
 
+# The tier vocabulary. RESERVED names are not assigned by this release's rule: the
+# v3-first catalogue (Phase 10, user decision of 10 Dec 2026) tiers sites as Confirmed
+# (a positive assay), Likely (MCM and Ok-seq), Dubious (one dataset only), plus the
+# v2 record class and Not assessed. schema/released_tables.json lists the same names
+# and refuses a reserved one in this release.
+TIERS = ('Confirmed', 'Likely', 'Unsupported', 'Not assessed')
+RESERVED_TIERS = ('Dubious', 'v2 record: not supported by v3 data')
+
+
+def meets_likely(kinds: list[str]) -> bool:
+    """The Likely rule over the `measures` of the counting datasets that support a
+    site: at least two, at least one of them licensing. Phase 10 replaces this function
+    (and adds Dubious for a site one dataset supports); the calibration uses it as is."""
+    return len(kinds) >= 2 and 'licensing' in kinds
+
+
 def assign_tiers(sites, matrix, species_with_data) -> collections.Counter:
     """n_support, support_kinds and status of every site; counts per species and tier."""
     support = collections.defaultdict(list)
@@ -65,7 +81,7 @@ def assign_tiers(sites, matrix, species_with_data) -> collections.Counter:
         if o['status'] != 'Confirmed':
             if o['species'] not in species_with_data:
                 o['status'] = 'Not assessed'
-            elif len(kinds) >= 2 and 'licensing' in kinds:
+            elif meets_likely(kinds):
                 o['status'] = 'Likely'
             else:
                 o['status'] = 'Unsupported'

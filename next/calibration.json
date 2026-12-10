@@ -1,0 +1,137 @@
+{
+  "release": "3.0.0-trial.2.1",
+  "published_from": "3.0.0-trial.3",
+  "rule": "Likely: at least two counting datasets support the site and at least one measures licensing (release.json tiers.steps).",
+  "sensitivity_on_confirmed": {
+    "Saccharomyces cerevisiae": {
+      "n_confirmed": 423,
+      "all_counting": {
+        "datasets": [
+          "foss2024_mcm",
+          "mcguffee2013_okseq",
+          "reuter2024_mcm"
+        ],
+        "meet_likely": 317,
+        "pct": 74.9,
+        "supported_by_none": 49
+      },
+      "independent_only": {
+        "datasets": [
+          "foss2024_mcm",
+          "mcguffee2013_okseq"
+        ],
+        "meet_likely": 259,
+        "pct": 61.2,
+        "supported_by_none": 56
+      }
+    }
+  },
+  "random_placement": {
+    "Saccharomyces cerevisiae": {
+      "population": "non-Confirmed sites with a v2 record",
+      "n_sites": 405,
+      "placements": 405000,
+      "per_site": 1000,
+      "seed": 20261210,
+      "calls_excluded": "calls that support a Confirmed site",
+      "all_counting": {
+        "rate_pct": 0.36,
+        "expected_likely_by_chance": 1.5,
+        "observed_likely": 15
+      },
+      "independent_only": {
+        "rate_pct": 0.3,
+        "expected_likely_by_chance": 1.2,
+        "observed_likely": 12
+      }
+    }
+  },
+  "threshold_sweep": {
+    "foss2024_mcm": {
+      "shipped_rank_max": 500,
+      "cuts": [
+        {
+          "rank_max": 250,
+          "n_novel_sites": 1,
+          "tiers": {
+            "Confirmed": 423,
+            "Likely": 9,
+            "Unsupported": 396,
+            "novel Unsupported": 1
+          }
+        },
+        {
+          "rank_max": 500,
+          "n_novel_sites": 1,
+          "tiers": {
+            "Confirmed": 423,
+            "Likely": 15,
+            "Unsupported": 390,
+            "novel Likely": 1
+          }
+        },
+        {
+          "rank_max": 750,
+          "n_novel_sites": 2,
+          "tiers": {
+            "Confirmed": 423,
+            "Likely": 16,
+            "Unsupported": 389,
+            "novel Likely": 2
+          }
+        },
+        {
+          "rank_max": 1000,
+          "n_novel_sites": 5,
+          "tiers": {
+            "Confirmed": 423,
+            "Likely": 16,
+            "Unsupported": 389,
+            "novel Likely": 5
+          }
+        },
+        {
+          "rank_max": 1600,
+          "n_novel_sites": 15,
+          "tiers": {
+            "Confirmed": 423,
+            "Likely": 17,
+            "Unsupported": 388,
+            "novel Likely": 15
+          }
+        },
+        {
+          "rank_max": 3000,
+          "n_novel_sites": 39,
+          "tiers": {
+            "Confirmed": 423,
+            "Likely": 20,
+            "Unsupported": 385,
+            "novel Likely": 39
+          }
+        }
+      ]
+    },
+    "ruling_10_dec_2026": {
+      "description": "Datasets not independent of the OriDB origin list corroborate only (reuter2024_mcm); every other setting as shipped. Takes effect with 3.0.0-trial.3.",
+      "as_shipped": {
+        "n_novel_sites": 1,
+        "tiers": {
+          "Confirmed": 423,
+          "Likely": 15,
+          "Unsupported": 390,
+          "novel Likely": 1
+        }
+      },
+      "as_ruled": {
+        "n_novel_sites": 1,
+        "tiers": {
+          "Confirmed": 423,
+          "Likely": 12,
+          "Unsupported": 393,
+          "novel Likely": 1
+        }
+      }
+    }
+  }
+}

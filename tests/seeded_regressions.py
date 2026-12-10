@@ -292,8 +292,8 @@ def c01(d):  # the site-imprecision cap tripled
 
 
 def c02(d):  # Likely needs only one dataset
-    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', "elif len(kinds) >= 2 and 'licensing' in kinds:",
-        "elif len(kinds) >= 1:")
+    sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py', "return len(kinds) >= 2 and 'licensing' in kinds",
+        "return len(kinds) >= 1")
 
 
 def c03(d):  # one call allowed to support several sites

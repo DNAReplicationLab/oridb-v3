@@ -1041,6 +1041,89 @@
           "blank": null
         }
       ]
+    },
+    "calls.tsv": {
+      "description": "One row per call per registered dataset (active or pending): the site it supports, the site whose support limit holds it, or unassigned with the nearest site. The curation queue against the v2-backbone sites, and the input to site construction in the v3-first build. Prepared in next/.",
+      "published_from": "3.0.0-trial.3",
+      "key": [
+        "dataset_id",
+        "call"
+      ],
+      "columns": [
+        {
+          "name": "dataset_id",
+          "type": "text",
+          "description": "The dataset (reference/datasets.tsv).",
+          "pattern": "^[a-z0-9_]+$",
+          "blank": null
+        },
+        {
+          "name": "dataset_status",
+          "type": "enum",
+          "description": "Whether the dataset is used by the current release or registered for a later one.",
+          "allowed": [
+            "active",
+            "pending"
+          ],
+          "blank": null
+        },
+        {
+          "name": "tier_use",
+          "type": "enum",
+          "description": "What the dataset’s calls may do: count, corroborate, or be recorded as context.",
+          "allowed": [
+            "counts",
+            "corroborates",
+            "context"
+          ],
+          "blank": null
+        },
+        {
+          "name": "call",
+          "type": "text",
+          "description": "The call’s name in its call file.",
+          "blank": null
+        },
+        {
+          "name": "chromosome",
+          "type": "text",
+          "description": "Sequence name.",
+          "pattern": "^(chr)?(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)$",
+          "blank": null
+        },
+        {
+          "name": "anchor",
+          "type": "integer",
+          "description": "The point the call is measured from (thickStart or midpoint, per the registry).",
+          "unit": "bp, 1-based",
+          "blank": null
+        },
+        {
+          "name": "assignment",
+          "type": "enum",
+          "description": "supports: the call supports the site named; within-limit: it supports no site but lies within the support limit of the site named; unassigned: it reaches no site.",
+          "allowed": [
+            "supports",
+            "within-limit",
+            "unassigned"
+          ],
+          "blank": null
+        },
+        {
+          "name": "site",
+          "type": "accession",
+          "description": "The site it supports or lies within the limit of; for an unassigned call, the nearest site.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": "no site on that chromosome"
+        },
+        {
+          "name": "distance_bp",
+          "type": "integer",
+          "description": "From the call’s anchor to that site’s midpoint.",
+          "unit": "bp",
+          "blank": "no site on that chromosome"
+        }
+      ]
     }
   }
 }

@@ -23,7 +23,8 @@ import collections
 SITE_IMPRECISION_CAP_BP = 500
 
 
-def tolerance(window_bp: int, start: int, end: int) -> int:
+def tolerance(window_bp: int, start: int, end: int,
+              cap_bp: int = SITE_IMPRECISION_CAP_BP) -> int:
     """How far from a site's midpoint a call may be and still support it.
 
     Two separate allowances, kept separate because they are measured from different
@@ -31,9 +32,11 @@ def tolerance(window_bp: int, start: int, end: int) -> int:
     reference/calls/study_resolution.csv. The second is how imprecisely v2 located the
     site, for which its own width is the only evidence available - capped, because
     beyond SITE_IMPRECISION_CAP_BP a record is not a located site and widening the test
-    further only buys support by chance.
+    further only buys support by chance. A site may carry its own cap
+    (`imprecision_cap_bp`): the v3-first build positions a site from an Ok-seq peak
+    alone with a wider positional uncertainty than one placed by an MCM call.
     """
-    return window_bp + min((end - start) // 2, SITE_IMPRECISION_CAP_BP)
+    return window_bp + min((end - start) // 2, cap_bp)
 
 
 def nearest(calls: dict[str, list[tuple[int, str]]], chrom: str, point: int):
@@ -69,7 +72,8 @@ def assess(site: dict[str, str], datasets: list[dict[str, str]],
             continue
         start, end = int(site['start']), int(site['end'])
         n = nearest(calls[d['dataset_id']], site['chromosome'], (start + end) // 2)
-        ok = n is not None and n[0] <= tolerance(int(d['support_window_bp']), start, end)
+        cap = int(site.get('imprecision_cap_bp') or SITE_IMPRECISION_CAP_BP)
+        ok = n is not None and n[0] <= tolerance(int(d['support_window_bp']), start, end, cap)
         out[d['dataset_id']] = (ok, n)
     return out
 

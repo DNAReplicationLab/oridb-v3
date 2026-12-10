@@ -1,7 +1,7 @@
 """The build, as stages that pass tables to each other.
 
     inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values
-           -> elements -> release
+           -> elements -> release (-> preview: next/, published with trial.3)
 
 Each stage is a module with a run(ctx) function. It reads what earlier stages put on
 the Context and adds its own tables to it; no stage reads a file another stage wrote,
@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 STAGES = ('inputs', 'calls', 'sites', 'associate_v2', 'attach_evidence', 'tier',
-          'values', 'elements', 'release')
+          'values', 'elements', 'release', 'preview')
 
 
 @dataclass

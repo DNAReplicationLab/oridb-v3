@@ -80,6 +80,22 @@ class Matcher:
                 and cur[1] <= int(site['start']) and cur[2] >= int(site['end']))
 
 
+def union_covers(start: int, end: int, fragments: list[tuple[int, int]]) -> bool:
+    """Whether the fragments together cover every base of [start, end], all 1-based
+    closed. The v3-first rule (Phase 10, user decision of 10 Dec 2026) flags a site
+    ARS-negative only when its interval is spanned by one negative fragment or by several
+    combined; a partial negative is shown as evidence without the flag. Today's rule is
+    in run() below and does not use this yet."""
+    reach = start - 1
+    for a, b in sorted(fragments):
+        if a > reach + 1:
+            break
+        reach = max(reach, b)
+        if reach >= end:
+            return True
+    return reach >= end
+
+
 def curated_records(inputs, accessions: set[str]) -> list[dict]:
     """reference/curated_ars_assays.tsv, checked."""
     curated = []

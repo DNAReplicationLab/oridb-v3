@@ -190,4 +190,20 @@ One row per site per registered dataset of its species: whether the dataset’s 
 | `distance_bp` | From the site midpoint to the call’s anchor. | integer | bp | - | never blank |
 | `held_by` | The nearer site the call supports instead. | accession | - | - | the call is not held by another site |
 | `study_pmid` | The dataset’s publication. | pmid | - | - | never blank |
+
+### `calls.tsv`
+
+One row per call per registered dataset (active or pending): the site it supports, the site whose support limit holds it, or unassigned with the nearest site. The curation queue against the v2-backbone sites, and the input to site construction in the v3-first build. Prepared in next/. Published from 3.0.0-trial.3. Key: `dataset_id`, `call`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `dataset_id` | The dataset (reference/datasets.tsv). | text | - | - | never blank |
+| `dataset_status` | Whether the dataset is used by the current release or registered for a later one. | enum | - | `active`, `pending` | never blank |
+| `tier_use` | What the dataset’s calls may do: count, corroborate, or be recorded as context. | enum | - | `counts`, `corroborates`, `context` | never blank |
+| `call` | The call’s name in its call file. | text | - | - | never blank |
+| `chromosome` | Sequence name. | text | - | - | never blank |
+| `anchor` | The point the call is measured from (thickStart or midpoint, per the registry). | integer | bp, 1-based | - | never blank |
+| `assignment` | supports: the call supports the site named; within-limit: it supports no site but lies within the support limit of the site named; unassigned: it reaches no site. | enum | - | `supports`, `within-limit`, `unassigned` | never blank |
+| `site` | The site it supports or lies within the limit of; for an unassigned call, the nearest site. | accession | - | - | no site on that chromosome |
+| `distance_bp` | From the call’s anchor to that site’s midpoint. | integer | bp | - | no site on that chromosome |
 <!-- END generated:data-dictionary -->

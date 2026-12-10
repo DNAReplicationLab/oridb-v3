@@ -14,7 +14,7 @@ stops after a stage and writes nothing, which is how a test runs the build as fa
 step it is about.
 
 ```
-inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values -> elements -> release
+inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values -> elements -> release -> preview
 ```
 
 1. **inputs** loads every committed input and nothing else: the frozen v2 extract,
@@ -57,6 +57,15 @@ inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values ->
    PMID with no record stops it; add one with `bin/refresh_pubmed_cache.py PMID`), writes
    the eight tables and writes `release.json` (`bin/oridb/release.py`).
 
+10. **preview** writes the outputs the plan publishes with 3.0.0-trial.3 into `next/`
+    (in the repository, outside the web root and outside `release.json`, so that
+    `public/data` stays byte-identical while CI's rebuild-diff checks them):
+    `next/calls.tsv`, one row per call per registered dataset, active or pending (the site
+    it supports, the site whose limit holds it, or unassigned with the nearest site), and
+    `next/calibration.json` (the rule's sensitivity on Confirmed origins with and without
+    datasets that are not independent of OriDB, its chance rate, and a threshold sweep that
+    re-runs the `sites` and `tier` stages at other rank cuts).
+
 `release.json` is written once, at the end. It records the md5, sha256, size and row count
 of every released table, the sha256 of every input the build read (`inputs`) and of the
 files served beside the release (`site_files`: the logos, `datahub.json`, `jbrowse.json`,
@@ -92,3 +101,16 @@ Everything downstream already takes the site list as given:
 - **tier** already reads which datasets count from the registry. The per-call accounting
   table becomes the input to site construction rather than a report.
 - **values** and **elements** need no change: they attach after the sites exist.
+
+The user's decisions for Phase 10 (10 December 2026), and where each lands:
+
+| decision | where |
+|---|---|
+| Every call relates to a site: each Foss call (rank 500 or better, merged at 1,160 bp, cannot-link across separate Confirmed assays) and each Ok-seq peak not assigned to an MCM locus creates one | `sites`, reading the registry's `tier_use` and `rank_max`; `next/calls.tsv` is its input |
+| A site positioned by an Ok-seq peak alone carries a wider positional uncertainty | a site's own `imprecision_cap_bp`, honoured by `support.tolerance()` |
+| Tiers Confirmed, Likely (MCM + Ok-seq), Dubious (one dataset), the v2 record class and Not assessed | `tier.meets_likely()` and `tier.TIERS`; `Dubious` and `v2 record: not supported by v3 data` are reserved in `tier.RESERVED_TIERS` and in the schema |
+| Each Ok-seq peak goes to its nearest locus only | `support.resolve_shared_calls()` already does this for every dataset |
+| Each assay record supports one site: the one it names, otherwise the one it covers most | `attach_evidence` |
+| ARS-negative only when one or several negative fragments together span the site; partial negatives are shown, unflagged | `attach_evidence.union_covers()` |
+| Reuter MCM data corroborate only; Foss plus Reuter never creates or promotes a site | registry `tier_use` `corroborates` (the projection is in `next/calibration.json`) |
+| The filtered Reuter ChExMix set, corroboration only | registered `pending` in `reference/datasets.tsv`; its rows are already in `next/calls.tsv` |

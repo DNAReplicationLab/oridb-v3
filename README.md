@@ -47,6 +47,7 @@ public/           web root: one PHP file per page, plus assets/ and api/
   data/           released flat files: the TSVs and release.json (HTTP-denied)
 bin/              build, release and test scripts
 schema/           the schema of every released table (released_tables.json)
+next/             outputs prepared for 3.0.0-trial.3: calls.tsv, calibration.json (not served)
   oridb/          the build: shared library and stages (bin/build.py runs it)
 reference/        committed inputs: the v2 extract, the chain, the dataset registry and the
                   curated tables (see reference/README.md)

@@ -74,9 +74,9 @@ jobs:
         run: bin/build_all.sh
       - name: The rebuild reproduces the committed release
         run: |
-          git status --porcelain --untracked-files=all -- public/data reference public/assets
-          git diff --exit-code -- public/data reference public/assets/*.svg
-          test -z "$(git status --porcelain --untracked-files=all -- public/data reference public/assets)"
+          git status --porcelain --untracked-files=all -- public/data reference public/assets next
+          git diff --exit-code -- public/data reference public/assets/*.svg next
+          test -z "$(git status --porcelain --untracked-files=all -- public/data reference public/assets next)"
 
   # The hub is part of the release (code review P6): the site's description of the hub,
   # regenerated from the hub's main branch, must equal the committed one, and
@@ -99,6 +99,18 @@ jobs:
           php bin/build_jbrowse.php --hub-root hub
           git diff --exit-code -- public/data/datahub.json public/assets/jbrowse.json
 
+  # Unit tests of the shared library and of each stage, on synthetic tables (code review T8).
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests/unit -t tests/unit -v
+
   # Every released table against schema/released_tables.json: header, types, allowed
   # values, blanks and keys (code review D5). No PHP, no assemblies: it reads public/data.
   schema:
@@ -111,6 +123,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: The committed release fits the schema
         run: python3 bin/validate_schema.py
+      - name: The per-call table prepared for trial.3 fits the schema
+        run: python3 bin/validate_schema.py --data-dir next --tables calls.tsv
       - name: The data dictionary is generated from the schema
         run: python3 bin/render_docs.py --check
 
