@@ -131,6 +131,8 @@ def blocks(rel: dict) -> dict[str, str]:
         '', f'{n(unscored)} of {n(len(els))} A elements cannot be scored, because they cannot be '
             'placed in sacCer3.'])
 
+    out['data-dictionary'] = data_dictionary()
+
     am = rel['acs_motif']
     up = am['core_columns'][0] - 1
     cols = ['| column | offset from core start | information (bits) |', '|---:|---:|---:|']
@@ -138,6 +140,29 @@ def blocks(rel: dict) -> dict[str, str]:
         cols.append(f'| {i} | {i - 1 - up:+d} | {v:.2f} |')
     out['acs-columns'] = '\n'.join(cols)
     return out
+
+
+def data_dictionary() -> str:
+    """Every released table and column, from schema/released_tables.json (D5, R091)."""
+    schema = json.loads((ROOT / 'schema' / 'released_tables.json').read_text(encoding='utf-8'))
+    out = []
+    for name, t in schema['tables'].items():
+        when = f" Published from {t['published_from']}." if t.get('published_from') else ''
+        out += [f'### `{name}`', '', t['description'] + when + ' Key: '
+                + ', '.join(f'`{k}`' for k in t['key']) + '.', '',
+                '| column | meaning | type | unit | values | blank means |',
+                '|---|---|---|---|---|---|']
+        for c in t['columns']:
+            vals = ', '.join(f'`{v}`' for v in c.get('allowed', []))
+            if c.get('reserved'):
+                vals += ('; ' if vals else '') + 'reserved: ' + ', '.join(
+                    f'`{v}`' for v in c['reserved']) + f" ({c['reserved_note']})"
+            blank = c['blank'] if c['blank'] is not None else 'never blank'
+            desc = c['description'].replace('|', '/')
+            out.append(f"| `{c['name']}` | {desc} | {c['type']} | {c.get('unit', '') or '-'} | "
+                       f"{vals or '-'} | {blank} |")
+        out.append('')
+    return '\n'.join(out).rstrip('\n')
 
 
 def main() -> None:

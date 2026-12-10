@@ -264,8 +264,22 @@ EOF
     fi
 }
 
+# A4 (Phase 5): a row that does not fit its table stops the page, rather than vanishing.
+case_a4() {
+    local d; d=$(copy a4)
+    printf 'ODB-SC-9999\ttoo few fields\n' >> "$d/public/data/studies.tsv"
+    if (cd "$d" && "$PHP" -r 'require "public/app/bootstrap.php"; Data::study("23562327");') \
+            > "$d.php" 2>&1; then
+        fail "a4: a malformed row in studies.tsv was read without an error"
+    elif grep -q 'Malformed data file studies.tsv, line ' "$d.php"; then
+        pass "a4: a malformed row stops Data.php with the file and line named"
+    else
+        fail "a4: Data.php failed, but not with the malformed-row message ($(tail -1 "$d.php"))"
+    fi
+}
+
 cases=("$@")
-[ ${#cases[@]} -gt 0 ] || cases=(p1 p2 p3 p7 t3 t7 hub)
+[ ${#cases[@]} -gt 0 ] || cases=(p1 p2 p3 p7 t3 t7 hub a4)
 for c in "${cases[@]}"; do "case_$c"; done
 echo
 echo "$failed failure(s); scratch copies and logs in $WORK"

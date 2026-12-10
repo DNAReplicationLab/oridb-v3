@@ -1,0 +1,193 @@
+# Data dictionary: the released tables
+
+> **Status.** Current, and generated: the tables below are written by `bin/render_docs.py`
+> from `schema/released_tables.json`, the one schema of every released table. CI checks
+> every build against the schema (`bin/validate_schema.py`) and fails if this page differs
+> from it. Edit the schema, never this page.
+
+Coordinates are 1-based and fully closed throughout. A blank is never a zero: where a
+column may be blank, the last column says what a blank means; "never blank" means a blank
+there is an error. The release's own metadata (counts, rules, checksums) is in
+`release.json`, described on the site's Methods and Release notes pages.
+
+<!-- BEGIN generated:data-dictionary -->
+### `origins.tsv`
+
+One row per origin site: where it is, its tier and the evidence behind it, and the per-origin values. Key: `accession`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `accession` | The site’s stable accession; never reused (withdrawn accessions are in retired.tsv). | accession | - | - | never blank |
+| `species` | Species. | enum | - | `Saccharomyces cerevisiae`, `Schizosaccharomyces pombe` | never blank |
+| `assembly` | Assembly of the coordinates. | enum | - | `sacCer3`, `ASM294v2` | never blank |
+| `chromosome` | Sequence name: UCSC chrI..chrXVI for S. cerevisiae, PomBase I..III for S. pombe. | text | - | - | never blank |
+| `start` | First base of the site. | integer | bp, 1-based | - | never blank |
+| `end` | Last base of the site. | integer | bp, 1-based, inclusive | - | never blank |
+| `name` | The origin’s published name (ARS or ori), from OriDB v2. | text | - | - | no published name |
+| `systematic` | OriDB’s systematic name: chromosome numeral and midpoint in kb on the v2 assembly; not recomputed after the lift. | text | - | - | a site with no v2 record |
+| `other_names` | Other names for the origin, from OriDB v2. | text | - | - | none recorded |
+| `status` | The tier: see release.json tiers.definitions. | enum | - | `Confirmed`, `Likely`, `Unsupported`, `Not assessed`; reserved: `Dubious`, `v2 record: not supported by v3 data` (introduced by the v3-first catalogue (3.0.0-trial.3); not valid in this release) | never blank |
+| `v2_status` | The site’s status in OriDB v2. | enum | - | `Confirmed`, `Likely`, `Dubious` | a site with no v2 record |
+| `ars_negative` | Whether a negative ARS assay flags the site: see release.json ars_negative_definition. | enum | - | `yes`, `no` | never blank |
+| `ars_negative_fragments` | The negative fragments that raise the flag, as source_table:source_id. | list | - | - | the site is not flagged |
+| `evidence` | Kinds of direct experimental evidence at the site. | list | - | `plasmid (ARS assay)`, `2D gel electrophoresis` | no direct experimental evidence |
+| `legacy_id` | The OriDB v2 record behind the site, as table:id. | text | - | - | a site with no v2 record (minted from modern calls) |
+| `source_assembly` | The assembly the site was published on. | enum | - | `sacCer1`, `ASM294v2` | a site with no v2 record: it was never on another assembly |
+| `source_chromosome` | Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16). | text | - | - | a site with no v2 record |
+| `source_start` | Start on the source assembly. | integer | bp, 1-based | - | a site with no v2 record |
+| `source_end` | End on the source assembly. | integer | bp, 1-based, inclusive | - | a site with no v2 record |
+| `lift_status` | Outcome of the lift to the current assembly and of the base-for-base sequence check: see docs/pipeline.md. | enum | - | `identical`, `same-length-mismatch`, `compensating-indels`, `length-changed`, `unverified`, `unmapped`, `not-required` | never blank |
+| `okseq_activity_oem` | Origin efficiency (OEM) of the Ok-seq initiation zone assigned to the site: the fraction of cells in which it fires (raw, uncorrected). | decimal | fraction of cells, 0 to 1 | - | no Ok-seq call assigned: not detected firing, which is not a measured zero |
+| `okseq_call` | Identifier of that initiation zone. | text | - | - | no Ok-seq call assigned |
+| `okseq_distance_bp` | Distance from the site midpoint to the zone’s derivative peak. | integer | bp | - | no Ok-seq call assigned |
+| `median_replication_time_composite_min` | Median replication time at the timing peak assigned to the site. Not a firing time: a composite of this origin firing and forks from neighbours. | decimal | minutes after release from alpha-factor arrest | - | no timing peak assigned, which is not a time of zero |
+| `replication_time_call` | Identifier of that timing peak. | text | - | - | no timing peak assigned |
+| `replication_time_distance_bp` | Distance from the site midpoint to the timing peak’s midpoint. | integer | bp | - | no timing peak assigned |
+| `n_support` | Number of counting datasets that support the site. | integer | datasets | - | never blank |
+| `support_kinds` | What those datasets measure. | list | - | `licensing`, `firing` | no counting dataset supports the site |
+| `okseq_activity_rank` | Rank by firing efficiency among same-species origins with a value; 1 = most efficient. | integer | - | - | no value, so not ranked |
+| `okseq_activity_rank_of` | Size of that population. | integer | origins | - | no value, so not ranked |
+| `okseq_activity_percentile` | That rank as a percentage of the population, rounded up. | integer | percent | - | no value, so not ranked |
+| `replication_time_rank` | Rank by median replication time among same-species origins with a value; 1 = earliest. | integer | - | - | no value, so not ranked |
+| `replication_time_rank_of` | Size of that population. | integer | origins | - | no value, so not ranked |
+| `replication_time_percentile` | That rank as a percentage of the population, rounded up. | integer | percent | - | no value, so not ranked |
+
+### `evidence.tsv`
+
+One row per assay record per site it is attached to: the direct experimental evidence. Key: `accession`, `source_table`, `source_id`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `accession` | The site the record is attached to. | accession | - | - | never blank |
+| `method` | The assay. | enum | - | `plasmid (ARS assay)`, `plasmid (ARS assay, negative)`, `2D gel electrophoresis` | never blank |
+| `result` | The assay’s result. Every 2D gel record in OriDB v2 is positive. | enum | - | `positive`, `negative` | never blank |
+| `chromosome` | Sequence name of the tested fragment. | text | - | - | never blank |
+| `start` | First base of the tested fragment. | integer | bp, 1-based | - | never blank |
+| `end` | Last base of the tested fragment. | integer | bp, 1-based, inclusive | - | never blank |
+| `detail` | What the source records about the result: the ARS result, the restriction digest of a 2D gel, or a note on partial coverage. | text | - | - | nothing recorded |
+| `strength` | The grade the publication reported for the plasmid assay. | enum | - | `strong`, `weak`, `very weak` | the study reported no grade (not that the assay was weak) |
+| `pmid` | The publication. | pmid | - | - | no citation in OriDB v2: listed as a known issue |
+| `source_table` | Where the record comes from: an OriDB v2 table, or a curated study (reference/curated_ars_assays.tsv). | text | - | - | never blank |
+| `source_id` | The record’s identifier in that source. | text | - | - | never blank |
+| `source_assembly` | The assembly the record was published on. | enum | - | `sacCer1`, `ASM294v2` | a site with no v2 record: it was never on another assembly |
+| `source_chromosome` | Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16). | text | - | - | a site with no v2 record |
+| `source_start` | Start on the source assembly. | integer | bp, 1-based | - | a site with no v2 record |
+| `source_end` | End on the source assembly. | integer | bp, 1-based, inclusive | - | a site with no v2 record |
+| `lift_status` | Outcome of the lift to the current assembly and of the base-for-base sequence check: see docs/pipeline.md. | enum | - | `identical`, `same-length-mismatch`, `compensating-indels`, `length-changed`, `unverified`, `unmapped`, `not-required` | never blank |
+
+### `studies.tsv`
+
+One citation record per publication the release cites. Key: `pmid`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `pmid` | PubMed identifier. | pmid | - | - | never blank |
+| `doi` | DOI. | text | - | - | no DOI registered |
+| `year` | Year of publication. | integer | - | - | never blank |
+| `journal` | Journal (NLM abbreviation). | text | - | - | never blank |
+| `first_author` | First author, as "Surname, I N". | text | - | - | never blank |
+| `n_authors` | Number of authors. | integer | authors | - | never blank |
+| `title` | Title. | text | - | - | never blank |
+
+### `refuted_fragments.tsv`
+
+Every cloned fragment that did not replicate a plasmid (a negative ARS assay), whether or not it contains a site. Key: `fragment_id`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `fragment_id` | The record, as source_table:source_id. | text | - | - | never blank |
+| `assembly` | Assembly of the coordinates. | enum | - | `sacCer3` | never blank |
+| `chromosome` | Sequence name. | text | - | - | never blank |
+| `start` | First base of the fragment. | integer | bp, 1-based | - | never blank |
+| `end` | Last base of the fragment. | integer | bp, 1-based, inclusive | - | never blank |
+| `name` | Name in the source. | text | - | - | none recorded |
+| `other_names` | Other names in the source. | text | - | - | none recorded |
+| `result` | The result. | enum | - | `no autonomous replication` | never blank |
+| `pmid` | The publication. | pmid | - | - | no citation in OriDB v2 |
+| `source_assembly` | The assembly the fragment was published on. | enum | - | `sacCer1`, `ASM294v2` | a site with no v2 record: it was never on another assembly |
+| `source_chromosome` | Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16). | text | - | - | a site with no v2 record |
+| `source_start` | Start on the source assembly. | integer | bp, 1-based | - | a site with no v2 record |
+| `source_end` | End on the source assembly. | integer | bp, 1-based, inclusive | - | a site with no v2 record |
+| `lift_status` | Outcome of the lift to the current assembly and of the base-for-base sequence check: see docs/pipeline.md. | enum | - | `identical`, `same-length-mismatch`, `compensating-indels`, `length-changed`, `unverified`, `unmapped`, `not-required` | never blank |
+
+### `retired.tsv`
+
+Every accession published and since withdrawn. Its page answers 410 Gone. Key: `accession`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `accession` | The withdrawn accession; never reused. | accession | - | - | never blank |
+| `retired_in` | The release that withdrew it. | release | - | - | never blank |
+| `reason` | Why. | text | - | - | never blank |
+| `merged_into` | The site it was merged into. | accession | - | - | withdrawn, not merged |
+
+### `v2_sources.tsv`
+
+The genome-wide studies OriDB v2 registered, linked to the sites whose v2 interval their calls overlap (recomputed: v2 did not record the link). Key: `accession`, `study`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `accession` | The site. | accession | - | - | never blank |
+| `study` | The study’s v2 table. | text | - | - | never blank |
+| `pmid` | The study’s publication. | pmid | - | - | no citation in OriDB v2 |
+| `description` | v2’s description of the study. | text | - | - | never blank |
+| `n_calls` | How many of the study’s calls overlap the site. | integer | calls | - | never blank |
+| `v2_declared_resolution_bp` | The resolution v2 declared for the study: unreliable. | integer | bp | - | never blank |
+| `measured_resolution_bp` | The study’s positional error (p75) re-measured against curated Confirmed origins (reference/calls/study_resolution.csv). | integer | bp | - | not measurable for this study |
+
+### `elements.tsv`
+
+One row per origin element (A, B2, B3), located in sacCer3 by its sequence. Key: `accession`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `accession` | The element’s stable accession. | text | - | - | never blank |
+| `species` | Species. | enum | - | `Saccharomyces cerevisiae` | never blank |
+| `assembly` | Assembly of the coordinates. | enum | - | `sacCer3` | the element could not be placed (anchor_status ambiguous or unanchored) |
+| `chromosome` | Sequence name. | text | - | - | not placed |
+| `start` | First base. | integer | bp, 1-based | - | not placed |
+| `end` | Last base. | integer | bp, 1-based, inclusive | - | not placed |
+| `strand` | Strand of the element’s own (T-rich) sequence. | enum | - | `+`, `-` | not placed |
+| `sequence` | The element sequence as published. | text | - | - | never blank |
+| `length` | Length of the sequence. | integer | bp | - | never blank |
+| `element_class` | What the element is. | enum | - | `A`, `B2`, `B3` | never blank |
+| `element_type` | How well it is supported. | enum | - | `confirmed`, `predicted` | never blank |
+| `study_pmid` | The study that defined or predicted it. | pmid | - | - | never blank |
+| `origin_accession` | The site it lies in or overlaps. | accession | - | - | in no site |
+| `relation` | How it relates to that site. | enum | - | `contained`, `overlapping`, `unlinked` | never blank |
+| `anchor_status` | How its position was found from its sequence. | enum | - | `unique`, `resolved-by-proximity`, `ambiguous`, `unanchored` | never blank |
+| `source_table` | Where the record comes from. | text | - | - | never blank |
+| `source_id` | The record’s identifier there. | text | - | - | never blank |
+| `source_assembly` | Assembly of the stored coordinates. | enum | - | `sacCer1`, `sacCer2`, `sacCer3` | never blank |
+| `source_chromosome` | Stored sequence name. | text | - | - | never blank |
+| `source_start` | Stored start. | integer | bp | - | never blank |
+| `source_end` | Stored end. | integer | bp | - | never blank |
+| `source_strand` | Stored strand. | enum | - | `+`, `-` | none stored |
+| `source_name` | Stored name. | text | - | - | none stored |
+| `score` | The source’s own score. | decimal | - | - | none stored |
+| `source_offset` | v2’s undocumented offset column, carried unchanged. | integer | - | - | none stored |
+| `acs_offset` | The offset used to place the 11 bp ACS core. | integer | - | - | not an A element in the ACS frame |
+| `core_index` | Index of the ACS core in the stored sequence. | integer | - | - | not an A element in the ACS frame |
+| `published_start` | First column of the published sequence in motif_window. | integer | column | - | no motif window |
+| `published_end` | Last column of the published sequence in motif_window. | integer | column | - | no motif window |
+| `core_match` | How many of the 11 core bases match the canonical ACS. | integer | bases of 11 | - | not scored against the ACS |
+| `motif_score` | Score against the element class’s position weight matrix. | decimal | bits | - | not scored |
+| `motif_score_pct` | That score between the matrix’s worst and best. | integer | percent | - | not scored |
+| `motif_window` | The 33 bp window the score is read from, on the element’s strand. | text | - | - | no window |
+
+### `evidence_matrix.tsv`
+
+One row per site per registered dataset of its species: whether the dataset’s nearest call supports the site. Key: `accession`, `dataset_id`.
+
+| column | meaning | type | unit | values | blank means |
+|---|---|---|---|---|---|
+| `accession` | The site. | accession | - | - | never blank |
+| `dataset_id` | The dataset (reference/datasets.tsv; release.json tiers.datasets). | text | - | - | never blank |
+| `measures` | What the dataset measures. | enum | - | `licensing`, `firing`, `timing`, `orc-without-mcm` | never blank |
+| `counts_towards_tier` | Whether the dataset counts towards the tier (its tier_use is counts). | enum | - | `yes`, `no` | never blank |
+| `supported` | Whether the call supports the site: within the support limit, and the site is the nearest one the call reaches. | enum | - | `yes`, `no` | never blank |
+| `call` | The dataset’s nearest call. | text | - | - | never blank |
+| `distance_bp` | From the site midpoint to the call’s anchor. | integer | bp | - | never blank |
+| `held_by` | The nearer site the call supports instead. | accession | - | - | the call is not held by another site |
+| `study_pmid` | The dataset’s publication. | pmid | - | - | never blank |
+<!-- END generated:data-dictionary -->

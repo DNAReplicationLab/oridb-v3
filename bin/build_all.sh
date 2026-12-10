@@ -37,6 +37,7 @@ echo "== data checks (build/data)" >&2
 # maps do not hold stops it here: bin/freeze_accessions.py adds it for review.
 python3 bin/freeze_accessions.py --check
 python3 bin/build_origin_ranks.py --check --data-dir build/data
+python3 bin/validate_schema.py --data-dir build/data
 python3 tests/golden_values.py --data-dir build/data
 
 # The swap. public/data also holds three files the build does not make; they are

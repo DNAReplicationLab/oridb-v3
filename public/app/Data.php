@@ -28,14 +28,19 @@ final class Data
         }
         $header = explode("\t", rtrim((string) fgets($fh), "\r\n"));
         $rows = [];
+        $n = 1;
         while (($line = fgets($fh)) !== false) {
+            $n++;
             $line = rtrim($line, "\r\n");
-            if ($line === '') {
-                continue;
-            }
             $fields = explode("\t", $line);
-            if (count($fields) !== count($header)) {
-                continue; // malformed line: skip rather than mis-assign columns
+            // A row that does not fit the table is an error, never skipped: skipping
+            // it once made a record vanish from every page with no diagnostic (code
+            // review A4). The build checks every value against schema/released_tables.json;
+            // this guards the served copy against truncation or a hand edit.
+            if ($line === '' || count($fields) !== count($header)) {
+                fclose($fh);
+                throw new RuntimeException("Malformed data file {$name}.tsv, line {$n}: "
+                    . count($fields) . ' field(s), the header has ' . count($header));
             }
             $rows[] = array_combine($header, $fields);
         }

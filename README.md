@@ -46,6 +46,7 @@ public/           web root: one PHP file per page, plus assets/ and api/
   app/            application code: bootstrap, Data accessor, templates (HTTP-denied)
   data/           released flat files: the TSVs and release.json (HTTP-denied)
 bin/              build, release and test scripts
+schema/           the schema of every released table (released_tables.json)
   oridb/          the build: shared library and stages (bin/build.py runs it)
 reference/        committed inputs: the v2 extract, the chain, the dataset registry and the
                   curated tables (see reference/README.md)
@@ -93,7 +94,9 @@ commit> --markdown`. Details of the hub steps: [`docs/data-hub-build.md`](docs/d
 CI (`.github/workflows/test.yml`) runs on every push: PHP lint, the smoke test and the
 checksum verifier on PHP 8.1, 8.3 and 8.4; `pyflakes`; the stored-rank check; golden values;
 the documentation check (`bin/render_docs.py --check`); the release-identity rule; a full
-rebuild compared with the committed release; and the Phase 2 regression cases. The GitHub
+rebuild compared with the committed release; every released table against the schema
+(`bin/validate_schema.py`, `schema/released_tables.json`, described column by column in
+[`docs/data-dictionary.md`](docs/data-dictionary.md)); and the Phase 2 regression cases. The GitHub
 Pages preview deploys only after the test workflow passes on `main`.
 
 `tests/golden_values.py` checks values recorded by hand, in two layers:
@@ -108,6 +111,7 @@ into scratch copies and reports which check catches each.
 <!-- BEGIN generated:method-notes -->
 - [`docs/acs-motif.md`](docs/acs-motif.md): The OriDB ACS motif.
 - [`docs/b2-motif.md`](docs/b2-motif.md): The OriDB B2 motif.
+- [`docs/data-dictionary.md`](docs/data-dictionary.md): Data dictionary: the released tables.
 - [`docs/data-hub-build.md`](docs/data-hub-build.md): The Data hub page, the browser panel and OriDB's own tracks in the hub.
 - [`docs/deployment-ukhost4u.md`](docs/deployment-ukhost4u.md): Deploying the trial to the existing UKhost4U account.
 - [`docs/github-setup.md`](docs/github-setup.md): Getting the trial repository onto GitHub.

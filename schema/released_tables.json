@@ -1,0 +1,1046 @@
+{
+  "description": "The released tables of OriDB v3: every column, its type, unit, allowed values and what a blank means. Coordinates are 1-based and fully closed. A column with \"blank\": null is never blank. bin/validate_schema.py checks every build against this file; bin/render_docs.py generates docs/data-dictionary.md from it.",
+  "types": {
+    "text": "free text, UTF-8, no tab or newline",
+    "integer": "a whole number in decimal digits",
+    "decimal": "a number with an optional decimal fraction",
+    "enum": "one of the allowed values",
+    "list": "values from the allowed list (or matching the pattern), separated by \";\"",
+    "accession": "an OriDB site accession, ODB-SC-nnnn or ODB-SP-nnnn",
+    "pmid": "a PubMed identifier",
+    "release": "an OriDB release identifier such as 3.0.0-trial.2"
+  },
+  "tables": {
+    "origins.tsv": {
+      "description": "One row per origin site: where it is, its tier and the evidence behind it, and the per-origin values.",
+      "key": [
+        "accession"
+      ],
+      "columns": [
+        {
+          "name": "accession",
+          "type": "accession",
+          "description": "The site’s stable accession; never reused (withdrawn accessions are in retired.tsv).",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": null
+        },
+        {
+          "name": "species",
+          "type": "enum",
+          "description": "Species.",
+          "allowed": [
+            "Saccharomyces cerevisiae",
+            "Schizosaccharomyces pombe"
+          ],
+          "blank": null
+        },
+        {
+          "name": "assembly",
+          "type": "enum",
+          "description": "Assembly of the coordinates.",
+          "allowed": [
+            "sacCer3",
+            "ASM294v2"
+          ],
+          "blank": null
+        },
+        {
+          "name": "chromosome",
+          "type": "text",
+          "description": "Sequence name: UCSC chrI..chrXVI for S. cerevisiae, PomBase I..III for S. pombe.",
+          "pattern": "^(chr)?(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)$",
+          "blank": null
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "description": "First base of the site.",
+          "unit": "bp, 1-based",
+          "blank": null
+        },
+        {
+          "name": "end",
+          "type": "integer",
+          "description": "Last base of the site.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "description": "The origin’s published name (ARS or ori), from OriDB v2.",
+          "blank": "no published name"
+        },
+        {
+          "name": "systematic",
+          "type": "text",
+          "description": "OriDB’s systematic name: chromosome numeral and midpoint in kb on the v2 assembly; not recomputed after the lift.",
+          "pattern": "^[IVX]+-\\d+$",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "other_names",
+          "type": "text",
+          "description": "Other names for the origin, from OriDB v2.",
+          "blank": "none recorded"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "description": "The tier: see release.json tiers.definitions.",
+          "allowed": [
+            "Confirmed",
+            "Likely",
+            "Unsupported",
+            "Not assessed"
+          ],
+          "blank": null,
+          "reserved": [
+            "Dubious",
+            "v2 record: not supported by v3 data"
+          ],
+          "reserved_note": "introduced by the v3-first catalogue (3.0.0-trial.3); not valid in this release"
+        },
+        {
+          "name": "v2_status",
+          "type": "enum",
+          "description": "The site’s status in OriDB v2.",
+          "allowed": [
+            "Confirmed",
+            "Likely",
+            "Dubious"
+          ],
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "ars_negative",
+          "type": "enum",
+          "description": "Whether a negative ARS assay flags the site: see release.json ars_negative_definition.",
+          "allowed": [
+            "yes",
+            "no"
+          ],
+          "blank": null
+        },
+        {
+          "name": "ars_negative_fragments",
+          "type": "list",
+          "description": "The negative fragments that raise the flag, as source_table:source_id.",
+          "pattern": "^[A-Za-z0-9_]+:[A-Za-z0-9_.]+$",
+          "blank": "the site is not flagged"
+        },
+        {
+          "name": "evidence",
+          "type": "list",
+          "description": "Kinds of direct experimental evidence at the site.",
+          "allowed": [
+            "plasmid (ARS assay)",
+            "2D gel electrophoresis"
+          ],
+          "blank": "no direct experimental evidence"
+        },
+        {
+          "name": "legacy_id",
+          "type": "text",
+          "description": "The OriDB v2 record behind the site, as table:id.",
+          "pattern": "^s[cp]_ori:\\d+$",
+          "blank": "a site with no v2 record (minted from modern calls)"
+        },
+        {
+          "name": "source_assembly",
+          "type": "enum",
+          "description": "The assembly the site was published on.",
+          "allowed": [
+            "sacCer1",
+            "ASM294v2"
+          ],
+          "blank": "a site with no v2 record: it was never on another assembly"
+        },
+        {
+          "name": "source_chromosome",
+          "type": "text",
+          "description": "Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16).",
+          "pattern": "^(chr\\d{1,2}|I|II|III)$",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "source_start",
+          "type": "integer",
+          "description": "Start on the source assembly.",
+          "unit": "bp, 1-based",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "source_end",
+          "type": "integer",
+          "description": "End on the source assembly.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "lift_status",
+          "type": "enum",
+          "description": "Outcome of the lift to the current assembly and of the base-for-base sequence check: see docs/pipeline.md.",
+          "allowed": [
+            "identical",
+            "same-length-mismatch",
+            "compensating-indels",
+            "length-changed",
+            "unverified",
+            "unmapped",
+            "not-required"
+          ],
+          "blank": null
+        },
+        {
+          "name": "okseq_activity_oem",
+          "type": "decimal",
+          "description": "Origin efficiency (OEM) of the Ok-seq initiation zone assigned to the site: the fraction of cells in which it fires (raw, uncorrected).",
+          "unit": "fraction of cells, 0 to 1",
+          "blank": "no Ok-seq call assigned: not detected firing, which is not a measured zero"
+        },
+        {
+          "name": "okseq_call",
+          "type": "text",
+          "description": "Identifier of that initiation zone.",
+          "blank": "no Ok-seq call assigned"
+        },
+        {
+          "name": "okseq_distance_bp",
+          "type": "integer",
+          "description": "Distance from the site midpoint to the zone’s derivative peak.",
+          "unit": "bp",
+          "blank": "no Ok-seq call assigned"
+        },
+        {
+          "name": "median_replication_time_composite_min",
+          "type": "decimal",
+          "description": "Median replication time at the timing peak assigned to the site. Not a firing time: a composite of this origin firing and forks from neighbours.",
+          "unit": "minutes after release from alpha-factor arrest",
+          "blank": "no timing peak assigned, which is not a time of zero"
+        },
+        {
+          "name": "replication_time_call",
+          "type": "text",
+          "description": "Identifier of that timing peak.",
+          "blank": "no timing peak assigned"
+        },
+        {
+          "name": "replication_time_distance_bp",
+          "type": "integer",
+          "description": "Distance from the site midpoint to the timing peak’s midpoint.",
+          "unit": "bp",
+          "blank": "no timing peak assigned"
+        },
+        {
+          "name": "n_support",
+          "type": "integer",
+          "description": "Number of counting datasets that support the site.",
+          "unit": "datasets",
+          "blank": null
+        },
+        {
+          "name": "support_kinds",
+          "type": "list",
+          "description": "What those datasets measure.",
+          "allowed": [
+            "licensing",
+            "firing"
+          ],
+          "blank": "no counting dataset supports the site"
+        },
+        {
+          "name": "okseq_activity_rank",
+          "type": "integer",
+          "description": "Rank by firing efficiency among same-species origins with a value; 1 = most efficient.",
+          "blank": "no value, so not ranked"
+        },
+        {
+          "name": "okseq_activity_rank_of",
+          "type": "integer",
+          "description": "Size of that population.",
+          "unit": "origins",
+          "blank": "no value, so not ranked"
+        },
+        {
+          "name": "okseq_activity_percentile",
+          "type": "integer",
+          "description": "That rank as a percentage of the population, rounded up.",
+          "unit": "percent",
+          "blank": "no value, so not ranked"
+        },
+        {
+          "name": "replication_time_rank",
+          "type": "integer",
+          "description": "Rank by median replication time among same-species origins with a value; 1 = earliest.",
+          "blank": "no value, so not ranked"
+        },
+        {
+          "name": "replication_time_rank_of",
+          "type": "integer",
+          "description": "Size of that population.",
+          "unit": "origins",
+          "blank": "no value, so not ranked"
+        },
+        {
+          "name": "replication_time_percentile",
+          "type": "integer",
+          "description": "That rank as a percentage of the population, rounded up.",
+          "unit": "percent",
+          "blank": "no value, so not ranked"
+        }
+      ]
+    },
+    "evidence.tsv": {
+      "description": "One row per assay record per site it is attached to: the direct experimental evidence.",
+      "key": [
+        "accession",
+        "source_table",
+        "source_id"
+      ],
+      "columns": [
+        {
+          "name": "accession",
+          "type": "accession",
+          "description": "The site the record is attached to.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": null
+        },
+        {
+          "name": "method",
+          "type": "enum",
+          "description": "The assay.",
+          "allowed": [
+            "plasmid (ARS assay)",
+            "plasmid (ARS assay, negative)",
+            "2D gel electrophoresis"
+          ],
+          "blank": null
+        },
+        {
+          "name": "result",
+          "type": "enum",
+          "description": "The assay’s result. Every 2D gel record in OriDB v2 is positive.",
+          "allowed": [
+            "positive",
+            "negative"
+          ],
+          "blank": null
+        },
+        {
+          "name": "chromosome",
+          "type": "text",
+          "description": "Sequence name of the tested fragment.",
+          "pattern": "^(chr)?(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)$",
+          "blank": null
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "description": "First base of the tested fragment.",
+          "unit": "bp, 1-based",
+          "blank": null
+        },
+        {
+          "name": "end",
+          "type": "integer",
+          "description": "Last base of the tested fragment.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": null
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "description": "What the source records about the result: the ARS result, the restriction digest of a 2D gel, or a note on partial coverage.",
+          "blank": "nothing recorded"
+        },
+        {
+          "name": "strength",
+          "type": "enum",
+          "description": "The grade the publication reported for the plasmid assay.",
+          "allowed": [
+            "strong",
+            "weak",
+            "very weak"
+          ],
+          "blank": "the study reported no grade (not that the assay was weak)"
+        },
+        {
+          "name": "pmid",
+          "type": "pmid",
+          "description": "The publication.",
+          "pattern": "^\\d+$",
+          "blank": "no citation in OriDB v2: listed as a known issue"
+        },
+        {
+          "name": "source_table",
+          "type": "text",
+          "description": "Where the record comes from: an OriDB v2 table, or a curated study (reference/curated_ars_assays.tsv).",
+          "pattern": "^[A-Za-z0-9_]+$",
+          "blank": null
+        },
+        {
+          "name": "source_id",
+          "type": "text",
+          "description": "The record’s identifier in that source.",
+          "pattern": "^[A-Za-z0-9_.]+$",
+          "blank": null
+        },
+        {
+          "name": "source_assembly",
+          "type": "enum",
+          "description": "The assembly the record was published on.",
+          "allowed": [
+            "sacCer1",
+            "ASM294v2"
+          ],
+          "blank": "a site with no v2 record: it was never on another assembly"
+        },
+        {
+          "name": "source_chromosome",
+          "type": "text",
+          "description": "Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16).",
+          "pattern": "^(chr\\d{1,2}|I|II|III)$",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "source_start",
+          "type": "integer",
+          "description": "Start on the source assembly.",
+          "unit": "bp, 1-based",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "source_end",
+          "type": "integer",
+          "description": "End on the source assembly.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "lift_status",
+          "type": "enum",
+          "description": "Outcome of the lift to the current assembly and of the base-for-base sequence check: see docs/pipeline.md.",
+          "allowed": [
+            "identical",
+            "same-length-mismatch",
+            "compensating-indels",
+            "length-changed",
+            "unverified",
+            "unmapped",
+            "not-required"
+          ],
+          "blank": null
+        }
+      ]
+    },
+    "studies.tsv": {
+      "description": "One citation record per publication the release cites.",
+      "key": [
+        "pmid"
+      ],
+      "columns": [
+        {
+          "name": "pmid",
+          "type": "pmid",
+          "description": "PubMed identifier.",
+          "pattern": "^\\d+$",
+          "blank": null
+        },
+        {
+          "name": "doi",
+          "type": "text",
+          "description": "DOI.",
+          "blank": "no DOI registered"
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "description": "Year of publication.",
+          "blank": null
+        },
+        {
+          "name": "journal",
+          "type": "text",
+          "description": "Journal (NLM abbreviation).",
+          "blank": null
+        },
+        {
+          "name": "first_author",
+          "type": "text",
+          "description": "First author, as \"Surname, I N\".",
+          "pattern": "^[^,]+, [A-ZÀ-ſ]( [A-ZÀ-ſ])*$",
+          "blank": null
+        },
+        {
+          "name": "n_authors",
+          "type": "integer",
+          "description": "Number of authors.",
+          "unit": "authors",
+          "blank": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "description": "Title.",
+          "blank": null
+        }
+      ]
+    },
+    "refuted_fragments.tsv": {
+      "description": "Every cloned fragment that did not replicate a plasmid (a negative ARS assay), whether or not it contains a site.",
+      "key": [
+        "fragment_id"
+      ],
+      "columns": [
+        {
+          "name": "fragment_id",
+          "type": "text",
+          "description": "The record, as source_table:source_id.",
+          "pattern": "^[A-Za-z0-9_]+:[A-Za-z0-9_.]+$",
+          "blank": null
+        },
+        {
+          "name": "assembly",
+          "type": "enum",
+          "description": "Assembly of the coordinates.",
+          "allowed": [
+            "sacCer3"
+          ],
+          "blank": null
+        },
+        {
+          "name": "chromosome",
+          "type": "text",
+          "description": "Sequence name.",
+          "pattern": "^(chr)?(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)$",
+          "blank": null
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "description": "First base of the fragment.",
+          "unit": "bp, 1-based",
+          "blank": null
+        },
+        {
+          "name": "end",
+          "type": "integer",
+          "description": "Last base of the fragment.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "description": "Name in the source.",
+          "blank": "none recorded"
+        },
+        {
+          "name": "other_names",
+          "type": "text",
+          "description": "Other names in the source.",
+          "blank": "none recorded"
+        },
+        {
+          "name": "result",
+          "type": "enum",
+          "description": "The result.",
+          "allowed": [
+            "no autonomous replication"
+          ],
+          "blank": null
+        },
+        {
+          "name": "pmid",
+          "type": "pmid",
+          "description": "The publication.",
+          "pattern": "^\\d+$",
+          "blank": "no citation in OriDB v2"
+        },
+        {
+          "name": "source_assembly",
+          "type": "enum",
+          "description": "The assembly the fragment was published on.",
+          "allowed": [
+            "sacCer1",
+            "ASM294v2"
+          ],
+          "blank": "a site with no v2 record: it was never on another assembly"
+        },
+        {
+          "name": "source_chromosome",
+          "type": "text",
+          "description": "Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16).",
+          "pattern": "^(chr\\d{1,2}|I|II|III)$",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "source_start",
+          "type": "integer",
+          "description": "Start on the source assembly.",
+          "unit": "bp, 1-based",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "source_end",
+          "type": "integer",
+          "description": "End on the source assembly.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": "a site with no v2 record"
+        },
+        {
+          "name": "lift_status",
+          "type": "enum",
+          "description": "Outcome of the lift to the current assembly and of the base-for-base sequence check: see docs/pipeline.md.",
+          "allowed": [
+            "identical",
+            "same-length-mismatch",
+            "compensating-indels",
+            "length-changed",
+            "unverified",
+            "unmapped",
+            "not-required"
+          ],
+          "blank": null
+        }
+      ]
+    },
+    "retired.tsv": {
+      "description": "Every accession published and since withdrawn. Its page answers 410 Gone.",
+      "key": [
+        "accession"
+      ],
+      "columns": [
+        {
+          "name": "accession",
+          "type": "accession",
+          "description": "The withdrawn accession; never reused.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": null
+        },
+        {
+          "name": "retired_in",
+          "type": "release",
+          "description": "The release that withdrew it.",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(-[a-z]+\\.\\d+(\\.\\d+)?)?$",
+          "blank": null
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "description": "Why.",
+          "blank": null
+        },
+        {
+          "name": "merged_into",
+          "type": "accession",
+          "description": "The site it was merged into.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": "withdrawn, not merged"
+        }
+      ]
+    },
+    "v2_sources.tsv": {
+      "description": "The genome-wide studies OriDB v2 registered, linked to the sites whose v2 interval their calls overlap (recomputed: v2 did not record the link).",
+      "key": [
+        "accession",
+        "study"
+      ],
+      "columns": [
+        {
+          "name": "accession",
+          "type": "accession",
+          "description": "The site.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": null
+        },
+        {
+          "name": "study",
+          "type": "text",
+          "description": "The study’s v2 table.",
+          "pattern": "^[A-Za-z0-9_]+$",
+          "blank": null
+        },
+        {
+          "name": "pmid",
+          "type": "pmid",
+          "description": "The study’s publication.",
+          "pattern": "^\\d+$",
+          "blank": "no citation in OriDB v2"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "description": "v2’s description of the study.",
+          "blank": null
+        },
+        {
+          "name": "n_calls",
+          "type": "integer",
+          "description": "How many of the study’s calls overlap the site.",
+          "unit": "calls",
+          "blank": null
+        },
+        {
+          "name": "v2_declared_resolution_bp",
+          "type": "integer",
+          "description": "The resolution v2 declared for the study: unreliable.",
+          "unit": "bp",
+          "blank": null
+        },
+        {
+          "name": "measured_resolution_bp",
+          "type": "integer",
+          "description": "The study’s positional error (p75) re-measured against curated Confirmed origins (reference/calls/study_resolution.csv).",
+          "unit": "bp",
+          "blank": "not measurable for this study"
+        }
+      ]
+    },
+    "elements.tsv": {
+      "description": "One row per origin element (A, B2, B3), located in sacCer3 by its sequence.",
+      "key": [
+        "accession"
+      ],
+      "columns": [
+        {
+          "name": "accession",
+          "type": "text",
+          "description": "The element’s stable accession.",
+          "pattern": "^ODB-EL-\\d{4}$",
+          "blank": null
+        },
+        {
+          "name": "species",
+          "type": "enum",
+          "description": "Species.",
+          "allowed": [
+            "Saccharomyces cerevisiae"
+          ],
+          "blank": null
+        },
+        {
+          "name": "assembly",
+          "type": "enum",
+          "description": "Assembly of the coordinates.",
+          "allowed": [
+            "sacCer3"
+          ],
+          "blank": "the element could not be placed (anchor_status ambiguous or unanchored)"
+        },
+        {
+          "name": "chromosome",
+          "type": "text",
+          "description": "Sequence name.",
+          "pattern": "^(chr)?(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)$",
+          "blank": "not placed"
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "description": "First base.",
+          "unit": "bp, 1-based",
+          "blank": "not placed"
+        },
+        {
+          "name": "end",
+          "type": "integer",
+          "description": "Last base.",
+          "unit": "bp, 1-based, inclusive",
+          "blank": "not placed"
+        },
+        {
+          "name": "strand",
+          "type": "enum",
+          "description": "Strand of the element’s own (T-rich) sequence.",
+          "allowed": [
+            "+",
+            "-"
+          ],
+          "blank": "not placed"
+        },
+        {
+          "name": "sequence",
+          "type": "text",
+          "description": "The element sequence as published.",
+          "pattern": "^[ACGT]+$",
+          "blank": null
+        },
+        {
+          "name": "length",
+          "type": "integer",
+          "description": "Length of the sequence.",
+          "unit": "bp",
+          "blank": null
+        },
+        {
+          "name": "element_class",
+          "type": "enum",
+          "description": "What the element is.",
+          "allowed": [
+            "A",
+            "B2",
+            "B3"
+          ],
+          "blank": null
+        },
+        {
+          "name": "element_type",
+          "type": "enum",
+          "description": "How well it is supported.",
+          "allowed": [
+            "confirmed",
+            "predicted"
+          ],
+          "blank": null
+        },
+        {
+          "name": "study_pmid",
+          "type": "pmid",
+          "description": "The study that defined or predicted it.",
+          "pattern": "^\\d+$",
+          "blank": null
+        },
+        {
+          "name": "origin_accession",
+          "type": "accession",
+          "description": "The site it lies in or overlaps.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": "in no site"
+        },
+        {
+          "name": "relation",
+          "type": "enum",
+          "description": "How it relates to that site.",
+          "allowed": [
+            "contained",
+            "overlapping",
+            "unlinked"
+          ],
+          "blank": null
+        },
+        {
+          "name": "anchor_status",
+          "type": "enum",
+          "description": "How its position was found from its sequence.",
+          "allowed": [
+            "unique",
+            "resolved-by-proximity",
+            "ambiguous",
+            "unanchored"
+          ],
+          "blank": null
+        },
+        {
+          "name": "source_table",
+          "type": "text",
+          "description": "Where the record comes from.",
+          "pattern": "^[A-Za-z0-9_]+$",
+          "blank": null
+        },
+        {
+          "name": "source_id",
+          "type": "text",
+          "description": "The record’s identifier there.",
+          "blank": null
+        },
+        {
+          "name": "source_assembly",
+          "type": "enum",
+          "description": "Assembly of the stored coordinates.",
+          "allowed": [
+            "sacCer1",
+            "sacCer2",
+            "sacCer3"
+          ],
+          "blank": null
+        },
+        {
+          "name": "source_chromosome",
+          "type": "text",
+          "description": "Stored sequence name.",
+          "blank": null
+        },
+        {
+          "name": "source_start",
+          "type": "integer",
+          "description": "Stored start.",
+          "unit": "bp",
+          "blank": null
+        },
+        {
+          "name": "source_end",
+          "type": "integer",
+          "description": "Stored end.",
+          "unit": "bp",
+          "blank": null
+        },
+        {
+          "name": "source_strand",
+          "type": "enum",
+          "description": "Stored strand.",
+          "allowed": [
+            "+",
+            "-"
+          ],
+          "blank": "none stored"
+        },
+        {
+          "name": "source_name",
+          "type": "text",
+          "description": "Stored name.",
+          "blank": "none stored"
+        },
+        {
+          "name": "score",
+          "type": "decimal",
+          "description": "The source’s own score.",
+          "blank": "none stored"
+        },
+        {
+          "name": "source_offset",
+          "type": "integer",
+          "description": "v2’s undocumented offset column, carried unchanged.",
+          "blank": "none stored"
+        },
+        {
+          "name": "acs_offset",
+          "type": "integer",
+          "description": "The offset used to place the 11 bp ACS core.",
+          "blank": "not an A element in the ACS frame"
+        },
+        {
+          "name": "core_index",
+          "type": "integer",
+          "description": "Index of the ACS core in the stored sequence.",
+          "blank": "not an A element in the ACS frame"
+        },
+        {
+          "name": "published_start",
+          "type": "integer",
+          "description": "First column of the published sequence in motif_window.",
+          "unit": "column",
+          "blank": "no motif window"
+        },
+        {
+          "name": "published_end",
+          "type": "integer",
+          "description": "Last column of the published sequence in motif_window.",
+          "unit": "column",
+          "blank": "no motif window"
+        },
+        {
+          "name": "core_match",
+          "type": "integer",
+          "description": "How many of the 11 core bases match the canonical ACS.",
+          "unit": "bases of 11",
+          "blank": "not scored against the ACS"
+        },
+        {
+          "name": "motif_score",
+          "type": "decimal",
+          "description": "Score against the element class’s position weight matrix.",
+          "unit": "bits",
+          "blank": "not scored"
+        },
+        {
+          "name": "motif_score_pct",
+          "type": "integer",
+          "description": "That score between the matrix’s worst and best.",
+          "unit": "percent",
+          "blank": "not scored"
+        },
+        {
+          "name": "motif_window",
+          "type": "text",
+          "description": "The 33 bp window the score is read from, on the element’s strand.",
+          "pattern": "^[ACGT]{33}$",
+          "blank": "no window"
+        }
+      ]
+    },
+    "evidence_matrix.tsv": {
+      "description": "One row per site per registered dataset of its species: whether the dataset’s nearest call supports the site.",
+      "key": [
+        "accession",
+        "dataset_id"
+      ],
+      "columns": [
+        {
+          "name": "accession",
+          "type": "accession",
+          "description": "The site.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": null
+        },
+        {
+          "name": "dataset_id",
+          "type": "text",
+          "description": "The dataset (reference/datasets.tsv; release.json tiers.datasets).",
+          "pattern": "^[a-z0-9_]+$",
+          "blank": null
+        },
+        {
+          "name": "measures",
+          "type": "enum",
+          "description": "What the dataset measures.",
+          "allowed": [
+            "licensing",
+            "firing",
+            "timing",
+            "orc-without-mcm"
+          ],
+          "blank": null
+        },
+        {
+          "name": "counts_towards_tier",
+          "type": "enum",
+          "description": "Whether the dataset counts towards the tier (its tier_use is counts).",
+          "allowed": [
+            "yes",
+            "no"
+          ],
+          "blank": null
+        },
+        {
+          "name": "supported",
+          "type": "enum",
+          "description": "Whether the call supports the site: within the support limit, and the site is the nearest one the call reaches.",
+          "allowed": [
+            "yes",
+            "no"
+          ],
+          "blank": null
+        },
+        {
+          "name": "call",
+          "type": "text",
+          "description": "The dataset’s nearest call.",
+          "blank": null
+        },
+        {
+          "name": "distance_bp",
+          "type": "integer",
+          "description": "From the site midpoint to the call’s anchor.",
+          "unit": "bp",
+          "blank": null
+        },
+        {
+          "name": "held_by",
+          "type": "accession",
+          "description": "The nearer site the call supports instead.",
+          "pattern": "^ODB-S[CP]-\\d{4}$",
+          "blank": "the call is not held by another site"
+        },
+        {
+          "name": "study_pmid",
+          "type": "pmid",
+          "description": "The dataset’s publication.",
+          "pattern": "^\\d+$",
+          "blank": null
+        }
+      ]
+    }
+  }
+}

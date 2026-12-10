@@ -99,6 +99,21 @@ jobs:
           php bin/build_jbrowse.php --hub-root hub
           git diff --exit-code -- public/data/datahub.json public/assets/jbrowse.json
 
+  # Every released table against schema/released_tables.json: header, types, allowed
+  # values, blanks and keys (code review D5). No PHP, no assemblies: it reads public/data.
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - name: The committed release fits the schema
+        run: python3 bin/validate_schema.py
+      - name: The data dictionary is generated from the schema
+        run: python3 bin/render_docs.py --check
+
   # The scratch-copy regression cases from Phase 2: each copies the tree, makes the
   # one change that used to slip through, and checks the build or harness catches it.
   regressions:
