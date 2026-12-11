@@ -1751,12 +1751,12 @@
       "bytes": 13126
     },
     "public/assets/jbrowse.json": {
-      "sha256": "fe0c871671e429c6c2d7185dff0fe997631451b908ad1de7ff9f237f8feb1542",
-      "bytes": 96229
+      "sha256": "6470190e51fed5ceb35b0c798abc2299c5284a2d4f82feacddbd724cfc4bcebf",
+      "bytes": 96237
     },
     "public/data/datahub.json": {
-      "sha256": "e59b61a94a1b461c960fc03ecb33aa52acff0f8d4bf83e21cc9615d527781ff0",
-      "bytes": 122641
+      "sha256": "0a2ff1d905805668c7ffea2bb6654357f116c28df6607d640474dc4804aa1593",
+      "bytes": 122645
     },
     "public/data/LICENSE": {
       "sha256": "80c16329f019b750bc59d6f7201fb7a6743a6edf9f891dc463047868dec5114b",
