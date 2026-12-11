@@ -8,7 +8,7 @@ ODB-SC-0006	Saccharomyces cerevisiae	sc_ori:3	ARS104	Confirmed	chrI	30945	31183	
 ODB-SC-0007	Saccharomyces cerevisiae	sc_ori:4	ARS105	Confirmed	chrI	40715	43300	on a v3 site	ODB-SC-0007	ODB-SC-0007	one-to-one	no	position inside the v2 interval	12
 ODB-SC-0008	Saccharomyces cerevisiae	sc_ori:5	ARS106	Confirmed	chrI	70256	70489	on a v3 site	ODB-SC-0008	ODB-SC-0008	one-to-one	no	position inside the v2 interval	89
 ODB-SC-0009	Saccharomyces cerevisiae	sc_ori:8		Likely	chrI	98767	105767	v2 record: not supported by v3 data	ODB-SC-0009			no		
-ODB-SC-0010	Saccharomyces cerevisiae	sc_ori:9	ARS107	Confirmed	chrI	124348	124597	on a v3 site	ODB-SC-0010	ODB-SC-0010	one-to-one	no	within tolerance	237
+ODB-SC-0010	Saccharomyces cerevisiae	sc_ori:9	ARS107	Confirmed	chrI	124348	124597	on a v3 site	ODB-SC-0010	ODB-SC-0010	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0011	Saccharomyces cerevisiae	sc_ori:653	ARS107.5	Confirmed	chrI	136898	137898	on a v3 site	ODB-SC-0011	ODB-SC-0011	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0012	Saccharomyces cerevisiae	sc_ori:10	ARS108	Confirmed	chrI	146702	147689	on a v3 site	ODB-SC-0012	ODB-SC-0012	one-to-one	no	position inside the v2 interval	304
 ODB-SC-0013	Saccharomyces cerevisiae	sc_ori:11	ARS109	Confirmed	chrI	159906	160127	on a v3 site	ODB-SC-0013	ODB-SC-0013	one-to-one	no	position inside the v2 interval	21
@@ -38,7 +38,7 @@ ODB-SC-0036	Saccharomyces cerevisiae	sc_ori:789		Likely	chrII	187243	187953	v2 r
 ODB-SC-0037	Saccharomyces cerevisiae	sc_ori:30	ARS207.5	Confirmed	chrII	198231	198472	on a v3 site	ODB-SC-0037	ODB-SC-0037	one-to-one	no	position inside the v2 interval	67
 ODB-SC-0038	Saccharomyces cerevisiae	sc_ori:656	ARS207.8	Confirmed	chrII	209226	210102	on a v3 site	ODB-SC-0038	ODB-SC-0038	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0039	Saccharomyces cerevisiae	sc_ori:31		Dubious	chrII	221880	236880	v2 record: not supported by v3 data	ODB-SC-0039			no		
-ODB-SC-0040	Saccharomyces cerevisiae	sc_ori:32	ARS208	Confirmed	chrII	237683	237918	on a v3 site	ODB-SC-0040	ODB-SC-0040	one-to-one	no	within tolerance	128
+ODB-SC-0040	Saccharomyces cerevisiae	sc_ori:32	ARS208	Confirmed	chrII	237683	237918	on a v3 site	ODB-SC-0040	ODB-SC-0040	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0041	Saccharomyces cerevisiae	sc_ori:33		Dubious	chrII	238888	253889	v2 record: not supported by v3 data	ODB-SC-0041			no		
 ODB-SC-0042	Saccharomyces cerevisiae	sc_ori:34	ARS209	Confirmed	chrII	254933	255179	on a v3 site	ODB-SC-0042	ODB-SC-0042	one-to-one	no	position inside the v2 interval	74
 ODB-SC-0043	Saccharomyces cerevisiae	sc_ori:35		Likely	chrII	258473	259644	v2 record: not supported by v3 data	ODB-SC-0043			no		
@@ -51,20 +51,20 @@ ODB-SC-0049	Saccharomyces cerevisiae	sc_ori:823		Dubious	chrII	308447	309647	v2 
 ODB-SC-0050	Saccharomyces cerevisiae	sc_ori:37	ARS211	Confirmed	chrII	326139	326375	on a v3 site	ODB-SC-0050	ODB-SC-0050	one-to-one	no	position inside the v2 interval	46
 ODB-SC-0051	Saccharomyces cerevisiae	sc_ori:824		Dubious	chrII	341959	343159	v2 record: not supported by v3 data	ODB-SC-0051			no		
 ODB-SC-0052	Saccharomyces cerevisiae	sc_ori:38		Dubious	chrII	358939	373939	v2 record: not supported by v3 data	ODB-SC-0052			no		
-ODB-SC-0053	Saccharomyces cerevisiae	sc_ori:39	ARS212	Confirmed	chrII	378475	379235	on a v3 site	ODB-SC-0053	ODB-SC-0053	one-to-one	no	within tolerance	397
+ODB-SC-0053	Saccharomyces cerevisiae	sc_ori:39	ARS212	Confirmed	chrII	378475	379235	on a v3 site	ODB-SC-0053	ODB-SC-0053	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0054	Saccharomyces cerevisiae	sc_ori:40	ARS213	Confirmed	chrII	389288	390412	on a v3 site	ODB-SC-0054	ODB-SC-0054	one-to-one	no	position inside the v2 interval	558
 ODB-SC-0055	Saccharomyces cerevisiae	sc_ori:41	ARS214	Confirmed	chrII	407875	408108	on a v3 site	ODB-SC-0055	ODB-SC-0055	one-to-one	no	position inside the v2 interval	101
-ODB-SC-0056	Saccharomyces cerevisiae	sc_ori:42	ARS215	Confirmed	chrII	417783	418079	on a v3 site	ODB-SC-0056	ODB-SC-0056	one-to-one	no	within tolerance	344
+ODB-SC-0056	Saccharomyces cerevisiae	sc_ori:42	ARS215	Confirmed	chrII	417783	418079	on a v3 site	ODB-SC-0056	ODB-SC-0056	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0057	Saccharomyces cerevisiae	sc_ori:43	ARS215.5	Confirmed	chrII	440903	441741	on a v3 site	ODB-SC-0057	ODB-SC-0057	one-to-one	no	position inside the v2 interval	94
 ODB-SC-0058	Saccharomyces cerevisiae	sc_ori:659		Dubious	chrII	477828	479312	v2 record: not supported by v3 data	ODB-SC-0058			no		
-ODB-SC-0059	Saccharomyces cerevisiae	sc_ori:44	ARS216	Confirmed	chrII	486706	486954	on a v3 site	ODB-SC-0059	ODB-SC-0059	one-to-one	no	position inside the v2 interval	2
+ODB-SC-0059	Saccharomyces cerevisiae	sc_ori:44	ARS216	Confirmed	chrII	486706	486954	on a v3 site	ODB-SC-0059	ODB-SC-0059	one-to-one	no	position inside the v2 interval	69
 ODB-SC-0060	Saccharomyces cerevisiae	sc_ori:825		Likely	chrII	497695	499395	v2 record: not supported by v3 data	ODB-SC-0060			no		
 ODB-SC-0061	Saccharomyces cerevisiae	sc_ori:45		Likely	chrII	503746	505147	v2 record: not supported by v3 data	ODB-SC-0061			no		
 ODB-SC-0062	Saccharomyces cerevisiae	sc_ori:46	ARS217	Confirmed	chrII	516850	517850	on a v3 site	ODB-SC-0062	ODB-SC-0062	one-to-one	no	position inside the v2 interval	129
-ODB-SC-0063	Saccharomyces cerevisiae	sc_ori:47	ARS218	Confirmed	chrII	539182	539744	on a v3 site	ODB-SC-0063	ODB-SC-0063;ODB-SC-0849	one-to-many	yes	position inside the v2 interval	51
+ODB-SC-0063	Saccharomyces cerevisiae	sc_ori:47	ARS218	Confirmed	chrII	539182	539744	on a v3 site	ODB-SC-0063	ODB-SC-0063	one-to-one	no	position inside the v2 interval	51
 ODB-SC-0064	Saccharomyces cerevisiae	sc_ori:48		Likely	chrII	543645	553645	v2 record: not supported by v3 data	ODB-SC-0064			no		
 ODB-SC-0065	Saccharomyces cerevisiae	sc_ori:660		Likely	chrII	582695	584395	v2 record: not supported by v3 data	ODB-SC-0065			no		
-ODB-SC-0066	Saccharomyces cerevisiae	sc_ori:49	ARS219	Confirmed	chrII	591469	591758	on a v3 site	ODB-SC-0066	ODB-SC-0066	one-to-one	no	within tolerance	235
+ODB-SC-0066	Saccharomyces cerevisiae	sc_ori:49	ARS219	Confirmed	chrII	591469	591758	on a v3 site	ODB-SC-0066	ODB-SC-0066	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0067	Saccharomyces cerevisiae	sc_ori:661	ARS219.5	Confirmed	chrII	611314	613245	on a v3 site	ODB-SC-0067	ODB-SC-0067	one-to-one	no	position inside the v2 interval	334
 ODB-SC-0068	Saccharomyces cerevisiae	sc_ori:50	ARS220	Confirmed	chrII	622670	622939	on a v3 site	ODB-SC-0068	ODB-SC-0068	one-to-one	no	position inside the v2 interval	6
 ODB-SC-0069	Saccharomyces cerevisiae	sc_ori:790		Likely	chrII	627180	627890	v2 record: not supported by v3 data	ODB-SC-0069			no		
@@ -73,13 +73,13 @@ ODB-SC-0071	Saccharomyces cerevisiae	sc_ori:52	ARS221.5	Confirmed	chrII	675992	6
 ODB-SC-0072	Saccharomyces cerevisiae	sc_ori:53		Dubious	chrII	687576	702576	on a v3 site	ODB-SC-0072	ODB-SC-0072	one-to-one	no	position inside the v2 interval	2800
 ODB-SC-0073	Saccharomyces cerevisiae	sc_ori:54	ARS222	Confirmed	chrII	704295	704566	on a v3 site	ODB-SC-0073	ODB-SC-0073	one-to-one	no	position inside the v2 interval	120
 ODB-SC-0074	Saccharomyces cerevisiae	sc_ori:662	ARS222.5	Confirmed	chrII	707203	708307	on a v3 site	ODB-SC-0074	ODB-SC-0074	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0075	Saccharomyces cerevisiae	sc_ori:55	ARS223	Confirmed	chrII	720646	721083	on a v3 site	ODB-SC-0075	ODB-SC-0075	one-to-one	no	within tolerance	378
+ODB-SC-0075	Saccharomyces cerevisiae	sc_ori:55	ARS223	Confirmed	chrII	720646	721083	on a v3 site	ODB-SC-0075	ODB-SC-0075	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0076	Saccharomyces cerevisiae	sc_ori:56		Dubious	chrII	724591	739591	v2 record: not supported by v3 data	ODB-SC-0076			no		
 ODB-SC-0077	Saccharomyces cerevisiae	sc_ori:57	ARS224	Confirmed	chrII	741557	741847	on a v3 site	ODB-SC-0077	ODB-SC-0077	one-to-one	no	position inside the v2 interval	61
 ODB-SC-0078	Saccharomyces cerevisiae	sc_ori:58	ARS225	Confirmed	chrII	757436	757667	on a v3 site	ODB-SC-0078	ODB-SC-0078	one-to-one	no	position inside the v2 interval	19
 ODB-SC-0079	Saccharomyces cerevisiae	sc_ori:59		Likely	chrII	760401	761759	v2 record: not supported by v3 data	ODB-SC-0079			no		
 ODB-SC-0080	Saccharomyces cerevisiae	sc_ori:60	ARS227	Confirmed	chrII	773964	774394	on a v3 site	ODB-SC-0080	ODB-SC-0080	one-to-one	no	position inside the v2 interval	126
-ODB-SC-0081	Saccharomyces cerevisiae	sc_ori:61	ARS228	Confirmed	chrII	792163	792388	on a v3 site	ODB-SC-0081	ODB-SC-0081	one-to-one	no	position inside the v2 interval	68
+ODB-SC-0081	Saccharomyces cerevisiae	sc_ori:61	ARS228	Confirmed	chrII	792163	792388	on a v3 site	ODB-SC-0081	ODB-SC-0081	one-to-one	no	position inside the v2 interval	12
 ODB-SC-0082	Saccharomyces cerevisiae	sc_ori:663	ARS228.5	Confirmed	chrII	796307	797210	on a v3 site	ODB-SC-0082	ODB-SC-0082	one-to-one	no	position inside the v2 interval	280
 ODB-SC-0083	Saccharomyces cerevisiae	sc_ori:62	ARS229	Confirmed	chrII	801978	802665	on a v3 site	ODB-SC-0083	ODB-SC-0083	one-to-one	no	position inside the v2 interval	189
 ODB-SC-0084	Saccharomyces cerevisiae	sc_ori:664		Dubious	chrII	810541	813115	v2 record: not supported by v3 data	ODB-SC-0084			no		
@@ -97,14 +97,14 @@ ODB-SC-0095	Saccharomyces cerevisiae	sc_ori:71	ARS306	Confirmed	chrIII	74457	746
 ODB-SC-0096	Saccharomyces cerevisiae	sc_ori:72		Dubious	chrIII	81001	89001	v2 record: not supported by v3 data	ODB-SC-0096			no		
 ODB-SC-0097	Saccharomyces cerevisiae	sc_ori:73	ARS307	Confirmed	chrIII	108779	109295	on a v3 site	ODB-SC-0097	ODB-SC-0097	one-to-one	no	position inside the v2 interval	53
 ODB-SC-0098	Saccharomyces cerevisiae	sc_ori:74	ARS308	Confirmed	chrIII	114320	114939	on a v3 site	ODB-SC-0098	ODB-SC-0098	one-to-one	no	position inside the v2 interval	105
-ODB-SC-0099	Saccharomyces cerevisiae	sc_ori:75	ARS309	Confirmed	chrIII	131984	132328	on a v3 site	ODB-SC-0099	ODB-SC-0099	one-to-one	no	within tolerance	175
+ODB-SC-0099	Saccharomyces cerevisiae	sc_ori:75	ARS309	Confirmed	chrIII	131984	132328	on a v3 site	ODB-SC-0099	ODB-SC-0099	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0100	Saccharomyces cerevisiae	sc_ori:665		Dubious	chrIII	137849	138903	v2 record: not supported by v3 data	ODB-SC-0100			no		
 ODB-SC-0101	Saccharomyces cerevisiae	sc_ori:76		Dubious	chrIII	138954	153954	v2 record: not supported by v3 data	ODB-SC-0101			no		
 ODB-SC-0102	Saccharomyces cerevisiae	sc_ori:77		Dubious	chrIII	159371	166371	v2 record: not supported by v3 data	ODB-SC-0102			no		
 ODB-SC-0103	Saccharomyces cerevisiae	sc_ori:78	ARS310	Confirmed	chrIII	166502	167348	on a v3 site	ODB-SC-0103	ODB-SC-0103	one-to-one	no	position inside the v2 interval	196
 ODB-SC-0104	Saccharomyces cerevisiae	sc_ori:79		Dubious	chrIII	192535	193651	v2 record: not supported by v3 data	ODB-SC-0104			no		
 ODB-SC-0105	Saccharomyces cerevisiae	sc_ori:80	ARS313	Confirmed	chrIII	194264	194513	on a v3 site	ODB-SC-0105	ODB-SC-0105	one-to-one	yes	position inside the v2 interval	45
-ODB-SC-0106	Saccharomyces cerevisiae	sc_ori:81	ARS314	Confirmed	chrIII	197377	197609	on a v3 site	ODB-SC-0106	ODB-SC-0106	one-to-one	no	within tolerance	250
+ODB-SC-0106	Saccharomyces cerevisiae	sc_ori:81	ARS314	Confirmed	chrIII	197377	197609	on a v3 site	ODB-SC-0106	ODB-SC-0106	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0107	Saccharomyces cerevisiae	sc_ori:792		Likely	chrIII	199943	200653	v2 record: not supported by v3 data	ODB-SC-0107			no		
 ODB-SC-0108	Saccharomyces cerevisiae	sc_ori:83	ARS314.5	Confirmed	chrIII	203884	207542	on a v3 site	ODB-SC-0108	ODB-SC-0108	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0109	Saccharomyces cerevisiae	sc_ori:84		Dubious	chrIII	222971	224800	merged into a v3 site	ODB-SC-0110	ODB-SC-0110	many-to-one	yes	within tolerance	998
@@ -119,7 +119,7 @@ ODB-SC-0117	Saccharomyces cerevisiae	sc_ori:666	ARS400	Confirmed	chrIV	137	1392	
 ODB-SC-0118	Saccharomyces cerevisiae	sc_ori:91		Likely	chrIV	7596	11052	on a v3 site	ODB-SC-0118	ODB-SC-0118	one-to-one	no	position inside the v2 interval	885
 ODB-SC-0119	Saccharomyces cerevisiae	sc_ori:93	ARS403	Confirmed	chrIV	15492	15739	on a v3 site	ODB-SC-0119	ODB-SC-0119	one-to-one	no	position inside the v2 interval	44
 ODB-SC-0120	Saccharomyces cerevisiae	sc_ori:667	ARS402.5	Confirmed	chrIV	21265	22262	on a v3 site	ODB-SC-0120	ODB-SC-0120	one-to-one	no	position inside the v2 interval	9
-ODB-SC-0121	Saccharomyces cerevisiae	sc_ori:94	ARS404	Confirmed	chrIV	46180	46236	on a v3 site	ODB-SC-0121	ODB-SC-0121	one-to-one	no	within tolerance	65
+ODB-SC-0121	Saccharomyces cerevisiae	sc_ori:94	ARS404	Confirmed	chrIV	46180	46236	on a v3 site	ODB-SC-0121	ODB-SC-0121	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0122	Saccharomyces cerevisiae	sc_ori:793		Likely	chrIV	50244	50954	on a v3 site	ODB-SC-0122	ODB-SC-0122	one-to-one	no	position inside the v2 interval	61
 ODB-SC-0123	Saccharomyces cerevisiae	sc_ori:95	ARS405	Confirmed	chrIV	85944	86176	on a v3 site	ODB-SC-0123	ODB-SC-0123	one-to-one	no	position inside the v2 interval	46
 ODB-SC-0124	Saccharomyces cerevisiae	sc_ori:794		Likely	chrIV	95434	96144	v2 record: not supported by v3 data	ODB-SC-0124			no		
@@ -188,7 +188,7 @@ ODB-SC-0186	Saccharomyces cerevisiae	sc_ori:145		Likely	chrIV	1199812	1209812	v2
 ODB-SC-0187	Saccharomyces cerevisiae	sc_ori:146	ARS433	Confirmed	chrIV	1240881	1241110	on a v3 site	ODB-SC-0187	ODB-SC-0187	one-to-one	no	position inside the v2 interval	29
 ODB-SC-0188	Saccharomyces cerevisiae	sc_ori:798		Dubious	chrIV	1274667	1275377	v2 record: not supported by v3 data	ODB-SC-0188			no		
 ODB-SC-0189	Saccharomyces cerevisiae	sc_ori:148	ARS434	Confirmed	chrIV	1276224	1276452	on a v3 site	ODB-SC-0189	ODB-SC-0189	one-to-one	no	position inside the v2 interval	57
-ODB-SC-0190	Saccharomyces cerevisiae	sc_ori:150	ARS435	Confirmed	chrIV	1302591	1302831	on a v3 site	ODB-SC-0190	ODB-SC-0190	one-to-one	no	within tolerance	130
+ODB-SC-0190	Saccharomyces cerevisiae	sc_ori:150	ARS435	Confirmed	chrIV	1302591	1302831	on a v3 site	ODB-SC-0190	ODB-SC-0190	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0191	Saccharomyces cerevisiae	sc_ori:151		Dubious	chrIV	1305258	1306813	v2 record: not supported by v3 data	ODB-SC-0191			no		
 ODB-SC-0192	Saccharomyces cerevisiae	sc_ori:831		Likely	chrIV	1307662	1308862	v2 record: not supported by v3 data	ODB-SC-0192			no		
 ODB-SC-0193	Saccharomyces cerevisiae	sc_ori:152	ARS437	Confirmed	chrIV	1353506	1353679	on a v3 site	ODB-SC-0193	ODB-SC-0193	one-to-one	no	position inside the v2 interval	32
@@ -197,7 +197,7 @@ ODB-SC-0195	Saccharomyces cerevisiae	sc_ori:154		Likely	chrIV	1379210	1380764	on
 ODB-SC-0196	Saccharomyces cerevisiae	sc_ori:155	ARS439.5	Confirmed	chrIV	1385163	1385642	on a v3 site	ODB-SC-0196	ODB-SC-0196	one-to-one	no	position inside the v2 interval	44
 ODB-SC-0197	Saccharomyces cerevisiae	sc_ori:156	ARS440	Confirmed	chrIV	1404289	1404524	on a v3 site	ODB-SC-0197	ODB-SC-0197	one-to-one	no	position inside the v2 interval	39
 ODB-SC-0198	Saccharomyces cerevisiae	sc_ori:799		Dubious	chrIV	1428947	1429657	v2 record: not supported by v3 data	ODB-SC-0198			no		
-ODB-SC-0199	Saccharomyces cerevisiae	sc_ori:157	ARS441	Confirmed	chrIV	1447310	1448940	on a v3 site	ODB-SC-0199	ODB-SC-0199	one-to-one	no	position inside the v2 interval	661
+ODB-SC-0199	Saccharomyces cerevisiae	sc_ori:157	ARS441	Confirmed	chrIV	1447310	1448940	on a v3 site	ODB-SC-0199	ODB-SC-0199	one-to-one	no	position inside the v2 interval	626
 ODB-SC-0200	Saccharomyces cerevisiae	sc_ori:158		Likely	chrIV	1454024	1455602	v2 record: not supported by v3 data	ODB-SC-0200			no		
 ODB-SC-0201	Saccharomyces cerevisiae	sc_ori:159	ARS442	Confirmed	chrIV	1461861	1462173	on a v3 site	ODB-SC-0201	ODB-SC-0201	one-to-one	no	position inside the v2 interval	73
 ODB-SC-0202	Saccharomyces cerevisiae	sc_ori:160		Dubious	chrIV	1468133	1469960	v2 record: not supported by v3 data	ODB-SC-0202			no		
@@ -218,7 +218,7 @@ ODB-SC-0216	Saccharomyces cerevisiae	sc_ori:173	ARS507	Confirmed	chrV	59282	5951
 ODB-SC-0217	Saccharomyces cerevisiae	sc_ori:677		Dubious	chrV	67665	68709	v2 record: not supported by v3 data	ODB-SC-0217			no		
 ODB-SC-0218	Saccharomyces cerevisiae	sc_ori:174	ARS508	Confirmed	chrV	93977	94218	on a v3 site	ODB-SC-0218	ODB-SC-0218	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0219	Saccharomyces cerevisiae	sc_ori:175		Likely	chrV	108553	110467	on a v3 site	ODB-SC-0219	ODB-SC-0219	one-to-one	no	position inside the v2 interval	610
-ODB-SC-0220	Saccharomyces cerevisiae	sc_ori:176	ARS510	Confirmed	chrV	145540	145783	on a v3 site	ODB-SC-0220	ODB-SC-0220	one-to-one	no	position inside the v2 interval	4
+ODB-SC-0220	Saccharomyces cerevisiae	sc_ori:176	ARS510	Confirmed	chrV	145540	145783	on a v3 site	ODB-SC-0220	ODB-SC-0220	one-to-one	no	position inside the v2 interval	97
 ODB-SC-0221	Saccharomyces cerevisiae	sc_ori:832		Dubious	chrV	164052	165252	v2 record: not supported by v3 data	ODB-SC-0221			no		
 ODB-SC-0222	Saccharomyces cerevisiae	sc_ori:177	ARS511	Confirmed	chrV	173637	173875	on a v3 site	ODB-SC-0222	ODB-SC-0222	one-to-one	no	position inside the v2 interval	69
 ODB-SC-0223	Saccharomyces cerevisiae	sc_ori:678		Dubious	chrV	183824	184698	v2 record: not supported by v3 data	ODB-SC-0223			no		
@@ -227,10 +227,10 @@ ODB-SC-0225	Saccharomyces cerevisiae	sc_ori:178	ARS512	Confirmed	chrV	212382	212
 ODB-SC-0226	Saccharomyces cerevisiae	sc_ori:179		Likely	chrV	255624	256958	on a v3 site	ODB-SC-0226	ODB-SC-0226	one-to-one	no	position inside the v2 interval	116
 ODB-SC-0227	Saccharomyces cerevisiae	sc_ori:180	ARS513.5	Confirmed	chrV	276129	276528	on a v3 site	ODB-SC-0227	ODB-SC-0227	one-to-one	no	position inside the v2 interval	22
 ODB-SC-0228	Saccharomyces cerevisiae	sc_ori:779	ARS513.7	Confirmed	chrV	278075	278357	on a v3 site	ODB-SC-0228	ODB-SC-0228	one-to-one	no	position inside the v2 interval	105
-ODB-SC-0229	Saccharomyces cerevisiae	sc_ori:181	ARS514	Confirmed	chrV	287506	287752	on a v3 site	ODB-SC-0229	ODB-SC-0229	one-to-one	no	within tolerance	247
+ODB-SC-0229	Saccharomyces cerevisiae	sc_ori:181	ARS514	Confirmed	chrV	287506	287752	on a v3 site	ODB-SC-0229	ODB-SC-0229	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0230	Saccharomyces cerevisiae	sc_ori:182	ARS514.5	Confirmed	chrV	301567	302063	on a v3 site	ODB-SC-0230	ODB-SC-0230	one-to-one	no	position inside the v2 interval	53
 ODB-SC-0231	Saccharomyces cerevisiae	sc_ori:183		Likely	chrV	316047	317311	on a v3 site	ODB-SC-0231	ODB-SC-0231	one-to-one	no	position inside the v2 interval	15
-ODB-SC-0232	Saccharomyces cerevisiae	sc_ori:184	ARS516	Confirmed	chrV	353508	353755	on a v3 site	ODB-SC-0232	ODB-SC-0232	one-to-one	no	within tolerance	245
+ODB-SC-0232	Saccharomyces cerevisiae	sc_ori:184	ARS516	Confirmed	chrV	353508	353755	on a v3 site	ODB-SC-0232	ODB-SC-0232	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0233	Saccharomyces cerevisiae	sc_ori:185	ARS517	Confirmed	chrV	406751	406953	on a v3 site	ODB-SC-0233	ODB-SC-0233	one-to-one	no	position inside the v2 interval	13
 ODB-SC-0234	Saccharomyces cerevisiae	sc_ori:800		Dubious	chrV	418019	418729	v2 record: not supported by v3 data	ODB-SC-0234			no		
 ODB-SC-0235	Saccharomyces cerevisiae	sc_ori:833		Likely	chrV	429865	431065	v2 record: not supported by v3 data	ODB-SC-0235			no		
@@ -240,7 +240,7 @@ ODB-SC-0238	Saccharomyces cerevisiae	sc_ori:188		Dubious	chrV	477891	484891	v2 r
 ODB-SC-0239	Saccharomyces cerevisiae	sc_ori:189	ARS520	Confirmed	chrV	498422	499348	on a v3 site	ODB-SC-0239	ODB-SC-0239	one-to-one	no	position inside the v2 interval	74
 ODB-SC-0240	Saccharomyces cerevisiae	sc_ori:190		Dubious	chrV	502956	517956	v2 record: not supported by v3 data	ODB-SC-0240			no		
 ODB-SC-0241	Saccharomyces cerevisiae	sc_ori:191	ARS521	Confirmed	chrV	520772	521030	on a v3 site	ODB-SC-0241	ODB-SC-0241	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0242	Saccharomyces cerevisiae	sc_ori:192	ARS522	Confirmed	chrV	549565	549814	on a v3 site	ODB-SC-0242	ODB-SC-0242	one-to-one	no	within tolerance	267
+ODB-SC-0242	Saccharomyces cerevisiae	sc_ori:192	ARS522	Confirmed	chrV	549565	549814	on a v3 site	ODB-SC-0242	ODB-SC-0242	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0243	Saccharomyces cerevisiae	sc_ori:193		Likely	chrV	559891	566891	v2 record: not supported by v3 data	ODB-SC-0243			no		
 ODB-SC-0244	Saccharomyces cerevisiae	sc_ori:194	ARS523	Confirmed	chrV	569025	570090	on a v3 site	ODB-SC-0244	ODB-SC-0244	one-to-one	no	position inside the v2 interval	96
 ODB-SC-0245	Saccharomyces cerevisiae	sc_ori:679		Dubious	chrV	575578	576822	v2 record: not supported by v3 data	ODB-SC-0245			no		
@@ -249,11 +249,11 @@ ODB-SC-0247	Saccharomyces cerevisiae	sc_ori:195	ARS600.1	Confirmed	chrVI	5435	61
 ODB-SC-0248	Saccharomyces cerevisiae	sc_ori:196	ARS600.2	Confirmed	chrVI	12174	13028	on a v3 site	ODB-SC-0248	ODB-SC-0248	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0249	Saccharomyces cerevisiae	sc_ori:197	ARS600.3	Confirmed	chrVI	18682	19864	on a v3 site	ODB-SC-0249	ODB-SC-0249	one-to-one	no	position inside the v2 interval	184
 ODB-SC-0250	Saccharomyces cerevisiae	sc_ori:198	ARS600.4	Confirmed	chrVI	19669	20826	on a v3 site	ODB-SC-0250	ODB-SC-0250	one-to-one	no	position inside the v2 interval	525
-ODB-SC-0251	Saccharomyces cerevisiae	sc_ori:200	ARS601	Confirmed	chrVI	32472	32995	on a v3 site	ODB-SC-0251	ODB-SC-0252	many-to-one	no		
-ODB-SC-0252	Saccharomyces cerevisiae	sc_ori:650	ARS602	Confirmed	chrVI	32666	33247	on a v3 site	ODB-SC-0252	ODB-SC-0252	many-to-one	yes	position inside the v2 interval	38
+ODB-SC-0251	Saccharomyces cerevisiae	sc_ori:200	ARS601	Confirmed	chrVI	32472	32995	on a v3 site	ODB-SC-0251	ODB-SC-0251;ODB-SC-0252	one-to-many;many-to-one	yes	position inside the v2 interval	0
+ODB-SC-0252	Saccharomyces cerevisiae	sc_ori:650	ARS602	Confirmed	chrVI	32666	33247	on a v3 site	ODB-SC-0252	ODB-SC-0251;ODB-SC-0252	one-to-many;many-to-one	yes	position inside the v2 interval	38
 ODB-SC-0253	Saccharomyces cerevisiae	sc_ori:681		Dubious	chrVI	51814	55081	v2 record: not supported by v3 data	ODB-SC-0253			no		
 ODB-SC-0254	Saccharomyces cerevisiae	sc_ori:834		Likely	chrVI	61782	62982	on a v3 site	ODB-SC-0254	ODB-SC-0254	one-to-one	no	position inside the v2 interval	506
-ODB-SC-0255	Saccharomyces cerevisiae	sc_ori:202	ARS603	Confirmed	chrVI	68692	68871	on a v3 site	ODB-SC-0255	ODB-SC-0255	one-to-one	no	within tolerance	106
+ODB-SC-0255	Saccharomyces cerevisiae	sc_ori:202	ARS603	Confirmed	chrVI	68692	68871	on a v3 site	ODB-SC-0255	ODB-SC-0255	one-to-one	no	position inside the v2 interval	61
 ODB-SC-0256	Saccharomyces cerevisiae	sc_ori:203		Likely	chrVI	95002	103006	v2 record: not supported by v3 data	ODB-SC-0256			no		
 ODB-SC-0257	Saccharomyces cerevisiae	sc_ori:682	ARS603.1	Confirmed	chrVI	104462	104701	on a v3 site	ODB-SC-0257	ODB-SC-0257	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0258	Saccharomyces cerevisiae	sc_ori:204	ARS603.5	Confirmed	chrVI	118636	118957	on a v3 site	ODB-SC-0258	ODB-SC-0258	one-to-one	no	position inside the v2 interval	120
@@ -264,7 +264,7 @@ ODB-SC-0262	Saccharomyces cerevisiae	sc_ori:208	ARS607	Confirmed	chrVI	199394	19
 ODB-SC-0263	Saccharomyces cerevisiae	sc_ori:209	ARS608	Confirmed	chrVI	216356	216704	on a v3 site	ODB-SC-0263	ODB-SC-0263	one-to-one	no	position inside the v2 interval	8
 ODB-SC-0264	Saccharomyces cerevisiae	sc_ori:210		Dubious	chrVI	228104	243104	v2 record: not supported by v3 data	ODB-SC-0264			no		
 ODB-SC-0265	Saccharomyces cerevisiae	sc_ori:683	ARS608.5	Confirmed	chrVI	253329	253813	on a v3 site	ODB-SC-0265	ODB-SC-0265	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0266	Saccharomyces cerevisiae	sc_ori:211	ARS609	Confirmed	chrVI	256276	256431	on a v3 site	ODB-SC-0266	ODB-SC-0266	one-to-one	no	within tolerance	104
+ODB-SC-0266	Saccharomyces cerevisiae	sc_ori:211	ARS609	Confirmed	chrVI	256276	256431	on a v3 site	ODB-SC-0266	ODB-SC-0266	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0267	Saccharomyces cerevisiae	sc_ori:801		Likely	chrVI	268268	268978	v2 record: not supported by v3 data	ODB-SC-0267			no		
 ODB-SC-0268	Saccharomyces cerevisiae	sc_ori:212	ARS610	Confirmed	chrVI	269417	270035	on a v3 site	ODB-SC-0268	ODB-SC-0268	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0269	Saccharomyces cerevisiae	sc_ori:684		Dubious	chrVII	23	778	on a v3 site	ODB-SC-0269	ODB-SC-0269	one-to-one	no	position inside the v2 interval	325
@@ -323,20 +323,20 @@ ODB-SC-0321	Saccharomyces cerevisiae	sc_ori:693		Dubious	chrVII	882811	883745	v2
 ODB-SC-0322	Saccharomyces cerevisiae	sc_ori:253	ARS731.5	Confirmed	chrVII	888348	888597	on a v3 site	ODB-SC-0322	ODB-SC-0322	one-to-one	no	position inside the v2 interval	48
 ODB-SC-0323	Saccharomyces cerevisiae	sc_ori:254	ARS732	Confirmed	chrVII	916673	917168	on a v3 site	ODB-SC-0323	ODB-SC-0323	one-to-one	no	position inside the v2 interval	37
 ODB-SC-0324	Saccharomyces cerevisiae	sc_ori:839		Likely	chrVII	969738	970938	on a v3 site	ODB-SC-0324	ODB-SC-0324	one-to-one	no	position inside the v2 interval	18
-ODB-SC-0325	Saccharomyces cerevisiae	sc_ori:255	ARS733	Confirmed	chrVII	977727	977976	on a v3 site	ODB-SC-0325	ODB-SC-0325	one-to-one	no	within tolerance	175
+ODB-SC-0325	Saccharomyces cerevisiae	sc_ori:255	ARS733	Confirmed	chrVII	977727	977976	on a v3 site	ODB-SC-0325	ODB-SC-0325	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0326	Saccharomyces cerevisiae	sc_ori:256	ARS734	Confirmed	chrVII	999446	999692	on a v3 site	ODB-SC-0326	ODB-SC-0326	one-to-one	no	position inside the v2 interval	41
 ODB-SC-0327	Saccharomyces cerevisiae	sc_ori:257	ARS735	Confirmed	chrVII	1002179	1002568	on a v3 site	ODB-SC-0327	ODB-SC-0327	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0328	Saccharomyces cerevisiae	sc_ori:694		Likely	chrVII	1004194	1006098	on a v3 site	ODB-SC-0328	ODB-SC-0328	one-to-one	no	position inside the v2 interval	589
 ODB-SC-0329	Saccharomyces cerevisiae	sc_ori:258		Dubious	chrVII	1033143	1040143	v2 record: not supported by v3 data	ODB-SC-0329			no		
 ODB-SC-0330	Saccharomyces cerevisiae	sc_ori:259	ARS735.5	Confirmed	chrVII	1063250	1063711	on a v3 site	ODB-SC-0330	ODB-SC-0330	one-to-one	no	position inside the v2 interval	154
 ODB-SC-0331	Saccharomyces cerevisiae	sc_ori:695		Likely	chrVII	1073294	1074348	v2 record: not supported by v3 data	ODB-SC-0331			no		
-ODB-SC-0332	Saccharomyces cerevisiae	sc_ori:261	ARS131a	Confirmed	chrVII	1082955	1084332	on a v3 site	ODB-SC-0332	ODB-SC-0332	one-to-one	no	within tolerance	799
+ODB-SC-0332	Saccharomyces cerevisiae	sc_ori:261	ARS131a	Confirmed	chrVII	1082955	1084332	on a v3 site	ODB-SC-0332	ODB-SC-0332	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0333	Saccharomyces cerevisiae	sc_ori:262		Likely	chrVII	1089544	1090898	v2 record: not supported by v3 data	ODB-SC-0333			no		
 ODB-SC-0334	Saccharomyces cerevisiae	sc_ori:696		Dubious	chrVIII	23	1245	v2 record: not supported by v3 data	ODB-SC-0334			no		
 ODB-SC-0335	Saccharomyces cerevisiae	sc_ori:263	ARS131n	Confirmed	chrVIII	5159	6169	on a v3 site	ODB-SC-0335	ODB-SC-0335	one-to-one	no	position inside the v2 interval	215
-ODB-SC-0336	Saccharomyces cerevisiae	sc_ori:264	ARS802	Confirmed	chrVIII	7535	7783	on a v3 site	ODB-SC-0336	ODB-SC-0336	one-to-one	no	within tolerance	145
+ODB-SC-0336	Saccharomyces cerevisiae	sc_ori:264	ARS802	Confirmed	chrVIII	7535	7783	on a v3 site	ODB-SC-0336	ODB-SC-0336	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0337	Saccharomyces cerevisiae	sc_ori:265		Likely	chrVIII	9713	11568	v2 record: not supported by v3 data	ODB-SC-0337			no		
-ODB-SC-0338	Saccharomyces cerevisiae	sc_ori:266	ARS804	Confirmed	chrVIII	45591	46078	on a v3 site	ODB-SC-0338	ODB-SC-0338	one-to-one	no	position inside the v2 interval	28
+ODB-SC-0338	Saccharomyces cerevisiae	sc_ori:266	ARS804	Confirmed	chrVIII	45591	46078	on a v3 site	ODB-SC-0338	ODB-SC-0338	one-to-one	no	position inside the v2 interval	62
 ODB-SC-0339	Saccharomyces cerevisiae	sc_ori:697		Likely	chrVIII	56653	59175	v2 record: not supported by v3 data	ODB-SC-0339			no		
 ODB-SC-0340	Saccharomyces cerevisiae	sc_ori:267	ARS805	Confirmed	chrVIII	64258	64493	on a v3 site	ODB-SC-0340	ODB-SC-0340	one-to-one	no	position inside the v2 interval	3
 ODB-SC-0341	Saccharomyces cerevisiae	sc_ori:840		Dubious	chrVIII	77694	78895	v2 record: not supported by v3 data	ODB-SC-0341			no		
@@ -344,14 +344,14 @@ ODB-SC-0342	Saccharomyces cerevisiae	sc_ori:698		Dubious	chrVIII	87477	89457	v2 
 ODB-SC-0343	Saccharomyces cerevisiae	sc_ori:782	ARS805.5	Confirmed	chrVIII	94764	95197	on a v3 site	ODB-SC-0343	ODB-SC-0343	one-to-one	no	position inside the v2 interval	119
 ODB-SC-0344	Saccharomyces cerevisiae	sc_ori:699	ARS805.7	Confirmed	chrVIII	111300	111773	on a v3 site	ODB-SC-0344	ODB-SC-0344	one-to-one	no	position inside the v2 interval	121
 ODB-SC-0345	Saccharomyces cerevisiae	sc_ori:268		Likely	chrVIII	115690	117264	on a v3 site	ODB-SC-0345	ODB-SC-0345	one-to-one	no	position inside the v2 interval	149
-ODB-SC-0346	Saccharomyces cerevisiae	sc_ori:269	ARS807	Confirmed	chrVIII	133356	133600	on a v3 site	ODB-SC-0346	ODB-SC-0346	many-to-one	yes	within tolerance	398
-ODB-SC-0347	Saccharomyces cerevisiae	sc_ori:270		Likely	chrVIII	134277	135526	merged into a v3 site	ODB-SC-0346	ODB-SC-0346	many-to-one	yes	within tolerance	1025
+ODB-SC-0346	Saccharomyces cerevisiae	sc_ori:269	ARS807	Confirmed	chrVIII	133356	133600	on a v3 site	ODB-SC-0346	ODB-SC-0346	one-to-one	no	position inside the v2 interval	0
+ODB-SC-0347	Saccharomyces cerevisiae	sc_ori:270		Likely	chrVIII	134277	135526	v2 record: not supported by v3 data	ODB-SC-0347			no		
 ODB-SC-0348	Saccharomyces cerevisiae	sc_ori:647	ARS808	Confirmed	chrVIII	140349	141274	on a v3 site	ODB-SC-0348	ODB-SC-0348	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0349	Saccharomyces cerevisiae	sc_ori:271	ARS809	Confirmed	chrVIII	168540	168782	on a v3 site	ODB-SC-0349	ODB-SC-0349	one-to-one	no	position inside the v2 interval	39
 ODB-SC-0350	Saccharomyces cerevisiae	sc_ori:272		Likely	chrVIII	192468	193668	v2 record: not supported by v3 data	ODB-SC-0350			no		
 ODB-SC-0351	Saccharomyces cerevisiae	sc_ori:870		Likely	chrVIII	197823	199023	v2 record: not supported by v3 data	ODB-SC-0351			no		
 ODB-SC-0352	Saccharomyces cerevisiae	sc_ori:274	ARS810	Confirmed	chrVIII	213179	213861	on a v3 site	ODB-SC-0352	ODB-SC-0352	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0353	Saccharomyces cerevisiae	sc_ori:785		Likely	chrVIII	214885	215595	on a v3 site	ODB-SC-0353	ODB-SC-0353	one-to-one	no	position inside the v2 interval	66
+ODB-SC-0353	Saccharomyces cerevisiae	sc_ori:785		Likely	chrVIII	214885	215595	v2 record: not supported by v3 data	ODB-SC-0353			no		
 ODB-SC-0354	Saccharomyces cerevisiae	sc_ori:275		Likely	chrVIII	218343	219497	v2 record: not supported by v3 data	ODB-SC-0354			no		
 ODB-SC-0355	Saccharomyces cerevisiae	sc_ori:276	ARS813	Confirmed	chrVIII	245718	245967	on a v3 site	ODB-SC-0355	ODB-SC-0355	one-to-one	no	position inside the v2 interval	62
 ODB-SC-0356	Saccharomyces cerevisiae	sc_ori:277		Dubious	chrVIII	253469	268469	v2 record: not supported by v3 data	ODB-SC-0356			no		
@@ -367,13 +367,13 @@ ODB-SC-0365	Saccharomyces cerevisiae	sc_ori:286	ARS818.5	Confirmed	chrVIII	40601
 ODB-SC-0366	Saccharomyces cerevisiae	sc_ori:287	ARS820	Confirmed	chrVIII	447621	447855	on a v3 site	ODB-SC-0366	ODB-SC-0366	one-to-one	no	position inside the v2 interval	13
 ODB-SC-0367	Saccharomyces cerevisiae	sc_ori:700		Dubious	chrVIII	451495	453399	v2 record: not supported by v3 data	ODB-SC-0367			no		
 ODB-SC-0368	Saccharomyces cerevisiae	sc_ori:288	ARS821	Confirmed	chrVIII	474313	474797	on a v3 site	ODB-SC-0368	ODB-SC-0368	one-to-one	no	position inside the v2 interval	104
-ODB-SC-0369	Saccharomyces cerevisiae	sc_ori:289	ARS822	Confirmed	chrVIII	501755	501996	on a v3 site	ODB-SC-0369	ODB-SC-0369	one-to-one	no	within tolerance	195
+ODB-SC-0369	Saccharomyces cerevisiae	sc_ori:289	ARS822	Confirmed	chrVIII	501755	501996	on a v3 site	ODB-SC-0369	ODB-SC-0369	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0370	Saccharomyces cerevisiae	sc_ori:290		Dubious	chrVIII	504567	505211	v2 record: not supported by v3 data	ODB-SC-0370			no		
 ODB-SC-0371	Saccharomyces cerevisiae	sc_ori:291	ARS823	Confirmed	chrVIII	520020	520634	on a v3 site	ODB-SC-0371	ODB-SC-0371	one-to-one	no	position inside the v2 interval	99
 ODB-SC-0372	Saccharomyces cerevisiae	sc_ori:292	ARS823.5	Confirmed	chrVIII	535407	535840	on a v3 site	ODB-SC-0372	ODB-SC-0372	one-to-one	no	position inside the v2 interval	15
 ODB-SC-0373	Saccharomyces cerevisiae	sc_ori:701		Likely	chrVIII	550167	551321	on a v3 site	ODB-SC-0373	ODB-SC-0373	one-to-one	no	position inside the v2 interval	78
 ODB-SC-0374	Saccharomyces cerevisiae	sc_ori:803		Dubious	chrVIII	553139	553849	on a v3 site	ODB-SC-0374	ODB-SC-0374	one-to-one	no	position inside the v2 interval	97
-ODB-SC-0375	Saccharomyces cerevisiae	sc_ori:293	ARS824	Confirmed	chrVIII	556000	556331	on a v3 site	ODB-SC-0375	ODB-SC-0375	one-to-one	no	within tolerance	258
+ODB-SC-0375	Saccharomyces cerevisiae	sc_ori:293	ARS824	Confirmed	chrVIII	556000	556331	on a v3 site	ODB-SC-0375	ODB-SC-0375	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0376	Saccharomyces cerevisiae	sc_ori:702		Dubious	chrVIII	561017	562591	v2 record: not supported by v3 data	ODB-SC-0376			no		
 ODB-SC-0377	Saccharomyces cerevisiae	sc_ori:703		Dubious	chrIX	23	2400	v2 record: not supported by v3 data	ODB-SC-0377			no		
 ODB-SC-0378	Saccharomyces cerevisiae	sc_ori:294		Likely	chrIX	6794	9748	on a v3 site	ODB-SC-0378	ODB-SC-0378	one-to-one	no	position inside the v2 interval	542
@@ -388,16 +388,16 @@ ODB-SC-0386	Saccharomyces cerevisiae	sc_ori:301	ARS909	Confirmed	chrIX	105821	10
 ODB-SC-0387	Saccharomyces cerevisiae	sc_ori:302		Dubious	chrIX	112737	114306	v2 record: not supported by v3 data	ODB-SC-0387			no		
 ODB-SC-0388	Saccharomyces cerevisiae	sc_ori:303	ARS911	Confirmed	chrIX	136097	136338	on a v3 site	ODB-SC-0388	ODB-SC-0388	one-to-one	no	position inside the v2 interval	48
 ODB-SC-0389	Saccharomyces cerevisiae	sc_ori:304	ARS911.5	Confirmed	chrIX	162939	163305	on a v3 site	ODB-SC-0389	ODB-SC-0389	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0390	Saccharomyces cerevisiae	sc_ori:305	ARS912	Confirmed	chrIX	175037	175358	on a v3 site	ODB-SC-0390	ODB-SC-0390	one-to-one	no	within tolerance	233
+ODB-SC-0390	Saccharomyces cerevisiae	sc_ori:305	ARS912	Confirmed	chrIX	175037	175358	on a v3 site	ODB-SC-0390	ODB-SC-0390	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0391	Saccharomyces cerevisiae	sc_ori:306		Likely	chrIX	179594	186594	v2 record: not supported by v3 data	ODB-SC-0391			no		
 ODB-SC-0392	Saccharomyces cerevisiae	sc_ori:705		Likely	chrIX	189526	190750	on a v3 site	ODB-SC-0392	ODB-SC-0392	one-to-one	no	within tolerance	745
 ODB-SC-0393	Saccharomyces cerevisiae	sc_ori:842		Dubious	chrIX	197190	198390	v2 record: not supported by v3 data	ODB-SC-0393			no		
 ODB-SC-0394	Saccharomyces cerevisiae	sc_ori:308		Likely	chrIX	201594	208594	v2 record: not supported by v3 data	ODB-SC-0394			no		
-ODB-SC-0395	Saccharomyces cerevisiae	sc_ori:310	ARS913	Confirmed	chrIX	214678	214829	on a v3 site	ODB-SC-0395	ODB-SC-0395	one-to-one	no	within tolerance	117
+ODB-SC-0395	Saccharomyces cerevisiae	sc_ori:310	ARS913	Confirmed	chrIX	214678	214829	on a v3 site	ODB-SC-0395	ODB-SC-0395	one-to-one	no	position inside the v2 interval	65
 ODB-SC-0396	Saccharomyces cerevisiae	sc_ori:311		Likely	chrIX	216594	223594	v2 record: not supported by v3 data	ODB-SC-0396			no		
 ODB-SC-0397	Saccharomyces cerevisiae	sc_ori:706		Likely	chrIX	224946	227300	v2 record: not supported by v3 data	ODB-SC-0397			no		
 ODB-SC-0398	Saccharomyces cerevisiae	sc_ori:312		Dubious	chrIX	230261	245261	v2 record: not supported by v3 data	ODB-SC-0398			no		
-ODB-SC-0399	Saccharomyces cerevisiae	sc_ori:313	ARS913.5	Confirmed	chrIX	245697	245935	on a v3 site	ODB-SC-0399	ODB-SC-0399	one-to-one	no	within tolerance	138
+ODB-SC-0399	Saccharomyces cerevisiae	sc_ori:313	ARS913.5	Confirmed	chrIX	245697	245935	on a v3 site	ODB-SC-0399	ODB-SC-0399	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0400	Saccharomyces cerevisiae	sc_ori:314	ARS914	Confirmed	chrIX	247582	247803	on a v3 site	ODB-SC-0400	ODB-SC-0400	many-to-one	yes	position inside the v2 interval	41
 ODB-SC-0401	Saccharomyces cerevisiae	sc_ori:315		Likely	chrIX	247896	249350	merged into a v3 site	ODB-SC-0400	ODB-SC-0400	many-to-one	yes	within tolerance	890
 ODB-SC-0402	Saccharomyces cerevisiae	sc_ori:316		Likely	chrIX	279619	280819	v2 record: not supported by v3 data	ODB-SC-0402			no		
@@ -435,8 +435,8 @@ ODB-SC-0433	Saccharomyces cerevisiae	sc_ori:341		Likely	chrX	301737	308737	v2 re
 ODB-SC-0434	Saccharomyces cerevisiae	sc_ori:844		Dubious	chrX	325125	326325	v2 record: not supported by v3 data	ODB-SC-0434			no		
 ODB-SC-0435	Saccharomyces cerevisiae	sc_ori:342	ARS1011	Confirmed	chrX	337280	337529	on a v3 site	ODB-SC-0435	ODB-SC-0435	one-to-one	no	position inside the v2 interval	98
 ODB-SC-0436	Saccharomyces cerevisiae	sc_ori:711		Likely	chrX	353767	356026	v2 record: not supported by v3 data	ODB-SC-0436			no		
-ODB-SC-0437	Saccharomyces cerevisiae	sc_ori:343	ARS1012	Confirmed	chrX	374879	375122	on a v3 site	ODB-SC-0437	ODB-SC-0437	many-to-one	yes	within tolerance	124
-ODB-SC-0438	Saccharomyces cerevisiae	sc_ori:344	ARS1013	Confirmed	chrX	375705	376227	on a v3 site	ODB-SC-0438	ODB-SC-0437	many-to-one	no		
+ODB-SC-0437	Saccharomyces cerevisiae	sc_ori:343	ARS1012	Confirmed	chrX	374879	375122	on a v3 site	ODB-SC-0437	ODB-SC-0437	one-to-one	no	position inside the v2 interval	0
+ODB-SC-0438	Saccharomyces cerevisiae	sc_ori:344	ARS1013	Confirmed	chrX	375705	376227	on a v3 site	ODB-SC-0438	ODB-SC-0438	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0439	Saccharomyces cerevisiae	sc_ori:804		Dubious	chrX	405849	406559	v2 record: not supported by v3 data	ODB-SC-0439			no		
 ODB-SC-0440	Saccharomyces cerevisiae	sc_ori:345	ARS1014	Confirmed	chrX	417194	417440	on a v3 site	ODB-SC-0440	ODB-SC-0440	one-to-one	no	position inside the v2 interval	59
 ODB-SC-0441	Saccharomyces cerevisiae	sc_ori:346	ARS1015	Confirmed	chrX	442555	442965	on a v3 site	ODB-SC-0441	ODB-SC-0441	one-to-one	no	position inside the v2 interval	156
@@ -446,7 +446,7 @@ ODB-SC-0444	Saccharomyces cerevisiae	sc_ori:349		Likely	chrX	469976	479976	v2 re
 ODB-SC-0445	Saccharomyces cerevisiae	sc_ori:350	ARS1017.5	Confirmed	chrX	501901	502831	on a v3 site	ODB-SC-0445	ODB-SC-0445	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0446	Saccharomyces cerevisiae	sc_ori:351	ARS1018	Confirmed	chrX	540545	540780	on a v3 site	ODB-SC-0446	ODB-SC-0446	one-to-one	no	position inside the v2 interval	74
 ODB-SC-0447	Saccharomyces cerevisiae	sc_ori:712	ARS1018.5	Confirmed	chrX	609303	610053	on a v3 site	ODB-SC-0447	ODB-SC-0447	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0448	Saccharomyces cerevisiae	sc_ori:352	ARS1019	Confirmed	chrX	612845	613278	on a v3 site	ODB-SC-0448	ODB-SC-0448	one-to-one	no	position inside the v2 interval	64
+ODB-SC-0448	Saccharomyces cerevisiae	sc_ori:352	ARS1019	Confirmed	chrX	612845	613278	on a v3 site	ODB-SC-0448	ODB-SC-0448	one-to-one	no	position inside the v2 interval	1
 ODB-SC-0449	Saccharomyces cerevisiae	sc_ori:845		Dubious	chrX	627924	629123	v2 record: not supported by v3 data	ODB-SC-0449			no		
 ODB-SC-0450	Saccharomyces cerevisiae	sc_ori:713		Likely	chrX	644118	645072	on a v3 site	ODB-SC-0450	ODB-SC-0450	one-to-one	no	position inside the v2 interval	371
 ODB-SC-0451	Saccharomyces cerevisiae	sc_ori:353	ARS1020	Confirmed	chrX	654374	654614	on a v3 site	ODB-SC-0451	ODB-SC-0451	one-to-one	no	position inside the v2 interval	94
@@ -455,8 +455,8 @@ ODB-SC-0453	Saccharomyces cerevisiae	sc_ori:714		Dubious	chrX	701968	702982	v2 r
 ODB-SC-0454	Saccharomyces cerevisiae	sc_ori:355	ARS1022	Confirmed	chrX	711895	712142	on a v3 site	ODB-SC-0454	ODB-SC-0454	one-to-one	no	position inside the v2 interval	118
 ODB-SC-0455	Saccharomyces cerevisiae	sc_ori:863		Likely	chrX	714165	724165	v2 record: not supported by v3 data	ODB-SC-0455			no		
 ODB-SC-0456	Saccharomyces cerevisiae	sc_ori:356	ARS1023	Confirmed	chrX	729982	730513	on a v3 site	ODB-SC-0456	ODB-SC-0456	one-to-one	no	position inside the v2 interval	20
-ODB-SC-0457	Saccharomyces cerevisiae	sc_ori:358	ARS1024	Confirmed	chrX	737033	737275	on a v3 site	ODB-SC-0457	ODB-SC-0457	one-to-one	no	within tolerance	205
-ODB-SC-0458	Saccharomyces cerevisiae	sc_ori:359	ARS1025	Confirmed	chrX	744407	745008	on a v3 site	ODB-SC-0458	ODB-SC-0458	one-to-one	no	within tolerance	600
+ODB-SC-0457	Saccharomyces cerevisiae	sc_ori:358	ARS1024	Confirmed	chrX	737033	737275	on a v3 site	ODB-SC-0457	ODB-SC-0457	one-to-one	no	position inside the v2 interval	0
+ODB-SC-0458	Saccharomyces cerevisiae	sc_ori:359	ARS1025	Confirmed	chrX	744407	745008	on a v3 site	ODB-SC-0458	ODB-SC-0458	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0459	Saccharomyces cerevisiae	sc_ori:360		Likely	chrXI	23	2745	v2 record: not supported by v3 data	ODB-SC-0459			no		
 ODB-SC-0460	Saccharomyces cerevisiae	sc_ori:361		Likely	chrXI	7396	9006	v2 record: not supported by v3 data	ODB-SC-0460			no		
 ODB-SC-0461	Saccharomyces cerevisiae	sc_ori:362		Likely	chrXI	15455	16165	on a v3 site	ODB-SC-0461	ODB-SC-0461	one-to-one	no	position inside the v2 interval	218
@@ -475,7 +475,7 @@ ODB-SC-0473	Saccharomyces cerevisiae	sc_ori:716	ARS1106.5	Confirmed	chrXI	199892
 ODB-SC-0474	Saccharomyces cerevisiae	sc_ori:373	ARS1106.7	Confirmed	chrXI	213438	213743	on a v3 site	ODB-SC-0474	ODB-SC-0474	one-to-one	no	position inside the v2 interval	33
 ODB-SC-0475	Saccharomyces cerevisiae	sc_ori:717		Likely	chrXI	235651	236935	on a v3 site	ODB-SC-0475	ODB-SC-0475	one-to-one	no	position inside the v2 interval	2
 ODB-SC-0476	Saccharomyces cerevisiae	sc_ori:374	ARS1107	Confirmed	chrXI	257749	258198	on a v3 site	ODB-SC-0476	ODB-SC-0476	one-to-one	no	position inside the v2 interval	6
-ODB-SC-0477	Saccharomyces cerevisiae	sc_ori:375	ARS1107.5	Confirmed	chrXI	302511	302883	on a v3 site	ODB-SC-0477	ODB-SC-0477	one-to-one	no	within tolerance	321
+ODB-SC-0477	Saccharomyces cerevisiae	sc_ori:375	ARS1107.5	Confirmed	chrXI	302511	302883	on a v3 site	ODB-SC-0477	ODB-SC-0477	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0478	Saccharomyces cerevisiae	sc_ori:376		Dubious	chrXI	314028	315316	v2 record: not supported by v3 data	ODB-SC-0478			no		
 ODB-SC-0479	Saccharomyces cerevisiae	sc_ori:718		Dubious	chrXI	326512	327426	v2 record: not supported by v3 data	ODB-SC-0479			no		
 ODB-SC-0480	Saccharomyces cerevisiae	sc_ori:377	ARS1109	Confirmed	chrXI	329681	329930	on a v3 site	ODB-SC-0480	ODB-SC-0480	one-to-one	no	position inside the v2 interval	34
@@ -504,10 +504,10 @@ ODB-SC-0502	Saccharomyces cerevisiae	sc_ori:392		Likely	chrXI	658649	666788	on a
 ODB-SC-0503	Saccharomyces cerevisiae	sc_ori:393		Likely	chrXII	23	2077	v2 record: not supported by v3 data	ODB-SC-0503			no		
 ODB-SC-0504	Saccharomyces cerevisiae	sc_ori:721		Dubious	chrXII	5107	7993	on a v3 site	ODB-SC-0504	ODB-SC-0504	one-to-one	no	position inside the v2 interval	581
 ODB-SC-0505	Saccharomyces cerevisiae	sc_ori:394		Dubious	chrXII	10642	13971	on a v3 site	ODB-SC-0505	ODB-SC-0505	one-to-one	no	position inside the v2 interval	275
-ODB-SC-0506	Saccharomyces cerevisiae	sc_ori:395		Dubious	chrXII	28749	32505	on a v3 site	ODB-SC-0506	ODB-SC-0506	one-to-one	no	position inside the v2 interval	1152
+ODB-SC-0506	Saccharomyces cerevisiae	sc_ori:395		Dubious	chrXII	28749	32505	on a v3 site	ODB-SC-0506	ODB-SC-0506	one-to-one	no	position inside the v2 interval	1111
 ODB-SC-0507	Saccharomyces cerevisiae	sc_ori:396	ARS1203	Confirmed	chrXII	51861	52211	on a v3 site	ODB-SC-0507	ODB-SC-0507	one-to-one	no	position inside the v2 interval	113
 ODB-SC-0508	Saccharomyces cerevisiae	sc_ori:397		Dubious	chrXII	70575	72393	v2 record: not supported by v3 data	ODB-SC-0508			no		
-ODB-SC-0509	Saccharomyces cerevisiae	sc_ori:398	ARS1205	Confirmed	chrXII	76712	77164	on a v3 site	ODB-SC-0509	ODB-SC-0509;ODB-SC-0907	one-to-many	yes	position inside the v2 interval	6
+ODB-SC-0509	Saccharomyces cerevisiae	sc_ori:398	ARS1205	Confirmed	chrXII	76712	77164	on a v3 site	ODB-SC-0509	ODB-SC-0509	one-to-one	no	position inside the v2 interval	6
 ODB-SC-0510	Saccharomyces cerevisiae	sc_ori:399	ARS1206	Confirmed	chrXII	91418	91660	on a v3 site	ODB-SC-0510	ODB-SC-0510	one-to-one	no	position inside the v2 interval	70
 ODB-SC-0511	Saccharomyces cerevisiae	sc_ori:807	ARS1206.5	Confirmed	chrXII	93167	93660	on a v3 site	ODB-SC-0511	ODB-SC-0511	one-to-one	no	position inside the v2 interval	29
 ODB-SC-0512	Saccharomyces cerevisiae	sc_ori:400		Dubious	chrXII	139294	140448	on a v3 site	ODB-SC-0512	ODB-SC-0512	one-to-one	no	position inside the v2 interval	104
@@ -541,7 +541,7 @@ ODB-SC-0539	Saccharomyces cerevisiae	sc_ori:725		Dubious	chrXII	606423	607627	v2
 ODB-SC-0540	Saccharomyces cerevisiae	sc_ori:874		Dubious	chrXII	612500	622500	v2 record: not supported by v3 data	ODB-SC-0540			no		
 ODB-SC-0541	Saccharomyces cerevisiae	sc_ori:422	ARS1219	Confirmed	chrXII	622672	623123	on a v3 site	ODB-SC-0541	ODB-SC-0541	one-to-one	no	position inside the v2 interval	84
 ODB-SC-0542	Saccharomyces cerevisiae	sc_ori:423		Dubious	chrXII	637013	639757	v2 record: not supported by v3 data	ODB-SC-0542			no		
-ODB-SC-0543	Saccharomyces cerevisiae	sc_ori:726	ARS1219.7	Confirmed	chrXII	644937	645426	on a v3 site	ODB-SC-0543	ODB-SC-0543	one-to-one	no	within tolerance	270
+ODB-SC-0543	Saccharomyces cerevisiae	sc_ori:726	ARS1219.7	Confirmed	chrXII	644937	645426	on a v3 site	ODB-SC-0543	ODB-SC-0543	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0544	Saccharomyces cerevisiae	sc_ori:425	ARS1220	Confirmed	chrXII	659823	660072	on a v3 site	ODB-SC-0544	ODB-SC-0544	one-to-one	no	position inside the v2 interval	15
 ODB-SC-0545	Saccharomyces cerevisiae	sc_ori:426	ARS1220.5	Confirmed	chrXII	687249	687738	on a v3 site	ODB-SC-0545	ODB-SC-0545	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0546	Saccharomyces cerevisiae	sc_ori:427		Dubious	chrXII	720284	721918	v2 record: not supported by v3 data	ODB-SC-0546			no		
@@ -563,7 +563,7 @@ ODB-SC-0561	Saccharomyces cerevisiae	sc_ori:440		Dubious	chrXII	930391	931564	v2
 ODB-SC-0562	Saccharomyces cerevisiae	sc_ori:442	ARS1231	Confirmed	chrXII	947912	948362	on a v3 site	ODB-SC-0562	ODB-SC-0562	one-to-one	no	position inside the v2 interval	113
 ODB-SC-0563	Saccharomyces cerevisiae	sc_ori:443		Dubious	chrXII	972205	982205	v2 record: not supported by v3 data	ODB-SC-0563			no		
 ODB-SC-0564	Saccharomyces cerevisiae	sc_ori:444	ARS1232	Confirmed	chrXII	1007185	1007475	on a v3 site	ODB-SC-0564	ODB-SC-0564	one-to-one	no	position inside the v2 interval	135
-ODB-SC-0565	Saccharomyces cerevisiae	sc_ori:445	ARS1233	Confirmed	chrXII	1013794	1014022	on a v3 site	ODB-SC-0565	ODB-SC-0565	one-to-one	no	within tolerance	170
+ODB-SC-0565	Saccharomyces cerevisiae	sc_ori:445	ARS1233	Confirmed	chrXII	1013794	1014022	on a v3 site	ODB-SC-0565	ODB-SC-0565	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0566	Saccharomyces cerevisiae	sc_ori:446		Likely	chrXII	1016309	1023309	v2 record: not supported by v3 data	ODB-SC-0566			no		
 ODB-SC-0567	Saccharomyces cerevisiae	sc_ori:447	ARS1234	Confirmed	chrXII	1023972	1024212	on a v3 site	ODB-SC-0567	ODB-SC-0567	one-to-one	no	position inside the v2 interval	20
 ODB-SC-0568	Saccharomyces cerevisiae	sc_ori:648		Likely	chrXII	1042802	1043956	on a v3 site	ODB-SC-0568	ODB-SC-0568	one-to-one	no	position inside the v2 interval	284
@@ -582,7 +582,7 @@ ODB-SC-0580	Saccharomyces cerevisiae	sc_ori:733		Likely	chrXIII	44666	45681	v2 r
 ODB-SC-0581	Saccharomyces cerevisiae	sc_ori:456	ARS1304.5	Confirmed	chrXIII	49645	50141	on a v3 site	ODB-SC-0581	ODB-SC-0581	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0582	Saccharomyces cerevisiae	sc_ori:875		Dubious	chrXIII	50257	65257	v2 record: not supported by v3 data	ODB-SC-0582			no		
 ODB-SC-0583	Saccharomyces cerevisiae	sc_ori:734	ARS1304.7	Confirmed	chrXIII	73874	74373	on a v3 site	ODB-SC-0583	ODB-SC-0583	one-to-one	no	position inside the v2 interval	0
-ODB-SC-0584	Saccharomyces cerevisiae	sc_ori:457	ARS1305	Confirmed	chrXIII	94216	94463	on a v3 site	ODB-SC-0584	ODB-SC-0584	one-to-one	no	within tolerance	125
+ODB-SC-0584	Saccharomyces cerevisiae	sc_ori:457	ARS1305	Confirmed	chrXIII	94216	94463	on a v3 site	ODB-SC-0584	ODB-SC-0584	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0585	Saccharomyces cerevisiae	sc_ori:458		Dubious	chrXIII	111844	113013	v2 record: not supported by v3 data	ODB-SC-0585			no		
 ODB-SC-0586	Saccharomyces cerevisiae	sc_ori:459	ARS1307	Confirmed	chrXIII	137299	137548	on a v3 site	ODB-SC-0586	ODB-SC-0586	one-to-one	no	position inside the v2 interval	35
 ODB-SC-0587	Saccharomyces cerevisiae	sc_ori:460	ARS1307.5	Confirmed	chrXIII	158846	159279	on a v3 site	ODB-SC-0587	ODB-SC-0587	one-to-one	no	position inside the v2 interval	72
@@ -603,7 +603,7 @@ ODB-SC-0601	Saccharomyces cerevisiae	sc_ori:849		Dubious	chrXIII	394801	396001	v
 ODB-SC-0602	Saccharomyces cerevisiae	sc_ori:738		Dubious	chrXIII	416374	418128	v2 record: not supported by v3 data	ODB-SC-0602			no		
 ODB-SC-0603	Saccharomyces cerevisiae	sc_ori:469		Likely	chrXIII	420430	421630	v2 record: not supported by v3 data	ODB-SC-0603			no		
 ODB-SC-0604	Saccharomyces cerevisiae	sc_ori:470	ARS1315	Confirmed	chrXIII	432852	433348	on a v3 site	ODB-SC-0604	ODB-SC-0604	one-to-one	no	position inside the v2 interval	42
-ODB-SC-0605	Saccharomyces cerevisiae	sc_ori:471	ARS1316	Confirmed	chrXIII	468178	468469	on a v3 site	ODB-SC-0605	ODB-SC-0605	one-to-one	no	within tolerance	163
+ODB-SC-0605	Saccharomyces cerevisiae	sc_ori:471	ARS1316	Confirmed	chrXIII	468178	468469	on a v3 site	ODB-SC-0605	ODB-SC-0605	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0606	Saccharomyces cerevisiae	sc_ori:472		Dubious	chrXIII	477106	478801	v2 record: not supported by v3 data	ODB-SC-0606			no		
 ODB-SC-0607	Saccharomyces cerevisiae	sc_ori:473		Likely	chrXIII	480234	483638	on a v3 site	ODB-SC-0607	ODB-SC-0607	one-to-one	no	position inside the v2 interval	163
 ODB-SC-0608	Saccharomyces cerevisiae	sc_ori:474		Dubious	chrXIII	489951	491961	v2 record: not supported by v3 data	ODB-SC-0608			no		
@@ -613,7 +613,7 @@ ODB-SC-0611	Saccharomyces cerevisiae	sc_ori:477		Dubious	chrXIII	542381	543478	v
 ODB-SC-0612	Saccharomyces cerevisiae	sc_ori:478	ARS1322	Confirmed	chrXIII	554393	554751	on a v3 site	ODB-SC-0612	ODB-SC-0612	one-to-one	no	position inside the v2 interval	142
 ODB-SC-0613	Saccharomyces cerevisiae	sc_ori:739		Likely	chrXIII	568129	569098	on a v3 site	ODB-SC-0613	ODB-SC-0613	one-to-one	no	position inside the v2 interval	92
 ODB-SC-0614	Saccharomyces cerevisiae	sc_ori:479		Likely	chrXIII	569501	577501	v2 record: not supported by v3 data	ODB-SC-0614			no		
-ODB-SC-0615	Saccharomyces cerevisiae	sc_ori:480	ARS1323	Confirmed	chrXIII	611274	611489	on a v3 site	ODB-SC-0615	ODB-SC-0615	one-to-one	no	within tolerance	114
+ODB-SC-0615	Saccharomyces cerevisiae	sc_ori:480	ARS1323	Confirmed	chrXIII	611274	611489	on a v3 site	ODB-SC-0615	ODB-SC-0615	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0616	Saccharomyces cerevisiae	sc_ori:481	ARS1324	Confirmed	chrXIII	634480	634715	on a v3 site	ODB-SC-0616	ODB-SC-0616	one-to-one	no	position inside the v2 interval	25
 ODB-SC-0617	Saccharomyces cerevisiae	sc_ori:482	ARS1325	Confirmed	chrXIII	649308	649552	on a v3 site	ODB-SC-0617	ODB-SC-0617	one-to-one	no	position inside the v2 interval	19
 ODB-SC-0618	Saccharomyces cerevisiae	sc_ori:483	ARS1326	Confirmed	chrXIII	688767	689222	on a v3 site	ODB-SC-0618	ODB-SC-0618	one-to-one	no	position inside the v2 interval	13
@@ -705,7 +705,7 @@ ODB-SC-0703	Saccharomyces cerevisiae	sc_ori:817		Dubious	chrXV	268585	269295	on 
 ODB-SC-0704	Saccharomyces cerevisiae	sc_ori:554	ARS1511	Confirmed	chrXV	277529	277778	on a v3 site	ODB-SC-0704	ODB-SC-0704	one-to-one	no	position inside the v2 interval	32
 ODB-SC-0705	Saccharomyces cerevisiae	sc_ori:555	ARS1512	Confirmed	chrXV	308969	309462	on a v3 site	ODB-SC-0705	ODB-SC-0705	one-to-one	no	position inside the v2 interval	8
 ODB-SC-0706	Saccharomyces cerevisiae	sc_ori:747		Likely	chrXV	331493	332707	v2 record: not supported by v3 data	ODB-SC-0706			no		
-ODB-SC-0707	Saccharomyces cerevisiae	sc_ori:556	ARS1513	Confirmed	chrXV	337279	337528	on a v3 site	ODB-SC-0707	ODB-SC-0707	one-to-one	no	within tolerance	148
+ODB-SC-0707	Saccharomyces cerevisiae	sc_ori:556	ARS1513	Confirmed	chrXV	337279	337528	on a v3 site	ODB-SC-0707	ODB-SC-0707	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0708	Saccharomyces cerevisiae	sc_ori:748		Likely	chrXV	347634	348863	on a v3 site	ODB-SC-0708	ODB-SC-0708	one-to-one	no	position inside the v2 interval	84
 ODB-SC-0709	Saccharomyces cerevisiae	sc_ori:557		Likely	chrXV	353744	354888	v2 record: not supported by v3 data	ODB-SC-0709			no		
 ODB-SC-0710	Saccharomyces cerevisiae	sc_ori:749		Likely	chrXV	371694	372628	on a v3 site	ODB-SC-0710	ODB-SC-0710	one-to-one	no	position inside the v2 interval	64
@@ -721,7 +721,7 @@ ODB-SC-0719	Saccharomyces cerevisiae	sc_ori:853		Likely	chrXV	514258	515458	on a
 ODB-SC-0720	Saccharomyces cerevisiae	sc_ori:563	ARS1515.7	Confirmed	chrXV	520541	521040	on a v3 site	ODB-SC-0720	ODB-SC-0720	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0721	Saccharomyces cerevisiae	sc_ori:564	ARS1516	Confirmed	chrXV	566409	566643	on a v3 site	ODB-SC-0721	ODB-SC-0721	one-to-one	no	position inside the v2 interval	107
 ODB-SC-0722	Saccharomyces cerevisiae	sc_ori:753		Likely	chrXV	575463	578947	v2 record: not supported by v3 data	ODB-SC-0722			no		
-ODB-SC-0723	Saccharomyces cerevisiae	sc_ori:566	ARS1517	Confirmed	chrXV	600885	600960	on a v3 site	ODB-SC-0723	ODB-SC-0723	one-to-one	no	within tolerance	44
+ODB-SC-0723	Saccharomyces cerevisiae	sc_ori:566	ARS1517	Confirmed	chrXV	600885	600960	on a v3 site	ODB-SC-0723	ODB-SC-0723	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0724	Saccharomyces cerevisiae	sc_ori:567		Likely	chrXV	601221	608221	v2 record: not supported by v3 data	ODB-SC-0724			no		
 ODB-SC-0725	Saccharomyces cerevisiae	sc_ori:568		Likely	chrXV	616913	618427	on a v3 site	ODB-SC-0725	ODB-SC-0725	one-to-one	no	position inside the v2 interval	333
 ODB-SC-0726	Saccharomyces cerevisiae	sc_ori:854		Dubious	chrXV	631059	632259	v2 record: not supported by v3 data	ODB-SC-0726			no		
@@ -742,7 +742,7 @@ ODB-SC-0740	Saccharomyces cerevisiae	sc_ori:578	ARS1526	Confirmed	chrXV	874193	8
 ODB-SC-0741	Saccharomyces cerevisiae	sc_ori:857		Dubious	chrXV	882656	885356	v2 record: not supported by v3 data	ODB-SC-0741			no		
 ODB-SC-0742	Saccharomyces cerevisiae	sc_ori:755		Likely	chrXV	898610	900574	v2 record: not supported by v3 data	ODB-SC-0742			no		
 ODB-SC-0743	Saccharomyces cerevisiae	sc_ori:579		Dubious	chrXV	901390	903154	v2 record: not supported by v3 data	ODB-SC-0743			no		
-ODB-SC-0744	Saccharomyces cerevisiae	sc_ori:580	ARS1528	Confirmed	chrXV	908295	908544	on a v3 site	ODB-SC-0744	ODB-SC-0744	one-to-one	no	within tolerance	309
+ODB-SC-0744	Saccharomyces cerevisiae	sc_ori:580	ARS1528	Confirmed	chrXV	908295	908544	on a v3 site	ODB-SC-0744	ODB-SC-0744	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0745	Saccharomyces cerevisiae	sc_ori:582		Likely	chrXV	945357	946557	v2 record: not supported by v3 data	ODB-SC-0745			no		
 ODB-SC-0746	Saccharomyces cerevisiae	sc_ori:583	ARS1529	Confirmed	chrXV	981461	981697	on a v3 site	ODB-SC-0746	ODB-SC-0746	one-to-one	no	position inside the v2 interval	27
 ODB-SC-0747	Saccharomyces cerevisiae	sc_ori:756		Likely	chrXV	997710	999364	on a v3 site	ODB-SC-0747	ODB-SC-0747	one-to-one	no	position inside the v2 interval	245
@@ -768,7 +768,7 @@ ODB-SC-0766	Saccharomyces cerevisiae	sc_ori:597		Likely	chrXVI	161694	163448	on 
 ODB-SC-0767	Saccharomyces cerevisiae	sc_ori:598		Likely	chrXVI	178644	179828	on a v3 site	ODB-SC-0767	ODB-SC-0767	one-to-one	no	position inside the v2 interval	74
 ODB-SC-0768	Saccharomyces cerevisiae	sc_ori:599		Likely	chrXVI	189964	191458	on a v3 site	ODB-SC-0768	ODB-SC-0768	one-to-one	no	position inside the v2 interval	176
 ODB-SC-0769	Saccharomyces cerevisiae	sc_ori:762		Likely	chrXVI	194904	196098	v2 record: not supported by v3 data	ODB-SC-0769			no		
-ODB-SC-0770	Saccharomyces cerevisiae	sc_ori:601	ARS1609	Confirmed	chrXVI	210468	211724	on a v3 site	ODB-SC-0770	ODB-SC-0770	one-to-one	no	position inside the v2 interval	220
+ODB-SC-0770	Saccharomyces cerevisiae	sc_ori:601	ARS1609	Confirmed	chrXVI	210468	211724	on a v3 site	ODB-SC-0770	ODB-SC-0770	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0771	Saccharomyces cerevisiae	sc_ori:602		Likely	chrXVI	214487	216512	v2 record: not supported by v3 data	ODB-SC-0771			no		
 ODB-SC-0772	Saccharomyces cerevisiae	sc_ori:603		Dubious	chrXVI	219588	220667	v2 record: not supported by v3 data	ODB-SC-0772			no		
 ODB-SC-0773	Saccharomyces cerevisiae	sc_ori:763		Likely	chrXVI	241224	242268	on a v3 site	ODB-SC-0773	ODB-SC-0773	one-to-one	no	position inside the v2 interval	123
@@ -814,7 +814,7 @@ ODB-SC-0812	Saccharomyces cerevisiae	sc_ori:627		Likely	chrXVI	687138	694138	v2 
 ODB-SC-0813	Saccharomyces cerevisiae	sc_ori:628	ARS1625	Confirmed	chrXVI	695437	695686	on a v3 site	ODB-SC-0813	ODB-SC-0813	one-to-one	no	position inside the v2 interval	62
 ODB-SC-0814	Saccharomyces cerevisiae	sc_ori:773		Dubious	chrXVI	700767	701936	v2 record: not supported by v3 data	ODB-SC-0814			no		
 ODB-SC-0815	Saccharomyces cerevisiae	sc_ori:774		Likely	chrXVI	728397	729211	on a v3 site	ODB-SC-0815	ODB-SC-0815	one-to-one	no	position inside the v2 interval	79
-ODB-SC-0816	Saccharomyces cerevisiae	sc_ori:629	ARS1626	Confirmed	chrXVI	749098	749345	on a v3 site	ODB-SC-0816	ODB-SC-0816	one-to-one	no	within tolerance	131
+ODB-SC-0816	Saccharomyces cerevisiae	sc_ori:629	ARS1626	Confirmed	chrXVI	749098	749345	on a v3 site	ODB-SC-0816	ODB-SC-0816	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0817	Saccharomyces cerevisiae	sc_ori:630	ARS1626.5	Confirmed	chrXVI	776925	777156	on a v3 site	ODB-SC-0817	ODB-SC-0817	one-to-one	no	position inside the v2 interval	50
 ODB-SC-0818	Saccharomyces cerevisiae	sc_ori:631	ARS1627	Confirmed	chrXVI	819159	819399	on a v3 site	ODB-SC-0818	ODB-SC-0818	one-to-one	no	position inside the v2 interval	1
 ODB-SC-0819	Saccharomyces cerevisiae	sc_ori:775		Likely	chrXVI	822999	825393	v2 record: not supported by v3 data	ODB-SC-0819			no		
@@ -822,7 +822,7 @@ ODB-SC-0820	Saccharomyces cerevisiae	sc_ori:632	ARS1628	Confirmed	chrXVI	842652	
 ODB-SC-0821	Saccharomyces cerevisiae	sc_ori:633		Likely	chrXVI	850013	851130	on a v3 site	ODB-SC-0821	ODB-SC-0821	one-to-one	no	position inside the v2 interval	55
 ODB-SC-0822	Saccharomyces cerevisiae	sc_ori:776		Likely	chrXVI	863309	864673	on a v3 site	ODB-SC-0822	ODB-SC-0822	one-to-one	no	position inside the v2 interval	195
 ODB-SC-0823	Saccharomyces cerevisiae	sc_ori:634		Dubious	chrXVI	865193	880193	v2 record: not supported by v3 data	ODB-SC-0823			no		
-ODB-SC-0824	Saccharomyces cerevisiae	sc_ori:635	ARS1630	Confirmed	chrXVI	880860	881108	on a v3 site	ODB-SC-0824	ODB-SC-0824	one-to-one	no	within tolerance	322
+ODB-SC-0824	Saccharomyces cerevisiae	sc_ori:635	ARS1630	Confirmed	chrXVI	880860	881108	on a v3 site	ODB-SC-0824	ODB-SC-0824	one-to-one	no	position inside the v2 interval	0
 ODB-SC-0825	Saccharomyces cerevisiae	sc_ori:636		Dubious	chrXVI	902212	917212	v2 record: not supported by v3 data	ODB-SC-0825			no		
 ODB-SC-0826	Saccharomyces cerevisiae	sc_ori:821		Likely	chrXVI	929731	930441	on a v3 site	ODB-SC-0826	ODB-SC-0826	one-to-one	no	within tolerance	366
 ODB-SC-0827	Saccharomyces cerevisiae	sc_ori:637	ARS1631	Confirmed	chrXVI	932982	933229	on a v3 site	ODB-SC-0827	ODB-SC-0827	one-to-one	no	position inside the v2 interval	0

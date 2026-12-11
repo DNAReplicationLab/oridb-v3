@@ -22,47 +22,57 @@ calls, assays attached to every site they overlap), the rule here supersedes it.
 ## The tiers
 
 <!-- BEGIN generated:tier-steps -->
-1. **Sites from calls.** The MCM calls (Foss 2024, rank <= 500) are merged into loci by single linkage at 1160 bp, except that two calls lying in positive assays that name different OriDB v2 origins are never joined. A locus is positioned at its best-ranked call and spans its calls.
-2. **Ok-seq peaks.** Each Ok-seq peak joins its nearest MCM locus, when the peak +/- 1160 bp overlaps the locus. A peak that reaches no locus makes an Ok-seq-only site of peak +/- 1160 bp; overlapping ones are one site.
-3. **Assays.** Each positive assay record supports one site: the origin it names, otherwise the site it covers most. A record that reaches no site makes an assay-only site at its fragment. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity.
-4. **Tiers.** **Confirmed** if a positive assay record is attached. Otherwise **Likely** if the site has an MCM call and an Ok-seq peak, and **Dubious** if it has one of them.
-5. **OriDB v2 records** link to the site whose position lies inside the v2 interval or within the support limit of it, and keep their accession there. A v2 record that links to no site is kept, with its accession, as "v2 record: not supported by v3 data".
-6. S. pombe has no registered dataset yet: its sites are **Not assessed** unless Confirmed.
+1. **Origins defined by assays.** Positive plasmid ARS assays and positive 2D gels define origins; high-throughput ARS-seq never does. The records that name one OriDB v2 origin are one origin (a record with no name names the v2 record it overlaps most). Its interval is its smallest positive ARS fragment, or its smallest 2D-gel fragment where it has no ARS record. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity.
+2. **MCM calls.** Each MCM call (Foss 2024, rank <= 500) is given the interval call +/- 90 bp. A call joins the nearest assay-defined origin when it lies within 1160 bp of the origin's fragment, or of a call that has joined it; the fragment stays the interval, even where a call lies outside it. The other calls are merged by single linkage at 1160 bp into MCM origins, which run from the first call - 90 bp to the last call + 90 bp. A call never joins two assay-defined origins.
+3. **Position.** An MCM origin is positioned at its best-ranked call. An assay-defined origin is positioned at its best-ranked MCM call if that call lies inside its fragment, and otherwise at the fragment's midpoint.
+4. **Ok-seq peaks.** Each Ok-seq peak is given the interval peak +/- 1160 bp and joins the nearest origin whose interval it overlaps. A peak that reaches no origin makes an Ok-seq-only origin of peak +/- 1160 bp; overlapping ones are one origin.
+5. **Tiers.** **Confirmed** if a positive assay record defines the origin. Otherwise **Likely** if the origin has an MCM call and an Ok-seq peak, and **Dubious** if it has one of them.
+6. **OriDB v2 records** link to the origin whose position lies inside the v2 interval or within the support limit of it, and keep their accession there; a v2 record that positive assays name keeps it on the origin those assays define. A v2 record that links to no origin is kept, with its accession, as "v2 record: not supported by v3 data".
+7. S. pombe has no registered dataset yet: its sites are **Not assessed** unless Confirmed.
 <!-- END generated:tier-steps -->
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.3`, generated 2026-12-10: 1,678 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 796 assay records, 1,667 elements and 66 cited publications. 112 site(s) have no OriDB v2 record; 13 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.3.1`, generated 2026-12-11: 1,677 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 799 assay records, 1,667 elements and 66 cited publications. 110 site(s) have no OriDB v2 record; 15 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
-| Rows of origins.tsv | 937 | 741 |
+| Rows of origins.tsv | 936 | 741 |
 | Confirmed | 420 | 48 |
 | Likely | 13 | 0 |
-| Dubious | 184 | 0 |
-| v2 record: not supported by v3 data | 320 | 0 |
+| Dubious | 181 | 0 |
+| v2 record: not supported by v3 data | 322 | 0 |
 | Not assessed | 0 | 693 |
 
 | *S. cerevisiae* row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
 |---|---:|---:|---:|---:|
-| mcm_locus | 359 | 13 | 81 | 0 |
-| okseq_only | 6 | 0 | 103 | 0 |
-| assay_only | 55 | 0 | 0 | 0 |
-| v2_record | 0 | 0 | 0 | 320 |
+| mcm_locus | 360 | 13 | 79 | 0 |
+| okseq_only | 7 | 0 | 102 | 0 |
+| assay_only | 53 | 0 | 0 | 0 |
+| v2_record | 0 | 0 | 0 | 322 |
 <!-- END generated:counts -->
 
 The table of how the 2012 tiers moved is on the site's Release notes page.
 
-## The v3-first catalogue (3.0.0-trial.3)
+## The v3-first catalogue (3.0.0-trial.3, origin intervals since 3.0.0-trial.3.1)
+
+Since 3.0.0-trial.3.1 origins are defined first by their assays and only then by the
+genome-wide calls, and every call that gives a single base counts for a functional
+interval (curator decisions of 11 December 2026). `start` and `end` in `origins.tsv` are
+that functional interval; `interval_basis` and `position_basis` say how each row's
+interval and position were set. The parameters are set once, in
+`bin/oridb/release.py` (`SITE_PARAMETERS`), and recorded in `release.json`
+(`tiers.site_construction.parameters`); the merge distance and the Ok-seq half-width are
+under review.
 
 | step | rule | where |
 |---|---|---|
-| MCM loci | Foss 2024 calls of rank <= 500 merged by single linkage at 1,160 bp; two calls lying in positive assays that name different v2 origins are never joined, even through a chain. Position: the best-ranked call. Interval: first to last call. | `sites` |
-| Ok-seq | Each McGuffee 2013 peak joins its nearest MCM locus, when peak +/- 1,160 bp overlaps the locus interval; otherwise it makes an Ok-seq-only site (peak +/- 1,160 bp), and overlapping ones are one site. Exclusive for display as well as tiers. | `sites` |
-| v2 records | A v2 record links to a site whose position lies inside the v2 interval or within tolerance (500 bp, or 1,160 bp for an Ok-seq-only site, plus min(half-width, 500 bp)). | `associate_v2` |
-| assays | One record, one site: the site the named v2 record links to (by the record's `name`, or a curated row's `site`), else the call-built site it covers most (fraction of the site interval, then nearest position). A record that reaches no call-built site makes an assay-only site: its narrowest fragment, positioned at the fragment's midpoint. | `attach_evidence` |
-| accessions | A v2 record keeps its accession on its site; one-to-many: the best-ranked site takes it; many-to-one: one record keeps it (the one a positive assay at the site names; then position inside; then v2 status; then distance) and the others are merged into it, unless their own positive assays name them, in which case they keep their accession on an assay-only site of those assays. A site with no v2 record takes a new accession, frozen by `bin/freeze_accessions.py`. | `associate_v2.assign_accessions` |
-| ARS-negative | Only when one negative fragment, or several together, span the row's interval (`union_covers`); a partial negative is shown without the flag. | `attach_evidence` |
-| tiers | Confirmed: an attached positive assay. Likely: an MCM call and an assigned Ok-seq peak. Dubious: one of them. v2 record: not supported by v3 data: a class for unmatched v2 records. | `tier` |
+| assay-defined origins | Positive plasmid ARS assays (v2 `sc_cloned_ori`, and Liachko et al. 2013 Table S3, `Liachko2013_S3`: manual assays of single fragments, not ARS-seq) and positive 2D gels, at every strength grade. The records that name one v2 record are one origin (by the record's `name`, a curated row's `site`, or, for a record with no name, the v2 record it overlaps most). Interval: the smallest positive ARS fragment, or the smallest 2D-gel fragment where there is no ARS record. Position: the best-ranked Foss call if it lies inside the fragment, otherwise the fragment's midpoint. High-throughput ARS-seq never defines an origin. | `sites` (`assay_groups`, `defining_fragment`) |
+| MCM calls | Foss 2024 calls of rank <= `foss_rank_max` (500). A call joins the nearest assay-defined origin within `merge_distance_bp` (1,160 bp) of its fragment (0 inside) or of a call that has joined it; the fragment stays the interval. The other calls merge by single linkage at `merge_distance_bp` into MCM origins: interval first call - `mcm_half_width_bp` (90 bp) to last call + 90 bp; position the best-ranked call. A call never joins two assay-defined origins. | `sites` (`join_assay_origins`, `mcm_loci`) |
+| Ok-seq | Each McGuffee 2013 peak joins the nearest origin whose interval overlaps peak +/- `okseq_half_width_bp` (1,160 bp): 1,250 bp from a lone Foss call, 1,160 bp from a fragment edge. Otherwise it makes an Ok-seq-only origin (peak +/- 1,160 bp), and overlapping ones are one origin. Exclusive for display as well as tiers. | `sites` (`assign_peaks`, `okseq_only`) |
+| v2 records | A v2 record links to an origin whose position lies inside the v2 interval or within tolerance (500 bp, or 1,160 bp for an origin positioned by an Ok-seq peak, plus min(half-width, 500 bp)), and to the origin its own positive assays define. | `associate_v2` |
+| accessions | A v2 record keeps its accession on the origin its own assays define, else on its best-ranked origin; many-to-one: one record keeps it (the one a positive assay at the origin names; then position inside; then v2 status; then distance) and the others are merged into it. An origin with no v2 record takes a new accession, frozen by `bin/freeze_accessions.py`; a frozen accession that no origin claims any more is merged into the origin that holds its call, or withdrawn. | `associate_v2.assign_accessions` |
+| ARS-negative | Only when one negative fragment, or several together, span the row's interval (`union_covers`): the fragment, the calls +/- 90 bp, the peak +/- 1,160 bp, or the v2 interval; a partial negative is shown without the flag. | `attach_evidence` |
+| tiers | Confirmed: a positive assay defines the origin. Likely: an MCM call and an assigned Ok-seq peak. Dubious: one of them. v2 record: not supported by v3 data: a class for unmatched v2 records. | `tier` |
 | labels | Confirmed sites: "chromosomal activity observed" (assigned Ok-seq peak or 2D gel) or "plasmid assay only"; flags "contested" (positive ARS fragment re-tested negative on the identical fragment), "weak assay only" (every positive record very weak), "needs-curation". Never demoted. | `tier` |
 | Reuter | Both Reuter 2024 sets corroborate only: shown at every row within 500 bp + capped half-width, never counted, never create or promote a site. | registry `tier_use` |
 
@@ -196,12 +206,12 @@ Sites supported, per dataset, in this release:
 <!-- BEGIN generated:support-counts -->
 | dataset | rows supported | calls held by another site |
 |---|---:|---:|
-| `foss2024_mcm` | 453 | 2 |
+| `foss2024_mcm` | 452 | 2 |
 | `mcguffee2013_okseq` | 383 | 9 |
-| `reuter2024_mcm` | 307 | 0 |
-| `reuter2024_orc_nonorigin` | 43 | 0 |
-| `muller2014_trep` | 209 | 86 |
-| `reuter2024_chexmix_mcm4` | 350 | 0 |
+| `reuter2024_mcm` | 308 | 0 |
+| `reuter2024_orc_nonorigin` | 48 | 0 |
+| `muller2014_trep` | 209 | 89 |
+| `reuter2024_chexmix_mcm4` | 351 | 0 |
 <!-- END generated:support-counts -->
 
 **Replication timing is recorded but excluded from the tier.** A timing peak locates where

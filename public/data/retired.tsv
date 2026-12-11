@@ -1,7 +1,6 @@
 accession	retired_in	reason	merged_into
 ODB-SC-0088	3.0.0-trial.2	same origin as ODB-SC-0089 (ARS302): a 3,552 bp OriDB v2 record that contains the 276 bp ARS302 interval	ODB-SC-0089
 ODB-SC-0109	3.0.0-trial.3	same v3 site as ODB-SC-0110 (ARS315): the v3-first catalogue keeps one accession per site, and this OriDB v2 record lies at the same site	ODB-SC-0110
-ODB-SC-0347	3.0.0-trial.3	same v3 site as ODB-SC-0346 (ARS807): the v3-first catalogue keeps one accession per site, and this OriDB v2 record lies at the same site	ODB-SC-0346
 ODB-SC-0401	3.0.0-trial.3	same v3 site as ODB-SC-0400 (ARS914): the v3-first catalogue keeps one accession per site, and this OriDB v2 record lies at the same site	ODB-SC-0400
 ODB-SC-0830	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
 ODB-SC-0831	3.0.0-trial.2	same origin as ODB-SC-0123 (ARS405): minted 161 bp from ARS405 from an MCM call inside ARS405's own support tolerance; a call within an existing site's tolerance no longer mints a site	ODB-SC-0123
@@ -12,3 +11,6 @@ ODB-SC-0835	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without
 ODB-SC-0836	3.0.0-trial.1	no cluster of calls creates this site under any rule this release has used	
 ODB-SC-0838	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
 ODB-SC-0839	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
+ODB-SC-0849	3.0.0-trial.3.1	same origin as ODB-SC-0063 (ARS218): the call that made this origin (McGuffee2013_init_026) now belongs to it, because origins are defined by their assays first and a call joins the nearest origin within reach	ODB-SC-0063
+ODB-SC-0874	3.0.0-trial.3.1	same origin as ODB-SC-0289 (ARS714): the call that made this origin (Foss2024_MCM_00479) now belongs to it, because origins are defined by their assays first and a call joins the nearest origin within reach	ODB-SC-0289
+ODB-SC-0907	3.0.0-trial.3.1	same origin as ODB-SC-0509 (ARS1205): the call that made this origin (McGuffee2013_init_227) now belongs to it, because origins are defined by their assays first and a call joins the nearest origin within reach	ODB-SC-0509

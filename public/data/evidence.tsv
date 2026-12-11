@@ -57,6 +57,7 @@ ODB-SC-0050	plasmid (ARS assay)	positive	chrII	326139	326375	+		16847347	sc_clon
 ODB-SC-0052	plasmid (ARS assay, negative)	negative	chrII	361279	365865	a fragment overlapping part of this site failed		22767388	sc_cloned_no_ori	43	sacCer1	chr2	361238	365824	identical
 ODB-SC-0052	plasmid (ARS assay, negative)	negative	chrII	362694	368584	a fragment overlapping part of this site failed		22767388	sc_cloned_no_ori	44	sacCer1	chr2	362653	368544	length-changed
 ODB-SC-0053	plasmid (ARS assay)	positive	chrII	378475	379235	+	strong	17067396	sc_cloned_ori	29	sacCer1	chr2	378434	379194	identical
+ODB-SC-0053	plasmid (ARS assay, negative)	negative	chrII	378475	379235	no autonomous replication		23241746	Liachko2013_S3	012	sacCer1	chr2	378434	379194	identical
 ODB-SC-0054	plasmid (ARS assay)	positive	chrII	389288	390412	+	strong	17067396	sc_cloned_ori	30	sacCer1	chr2	389245	390368	length-changed
 ODB-SC-0055	plasmid (ARS assay)	positive	chrII	407875	408108	+		16847347	sc_cloned_ori	31	sacCer1	chr2	407831	408064	identical
 ODB-SC-0056	plasmid (ARS assay)	positive	chrII	417426	418061	+	very weak	23241746	Liachko2013_S3	013	sacCer1	chr2	417382	418017	identical
@@ -70,7 +71,6 @@ ODB-SC-0059	plasmid (ARS assay)	positive	chrII	486706	486954	+		16847347	sc_clon
 ODB-SC-0062	plasmid (ARS assay)	positive	chrII	516850	517850	+	weak	17067396	sc_cloned_ori	35	sacCer1	chr2	516805	517805	identical
 ODB-SC-0063	plasmid (ARS assay)	positive	chrII	539182	539744	+	strong	17067396	sc_cloned_ori	36	sacCer1	chr2	539137	539699	identical
 ODB-SC-0063	plasmid (ARS assay, negative)	negative	chrII	539182	539744	no autonomous replication		23241746	Liachko2013_S3	017	sacCer1	chr2	539137	539699	identical
-ODB-SC-0849	plasmid (ARS assay, negative)	negative	chrII	539182	539744	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	017	sacCer1	chr2	539137	539699	identical
 ODB-SC-0066	plasmid (ARS assay)	positive	chrII	591469	591758	+	strong	17067396	sc_cloned_ori	37	sacCer1	chr2	591424	591713	identical
 ODB-SC-0067	plasmid (ARS assay)	positive	chrII	611314	613245	+	weak	17067396	sc_cloned_ori	38	sacCer1	chr2	611269	613200	identical
 ODB-SC-0067	plasmid (ARS assay)	positive	chrII	611865	612344	+		22767388	sc_cloned_ori	429	sacCer1	chr2	611820	612299	identical
@@ -86,6 +86,7 @@ ODB-SC-0073	plasmid (ARS assay)	positive	chrII	704295	704566	+		16847347	sc_clon
 ODB-SC-0074	plasmid (ARS assay)	positive	chrII	707203	708307	+	weak	23241746	Liachko2013_S3	021	sacCer1	chr2	707158	708262	identical
 ODB-SC-0074	plasmid (ARS assay)	positive	chrII	707203	708307	+	weak	17067396	sc_cloned_ori	43	sacCer1	chr2	707158	708262	identical
 ODB-SC-0075	plasmid (ARS assay)	positive	chrII	720646	721083	+	weak	17067396	sc_cloned_ori	44	sacCer1	chr2	720601	721038	identical
+ODB-SC-0075	plasmid (ARS assay, negative)	negative	chrII	720646	721083	no autonomous replication		23241746	Liachko2013_S3	022	sacCer1	chr2	720601	721038	identical
 ODB-SC-0077	plasmid (ARS assay)	positive	chrII	741557	741847	+		16847347	sc_cloned_ori	45	sacCer1	chr2	741512	741802	identical
 ODB-SC-0078	plasmid (ARS assay)	positive	chrII	757436	757667	+	very weak	23241746	Liachko2013_S3	023	sacCer1	chr2	757390	757621	identical
 ODB-SC-0078	plasmid (ARS assay)	positive	chrII	757436	757667	+		16847347	sc_cloned_ori	46	sacCer1	chr2	757390	757621	identical
@@ -281,12 +282,13 @@ ODB-SC-0248	plasmid (ARS assay)	positive	chrVI	12174	13028	+	very weak	23241746	
 ODB-SC-0248	plasmid (ARS assay)	positive	chrVI	12174	13028	+		11743203	sc_cloned_ori	129	sacCer1	chr6	12174	13028	identical
 ODB-SC-0249	plasmid (ARS assay)	positive	chrVI	18682	19864	+	very weak	23241746	Liachko2013_S3	065	sacCer1	chr6	18682	19864	identical
 ODB-SC-0249	plasmid (ARS assay)	positive	chrVI	18682	19864	+		11743203	sc_cloned_ori	130	sacCer1	chr6	18682	19864	identical
-ODB-SC-0249	plasmid (ARS assay, negative)	negative	chrVI	19001	19350	no autonomous replication		23241746	Liachko2013_S3	066	sacCer1	chr6	19001	19350	identical
+ODB-SC-0249	plasmid (ARS assay, negative)	negative	chrVI	19001	19350	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	066	sacCer1	chr6	19001	19350	identical
+ODB-SC-0249	plasmid (ARS assay, negative)	negative	chrVI	19701	20000	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	067	sacCer1	chr6	19701	20000	identical
 ODB-SC-0250	plasmid (ARS assay)	positive	chrVI	20701	20900	+	strong	23241746	Liachko2013_S3	068	sacCer1	chr6	20701	20900	identical
 ODB-SC-0250	plasmid (ARS assay)	positive	chrVI	19669	20826	+		11743203	sc_cloned_ori	131	sacCer1	chr6	19669	20826	identical
 ODB-SC-0251	plasmid (ARS assay)	positive	chrVI	32472	32995	+		8336734	sc_cloned_ori	132	sacCer1	chr6	32472	32995	identical
+ODB-SC-0251	2D gel electrophoresis	positive	chrVI	29727	34843	PstI & BamHI		9491800	sc_2D_gel	3	sacCer1	chr6	29727	34843	identical
 ODB-SC-0252	plasmid (ARS assay)	positive	chrVI	32666	33247	+		8336734	sc_cloned_ori	133	sacCer1	chr6	32666	33247	identical
-ODB-SC-0252	2D gel electrophoresis	positive	chrVI	29727	34843	PstI & BamHI		9491800	sc_2D_gel	3	sacCer1	chr6	29727	34843	identical
 ODB-SC-0253	plasmid (ARS assay, negative)	negative	chrVI	50828	55705	no autonomous replication		22767388	sc_cloned_no_ori	86	sacCer1	chr6	50828	55704	length-changed
 ODB-SC-0253	plasmid (ARS assay, negative)	negative	chrVI	50831	55705	no autonomous replication		19997491	sc_cloned_no_ori	6	sacCer1	chr6	50831	55704	length-changed
 ODB-SC-0255	plasmid (ARS assay)	positive	chrVI	68758	68861	+	strong	23241746	Liachko2013_S3	069	sacCer1	chr6	68756	68859	identical
@@ -389,14 +391,13 @@ ODB-SC-0346	plasmid (ARS assay)	positive	chrVIII	133356	133600	+		16847347	sc_cl
 ODB-SC-0348	plasmid (ARS assay)	positive	chrVIII	140349	141274	+	very weak	23241746	Liachko2013_S3	091	sacCer1	chr8	140340	141265	identical
 ODB-SC-0348	plasmid (ARS assay)	positive	chrVIII	140349	141274	+		7028571	sc_cloned_ori	170	sacCer1	chr8	140340	141265	identical
 ODB-SC-0349	plasmid (ARS assay)	positive	chrVIII	168540	168782	+		16847347	sc_cloned_ori	171	sacCer1	chr8	168531	168773	identical
-ODB-SC-0353	plasmid (ARS assay, negative)	negative	chrVIII	213179	213861	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	092	sacCer1	chr8	213179	213861	identical
 ODB-SC-0352	plasmid (ARS assay)	positive	chrVIII	213179	213861	+		20485513	sc_cloned_ori	380	sacCer1	chr8	213179	213861	identical
 ODB-SC-0352	plasmid (ARS assay, negative)	negative	chrVIII	213179	213861	no autonomous replication		23241746	Liachko2013_S3	092	sacCer1	chr8	213179	213861	identical
 ODB-SC-0355	plasmid (ARS assay)	positive	chrVIII	245718	245967	+		16847347	sc_cloned_ori	172	sacCer1	chr8	245719	245968	identical
 ODB-SC-0359	plasmid (ARS assay)	positive	chrVIII	297059	297179	+	strong	23241746	Liachko2013_S3	093	sacCer1	chr8	297061	297181	identical
 ODB-SC-0359	plasmid (ARS assay)	positive	chrVIII	296880	297473	+		19997491	sc_cloned_ori	335	sacCer1	chr8	296882	297475	identical
 ODB-SC-0361	plasmid (ARS assay)	positive	chrVIII	359467	359926	+		22767388	sc_cloned_ori	448	sacCer1	chr8	359469	359928	identical
-ODB-SC-0363	plasmid (ARS assay, negative)	negative	chrVIII	378796	381031	no autonomous replication		22767388	sc_cloned_no_ori	116	sacCer1	chr8	378797	381032	identical
+ODB-SC-0363	plasmid (ARS assay, negative)	negative	chrVIII	378796	381031	a fragment overlapping part of this site failed		22767388	sc_cloned_no_ori	116	sacCer1	chr8	378797	381032	identical
 ODB-SC-0364	plasmid (ARS assay)	positive	chrVIII	392147	392390	+		16847347	sc_cloned_ori	173	sacCer1	chr8	392148	392391	identical
 ODB-SC-0365	plasmid (ARS assay)	positive	chrVIII	406011	406507	+		22767388	sc_cloned_ori	449	sacCer1	chr8	406012	406508	identical
 ODB-SC-0366	plasmid (ARS assay)	positive	chrVIII	447621	447855	+		16847347	sc_cloned_ori	174	sacCer1	chr8	447619	447853	identical
@@ -423,6 +424,7 @@ ODB-SC-0391	plasmid (ARS assay, negative)	negative	chrIX	180393	186538	a fragmen
 ODB-SC-0394	plasmid (ARS assay, negative)	negative	chrIX	202961	208157	a fragment overlapping part of this site failed		22767388	sc_cloned_no_ori	125	sacCer1	chr9	202958	208154	same-length-mismatch
 ODB-SC-0395	plasmid (ARS assay)	positive	chrIX	214623	214754	+	very weak	23241746	Liachko2013_S3	097	sacCer1	chr9	214620	214751	identical
 ODB-SC-0395	plasmid (ARS assay)	positive	chrIX	214678	214829	+		16847347	sc_cloned_ori	181	sacCer1	chr9	214675	214826	identical
+ODB-SC-0395	plasmid (ARS assay, negative)	negative	chrIX	214735	214767	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	098	sacCer1	chr9	214732	214764	identical
 ODB-SC-0399	plasmid (ARS assay)	positive	chrIX	245697	245935	+		16847347	sc_cloned_ori	182	sacCer1	chr9	245694	245932	identical
 ODB-SC-0400	plasmid (ARS assay)	positive	chrIX	247704	247760	+	strong	23241746	Liachko2013_S3	099	sacCer1	chr9	247701	247757	identical
 ODB-SC-0400	plasmid (ARS assay)	positive	chrIX	247582	247803	+		16847347	sc_cloned_ori	183	sacCer1	chr9	247579	247800	identical
@@ -516,6 +518,7 @@ ODB-SC-0485	plasmid (ARS assay)	positive	chrXI	417184	417417	+		16847347	sc_clon
 ODB-SC-0486	plasmid (ARS assay)	positive	chrXI	444923	445390	+		22767388	sc_cloned_ori	459	sacCer1	chr11	444561	445028	identical
 ODB-SC-0487	plasmid (ARS assay)	positive	chrXI	448019	448254	+		16847347	sc_cloned_ori	224	sacCer1	chr11	447657	447892	identical
 ODB-SC-0488	plasmid (ARS assay)	positive	chrXI	454815	459559	+		16965179	sc_cloned_ori	225	sacCer1	chr11	454453	459197	same-length-mismatch
+ODB-SC-0488	plasmid (ARS assay, negative)	negative	chrXI	457328	457413	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	116	sacCer1	chr11	456966	457051	identical
 ODB-SC-0492	plasmid (ARS assay)	positive	chrXI	517016	517265	+		16847347	sc_cloned_ori	226	sacCer1	chr11	516653	516902	identical
 ODB-SC-0493	plasmid (ARS assay, negative)	negative	chrXI	518925	524068	no autonomous replication		19997491	sc_cloned_no_ori	14	sacCer1	chr11	518562	523705	identical
 ODB-SC-0493	plasmid (ARS assay, negative)	negative	chrXI	519281	523190	no autonomous replication		22767388	sc_cloned_no_ori	157	sacCer1	chr11	518918	522827	identical
@@ -531,7 +534,6 @@ ODB-SC-0502	plasmid (ARS assay)	positive	chrXI	665934	665998	+	weak	23241746	Lia
 ODB-SC-0506	plasmid (ARS assay)	positive	chrXII	31699	31778	+	strong	23241746	Liachko2013_S3	120	sacCer1	chr12	31699	31778	identical
 ODB-SC-0507	plasmid (ARS assay)	positive	chrXII	51861	52211	+		22767388	sc_cloned_ori	461	sacCer1	chr12	51860	52210	identical
 ODB-SC-0508	plasmid (ARS assay, negative)	negative	chrXII	68915	74602	no autonomous replication		22767388	sc_cloned_no_ori	162	sacCer1	chr12	68914	74601	identical
-ODB-SC-0907	plasmid (ARS assay, negative)	negative	chrXII	68915	74602	a fragment overlapping part of this site failed		22767388	sc_cloned_no_ori	162	sacCer1	chr12	68914	74601	identical
 ODB-SC-0509	plasmid (ARS assay)	positive	chrXII	76712	77164	+		22767388	sc_cloned_ori	462	sacCer1	chr12	76711	77163	identical
 ODB-SC-0510	plasmid (ARS assay)	positive	chrXII	91418	91660	+		16847347	sc_cloned_ori	230	sacCer1	chr12	91417	91659	identical
 ODB-SC-0511	plasmid (ARS assay)	positive	chrXII	93167	93660	+		22767388	sc_cloned_ori	463	sacCer1	chr12	93166	93659	identical
@@ -593,6 +595,7 @@ ODB-SC-0584	plasmid (ARS assay)	positive	chrXIII	94216	94463	+		16847347	sc_clon
 ODB-SC-0585	plasmid (ARS assay, negative)	negative	chrXIII	109293	114838	no autonomous replication		22767388	sc_cloned_no_ori	181	sacCer1	chr13	109293	114838	identical
 ODB-SC-0586	plasmid (ARS assay)	positive	chrXIII	137299	137548	+		16847347	sc_cloned_ori	250	sacCer1	chr13	137299	137548	identical
 ODB-SC-0587	plasmid (ARS assay)	positive	chrXIII	158846	159279	+		20485513	sc_cloned_ori	375	sacCer1	chr13	158846	159279	identical
+ODB-SC-0587	plasmid (ARS assay, negative)	negative	chrXIII	158833	159008	a fragment overlapping part of this site failed		23241746	Liachko2013_S3	128	sacCer1	chr13	158833	159008	identical
 ODB-SC-0588	plasmid (ARS assay)	positive	chrXIII	183793	184037	+		16847347	sc_cloned_ori	251	sacCer1	chr13	183793	184037	identical
 ODB-SC-0922	plasmid (ARS assay, negative)	negative	chrXIII	190387	196218	a fragment overlapping part of this site failed		22767388	sc_cloned_no_ori	183	sacCer1	chr13	190387	196218	identical
 ODB-SC-0591	plasmid (ARS assay)	positive	chrXIII	263062	263296	+		16847347	sc_cloned_ori	252	sacCer1	chr13	263062	263296	identical

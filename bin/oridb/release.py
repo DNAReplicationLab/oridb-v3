@@ -37,8 +37,8 @@ from .tsv import read_bed_records as read_rows
 # nothing. Bump both, and add a CHANGELOG.md section, whenever a released file changes
 # (tests/release_identity.py enforces it). ORIDB_RELEASE_DATE overrides the date for a
 # one-off.
-RELEASE = '3.0.0-trial.3'
-RELEASE_DATE = '2026-12-10'
+RELEASE = '3.0.0-trial.3.1'
+RELEASE_DATE = '2026-12-11'
 
 
 # How S. cerevisiae origins are built from the assays and the genome-wide calls

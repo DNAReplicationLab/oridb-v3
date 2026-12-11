@@ -1,5 +1,5 @@
 {
- "release": "3.0.0-trial.3",
+ "release": "3.0.0-trial.3.1",
  "pages": {
   "ODB-SC-0093": {
    "status": 200,
@@ -13,11 +13,11 @@
    "cards": [
     [
      "Position",
-     "chrIII:39,535 sacCer3 · best-ranked MCM call (Foss rank 439); a single-call origin"
+     "chrIII:39,535 sacCer3 · best-ranked MCM call (Foss rank 439), inside the ARS fragment"
     ],
     [
-     "Smallest positive fragment",
-     "chrIII:39,158–39,706 ARS assay, 549 bp"
+     "Interval",
+     "chrIII:39,158–39,706 549 bp, the smallest positive ARS fragment"
     ],
     [
      "Firing efficiency",
@@ -29,7 +29,7 @@
     ],
     [
      "Neighbours",
-     "ARS304 (Confirmed) 9.3 kb left ODB-SC-0852 (Dubious) 26.9 kb right edge to edge"
+     "ARS304 (Confirmed) 8.5 kb left ODB-SC-0852 (Dubious) 26.8 kb right edge to edge"
     ],
     [
      "Open in",
@@ -47,7 +47,7 @@
     ],
     [
      "3 Genome view",
-     "8 tracks, chrIII:37,535–41,535"
+     "8 tracks, chrIII:37,158–41,706"
     ],
     [
      "4 Origin elements",
@@ -82,11 +82,11 @@
    "cards": [
     [
      "Position",
-     "chrI:137,398 sacCer3 · midpoint of the assayed fragment; no call places this origin"
+     "chrI:137,398 sacCer3 · midpoint of the ARS fragment; no MCM call within reach"
     ],
     [
      "Interval",
-     "chrI:136,898–137,898 1,001 bp, the assayed fragment"
+     "chrI:136,898–137,898 1,001 bp, the smallest positive ARS fragment"
     ],
     [
      "Activity and timing",
@@ -94,7 +94,7 @@
     ],
     [
      "Neighbours",
-     "ARS107 (Confirmed) 12.2 kb left ARS108 (Confirmed) 9.6 kb right edge to edge"
+     "ARS107 (Confirmed) 12.3 kb left ARS108 (Confirmed) 9.5 kb right edge to edge"
     ],
     [
      "Open in",
@@ -131,7 +131,11 @@
    "cards": [
     [
      "Position",
-     "chrXVI:162,512 sacCer3 · best-ranked MCM call (Foss rank 18); a single-call origin"
+     "chrXVI:162,512 sacCer3 · best-ranked MCM call (Foss rank 18)"
+    ],
+    [
+     "Interval",
+     "chrXVI:162,422–162,602 181 bp, the MCM calls ± 90 bp"
     ],
     [
      "Firing efficiency",
@@ -143,7 +147,7 @@
     ],
     [
      "Neighbours",
-     "ARS1607 (Confirmed) 45.9 kb left ODB-SC-0767 (Dubious) 16.7 kb right edge to edge"
+     "ARS1607 (Confirmed) 45.7 kb left ODB-SC-0767 (Dubious) 16.5 kb right edge to edge"
     ],
     [
      "Open in",
@@ -161,7 +165,7 @@
     ],
     [
      "3 Genome view",
-     "8 tracks, chrXVI:160,512–164,512"
+     "8 tracks, chrXVI:160,422–164,602"
     ],
     [
      "4 Origin elements",
@@ -190,7 +194,11 @@
    "cards": [
     [
      "Position",
-     "chrI:197,824 sacCer3 · best-ranked MCM call (Foss rank 365); a single-call origin"
+     "chrI:197,824 sacCer3 · best-ranked MCM call (Foss rank 365)"
+    ],
+    [
+     "Interval",
+     "chrI:197,734–197,914 181 bp, the MCM calls ± 90 bp"
     ],
     [
      "Activity and timing",
@@ -198,7 +206,7 @@
     ],
     [
      "Neighbours",
-     "ODB-SC-0844 (Dubious) 1.5 kb left ARS111 (Confirmed) 17.2 kb right edge to edge"
+     "ODB-SC-0844 (Dubious) 1.4 kb left ARS111 (Confirmed) 17.0 kb right edge to edge"
     ],
     [
      "Open in",
@@ -212,7 +220,7 @@
     ],
     [
      "2 Genome view",
-     "8 tracks, chrI:195,824–199,824"
+     "8 tracks, chrI:195,734–199,914"
     ],
     [
      "3 OriDB v2 history",
@@ -230,7 +238,7 @@
    "badges": [
     "v2 record: not supported by v3 data"
    ],
-   "verdict": "OriDB v2 listed an origin here (Likely in v2). No MCM locus, Ok-seq peak or positive assay of this release lies inside the record or within its support limit.",
+   "verdict": "OriDB v2 listed an origin here (Likely in v2). No MCM call, Ok-seq peak or positive assay of this release places an origin inside the record or within its support limit.",
    "caveats": [],
    "cards": [
     [
@@ -239,7 +247,7 @@
     ],
     [
      "Nearest v3 origins",
-     "ARS103 (Confirmed) 1.6 kb left ODB-SC-0840 (Dubious) 769 bp right edge to edge from this record"
+     "ARS103 (Confirmed) 1.2 kb left ODB-SC-0840 (Dubious) 679 bp right edge to edge from this record"
     ],
     [
      "Open in",

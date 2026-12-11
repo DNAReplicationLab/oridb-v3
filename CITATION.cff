@@ -10,8 +10,8 @@ message: >-
   Studies page).
 type: dataset
 title: "OriDB: the DNA replication origin database"
-version: 3.0.0-trial.3
-date-released: 2026-12-10
+version: 3.0.0-trial.3.1
+date-released: 2026-12-11
 authors:
   - name: OriDB contributors
 contact:

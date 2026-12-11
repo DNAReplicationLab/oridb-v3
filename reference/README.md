@@ -111,8 +111,9 @@ the two builds is why the released data records `source_chromosome` separately.
   these retirements afresh each time and takes `retired_in` from here, so a later release
   does not restamp them; a new one stops the build until `bin/freeze_accessions.py` adds
   its row (stamped with the release identifier) for review. A row is never removed: an
-  accession that is no longer retired keeps its row as the record of when it was first
-  withdrawn.
+  accession that is no longer retired (ODB-SC-0347, withdrawn in 3.0.0-trial.3 and a
+  v2-record row again since 3.0.0-trial.3.1) keeps its row as the record of when it was
+  first withdrawn.
 
 `retired_v2_sites.tsv`
 : OriDB v2 origins withdrawn since publication: `accession`, `legacy_id` (checked against

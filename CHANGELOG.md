@@ -5,7 +5,96 @@ Every change to released data gets a new release identifier (CI enforces this:
 Table counts are produced by `python3 bin/release_diff.py --git <previous> --markdown`, which
 compares rows by key; "changed" means the key is in both releases and a value differs.
 
-## Unreleased
+## 3.0.0-trial.3.1 (2026-12-11)
+
+**Origins are defined by their assays first, and every point call has a functional
+interval** (curator decisions of 11 December 2026). **`start` and `end` in `origins.tsv`
+now mean the origin's functional interval**, not the span of its calls: in 3.0.0-trial.3
+an origin placed by a single Foss 2024 MCM call had start = end (414 *S. cerevisiae*
+origins were 1 bp wide); none does now. Two new columns say how each row was set:
+`interval_basis` (`ars_fragment`, `2d_gel_fragment`, `mcm_call_pm`, `okseq_peak_pm`,
+`v2_interval`) and `position_basis` (`mcm_call`, `okseq_peak`, `interval_midpoint`,
+`v2_interval_midpoint`). *S. pombe* is unchanged apart from the two new columns
+(`v2_interval`, `v2_interval_midpoint` on every row).
+
+| File | Rows before | Rows after | Added | Removed | Changed | Columns changed (rows) |
+|---|---:|---:|---:|---:|---:|---|
+| `origins.tsv` | 1,678 | 1,677 | 2 | 3 | 462 | end (458), start (457), position (47), okseq_distance_bp (39), replication_time_distance_bp (24), n_support (7), support_kinds (7), confirmed_qualifier (5), flags (5), Ok-seq values, calls and ranks (5), ars_negative and ars_negative_fragments (4), site_basis (3), evidence (2), timing values, calls and ranks (2), lift_status and source_* (1), status (1); new columns `interval_basis`, `position_basis` |
+| `evidence.tsv` | 796 | 799 | 7 | 4 | 2 | detail (2) |
+| `studies.tsv` | 66 | 66 | 0 | 0 | 0 | byte-identical |
+| `refuted_fragments.tsv` | 296 | 296 | 0 | 0 | 0 | byte-identical |
+| `retired.tsv` | 13 | 15 | 3 | 1 | 0 | - |
+| `v2_sources.tsv` | 3,913 | 3,918 | 5 | 0 | 0 | - |
+| `elements.tsv` | 1,667 | 1,667 | 0 | 0 | 5 | origin_accessions (5), origin_accession (2), relation (2) |
+| `evidence_matrix.tsv` | 5,622 | 5,616 | 12 | 18 | 297 | distance_bp (283), supported (16), held_by (9), call (2) |
+| `calls.tsv` | 1,995 | 1,995 | 0 | 0 | | assignment, site and distance follow the new origins |
+| `v2_associations.tsv` | 1,570 | 1,570 | 0 | 0 | | outcome, link and relation follow the new origins |
+| `release.json` | | | | | | `tiers` (steps, rule text, `site_construction.parameters`, `interval_basis`, `position_basis`, `counts_by_interval_basis`), `calibration` (sweep columns renamed: assay-defined, MCM and Ok-seq-only origins; `v2_records_merged` and `carried_from_v2.n_merged_into_a_v3_site` count v2 records only), counts, `data_sources`, `inputs` |
+
+**The rules** (parameters in `bin/oridb/release.py` `SITE_PARAMETERS`, recorded in
+`release.json` `tiers.site_construction.parameters`):
+
+- **Assay-defined origins.** Positive plasmid ARS assays (OriDB v2 `sc_cloned_ori`, and
+  the manual assays of Liachko et al. 2013 Table S3, source `Liachko2013_S3`; these are
+  individual plasmid assays, not high-throughput ARS-seq) and positive 2D gels define
+  origins, at every strength grade. Records naming one v2 record are one origin (a record
+  with no name names the v2 record it overlaps most, as in trial.3). The interval is the
+  smallest positive ARS fragment (419 origins) or, with no ARS record, the smallest 2D-gel
+  fragment (ODB-SC-0108, ARS314.5, 3,659 bp). The fragment wins over the calls: a joined
+  call never widens it. The position is the best-ranked Foss call when it lies inside the
+  fragment (319), and otherwise the fragment's midpoint (101; for 41 of them the best
+  call lies outside the fragment). High-throughput ARS-seq never defines an origin.
+- **Foss 2024 MCM calls** (rank <= 500, `foss_rank_max`). Each call counts for call +/-
+  90 bp (`mcm_half_width_bp`: the 75th percentile of the call's distance from the ACS
+  centre, 86 bp, rounded). A call joins the nearest assay-defined origin within 1,160 bp
+  (`merge_distance_bp`) of its fragment, or of a call that has joined it; 392 of the 500
+  calls do (320 inside the fragment). The other calls merge by single linkage at 1,160 bp
+  into 92 MCM origins, from first call - 90 bp to last call + 90 bp. A call never joins
+  two assay-defined origins.
+- **McGuffee 2013 Ok-seq peaks**: peak +/- 1,160 bp (`okseq_half_width_bp`, unchanged and
+  under review: against the ACS the 75th percentile is about 480 bp and the 90th about
+  780-920 bp). A peak joins the nearest origin whose interval its own interval overlaps;
+  otherwise it makes an Ok-seq-only origin (102). The merge distance is also under review.
+- **BED export and hub track.** The feature is the functional interval and
+  `thickStart`/`thickEnd` mark `position`.
+
+**Counts** (*S. cerevisiae*): 420 Confirmed, 13 Likely, 181 Dubious (184 in trial.3) and
+322 v2 records not supported by v3 data (320). No origin loses Confirmed. Interval widths:
+ARS fragments 33-4,745 bp (median 275); MCM origins 181 bp (single call) to 2,107 bp; Ok-seq-only
+origins 2,321 bp; v2 intervals unchanged. 18 origins have an interval under 100 bp, all ARS
+fragments as published (14 from Liachko et al. 2013 Table S3, down to 33 bp).
+
+**Changes against trial.3** (the review tables list each with its reason):
+
+- ODB-SC-0849, -0874 and -0907 (Dubious, no v2 record) are merged, with redirects, into
+  ARS218 (ODB-SC-0063), ARS714 (-0289) and ARS1205 (-0509): their call now joins the
+  assay-defined origin. McGuffee2013_init_026 joins ARS218, as expected.
+- ODB-SC-0951 is new: Ok-seq peak McGuffee2013_init_049 no longer reaches ARS405, whose
+  interval is now its fragment.
+- ODB-SC-0347 is no longer merged into ARS807 (-0346): ARS807 is now positioned at its
+  fragment, beyond the v2 record's tolerance, so the record keeps its own accession as
+  "v2 record: not supported by v3 data". Its trial.3 tombstone is lifted.
+- ODB-SC-0353 (Dubious) becomes "v2 record: not supported by v3 data": the three Foss
+  calls of its trial.3 locus now join ARS810 (-0352), the last of them through single
+  linkage.
+- Labels: ARS218, ARS601 and ARS1205 become "chromosomal activity observed"; ARS405 and
+  ARS602 become "plasmid assay only". needs-curation leaves ARS218, ARS807, ARS1012,
+  ARS1013 and ARS1205 (24 to 17 rows).
+- ARS-negative: raised on ARS212 and ARS223 (their interval is now the fragment that
+  Liachko et al. 2013 re-tested negative); cleared on ARS600.3 and ODB-SC-0363 (the
+  negatives no longer span the wider interval). 107 rows carry the flag, as before.
+- `retired.tsv` keeps the release that first retired an accession
+  (`reference/retirement_releases.tsv`, new), so ODB-SC-0109 and -0401 still read
+  3.0.0-trial.3.
+- Calibration is unchanged: 261 of 420 Confirmed origins meet the test for Likely
+  (62.1%); chance rate 0.32%.
+
+**Pages.** The origin page's Position and Interval cards say what set each
+(`position_basis`, `interval_basis`), and where an assay-defined origin's best MCM call
+lies outside its fragment, by how much; Methods prints the parameters from `release.json`;
+the Guide and the MCM and Ok-seq tips describe the functional intervals.
+
+**Site and repository** (implementation plan Phase 8, released with this identifier):
 
 Site and repository only; no released file changes (implementation plan Phase 8).
 

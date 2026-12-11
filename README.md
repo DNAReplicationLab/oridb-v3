@@ -8,23 +8,23 @@ that serves them. Trial site: [v3.oridb.org](https://v3.oridb.org/). Runtime: PH
 later, no database, no Composer.
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.3`, generated 2026-12-10: 1,678 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 796 assay records, 1,667 elements and 66 cited publications. 112 site(s) have no OriDB v2 record; 13 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.3.1`, generated 2026-12-11: 1,677 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 799 assay records, 1,667 elements and 66 cited publications. 110 site(s) have no OriDB v2 record; 15 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
-| Rows of origins.tsv | 937 | 741 |
+| Rows of origins.tsv | 936 | 741 |
 | Confirmed | 420 | 48 |
 | Likely | 13 | 0 |
-| Dubious | 184 | 0 |
-| v2 record: not supported by v3 data | 320 | 0 |
+| Dubious | 181 | 0 |
+| v2 record: not supported by v3 data | 322 | 0 |
 | Not assessed | 0 | 693 |
 
 | *S. cerevisiae* row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
 |---|---:|---:|---:|---:|
-| mcm_locus | 359 | 13 | 81 | 0 |
-| okseq_only | 6 | 0 | 103 | 0 |
-| assay_only | 55 | 0 | 0 | 0 |
-| v2_record | 0 | 0 | 0 | 320 |
+| mcm_locus | 360 | 13 | 79 | 0 |
+| okseq_only | 7 | 0 | 102 | 0 |
+| assay_only | 53 | 0 | 0 | 0 |
+| v2_record | 0 | 0 | 0 | 322 |
 <!-- END generated:counts -->
 
 The block above, and every other block between `generated` markers in this README and in
@@ -113,7 +113,7 @@ Pages preview deploys only after the test workflow passes on `main`.
 `tests/golden/release_stable.json` (assay records, element sequences, every accession ever
 published, and invariants such as "one call supports one site") and
 `tests/golden/release_pinned.json` (tier counts and twenty origins in full, for one named
-release, changed only by a reviewed diff). `tests/seeded_regressions.py` seeds 35 regressions
+release, changed only by a reviewed diff). `tests/seeded_regressions.py` seeds 43 regressions
 into scratch copies and reports which check catches each.
 
 ## Method notes
@@ -166,7 +166,8 @@ into scratch copies and reports which check catches each.
 | `ars_assay_strength.tsv` | assay strength for v2 records | 42 | 17067396 |
 | `assay_citations.tsv` | citations for v2 assay records stored without one | 10 | - |
 | `retired_v2_sites.tsv` | v2 origins withdrawn, and merged into | 1 | - |
-| `origin_accessions.tsv` | accessions of sites with no v2 record | 121 | - |
+| `origin_accessions.tsv` | accessions of sites with no v2 record | 122 | - |
+| `retirement_releases.tsv` | the release that first withdrew each accession the build retires by rule | 6 | - |
 | `reuter2024_A_elements.tsv` | predicted A elements | 332 | 39181881 |
 | `reuter2024_B2_elements.tsv` | predicted B2 elements | 303 | 39181881 |
 | `literature_B_elements.tsv` | B elements defined by mutation | 10 | - |
