@@ -3,10 +3,11 @@
 One row per registered call, in the registry's order and then genome order, saying
 where the call went:
 
-  created       the call created the site named: the best-ranked MCM call of a locus,
-                or the Ok-seq peak that positions an Ok-seq-only site
-  joined        the call joined the site named: another MCM call of the locus, or an
-                Ok-seq peak assigned to the locus (or merged into an Ok-seq-only site)
+  created       the call created the origin named: the best-ranked Foss call of an MCM
+                origin, or the Ok-seq peak that positions an Ok-seq-only origin
+  joined        the call joined the origin named: every call at an assay-defined origin
+                (its assays made it), another Foss call of an MCM origin, or an Ok-seq
+                peak assigned to an origin (or merged into an Ok-seq-only origin)
   corroborates  a corroborating dataset's call (Reuter) within the support limit of
                 the site named, its nearest such site; shown, never counted
   context       a context dataset's call (timing, ORC without MCM) assigned to the
@@ -68,11 +69,14 @@ def build(ctx) -> list[dict[str, str]]:
     book = ctx.notes['site_construction']
     made: dict[tuple[str, str], tuple[str, dict]] = {}
     for s in sites:
-        best = min(s['mcm_calls'], key=lambda c: (c['rank'], c['anchor'])) if s['mcm_calls'] else None
+        # An assay-defined origin is made by its assays: every call there has joined it.
+        by_calls = not s['site_key'].startswith('A:')
+        best = (min(s['mcm_calls'], key=lambda c: (c['rank'], c['anchor']))
+                if s['mcm_calls'] and by_calls else None)
         for c in s['mcm_calls']:
             made[(book['licensing']['dataset_id'], c['name'])] = (
                 'created' if c is best else 'joined', s)
-        lead = (s['okseq_value_call'] if s['site_basis'] == 'okseq_only' else None)
+        lead = (s['okseq_value_call'] if s['site_basis'] == 'okseq_only' and by_calls else None)
         for c in s['okseq_calls']:
             made[(book['firing']['dataset_id'], c['name'])] = (
                 'created' if c is lead else 'joined', s)

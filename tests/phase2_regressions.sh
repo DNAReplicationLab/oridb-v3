@@ -49,13 +49,14 @@ case_p1() {
     grep -q UnboundLocalError "$d.log" && { fail "p1: the build crashed minting a site"; return; }
     frozen_gate p1 "$d" || { fail "p1: build failed, but not at the freeze gate ($(tail -1 "$d.log"))"; return; }
     cmp -s "$WORK/p1.map" "$d/reference/origin_accessions.tsv" || { fail "p1: the build wrote reference/origin_accessions.tsv"; return; }
-    # Since 3.0.0-trial.3 the site is the MCM locus at chrXV:976552 (Foss rank 469).
-    local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976552" && $6=="976552" {print $1}' "$d/build/data/origins.tsv")
+    # Since 3.0.0-trial.3 the site is the MCM locus at chrXV:976552 (Foss rank 469); since
+    # 3.0.0-trial.3.1 its interval is the call +/- 90 bp, so it is found by its position.
+    local row; row=$(awk -F'\t' '$4=="chrXV" && $5=="976462" && $6=="976642" && $7=="976552" {print $1}' "$d/build/data/origins.tsv")
     if [ -z "$row" ] || [ "$row" = "ODB-SC-0837" ]; then
         fail "p1: no newly minted site at chrXV:976552 (got '$row')"; return
     fi
     (cd "$d" && python3 bin/freeze_accessions.py) >> "$d.log" 2>&1 || { fail "p1: freeze_accessions.py failed"; return; }
-    if ! grep -q "^$row	Saccharomyces cerevisiae	chrXV	976552	976552	3.0.0-" "$d/reference/origin_accessions.tsv"; then
+    if ! grep -q "^$row	Saccharomyces cerevisiae	chrXV	976462	976642	3.0.0-" "$d/reference/origin_accessions.tsv"; then
         fail "p1: $row was not frozen in reference/origin_accessions.tsv with a release"; return
     fi
     pass "p1: the site is re-minted at its locus as $row; the build stops unfrozen, and freeze_accessions.py freezes it"

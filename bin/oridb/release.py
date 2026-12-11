@@ -41,6 +41,30 @@ RELEASE = '3.0.0-trial.3'
 RELEASE_DATE = '2026-12-10'
 
 
+# How S. cerevisiae origins are built from the assays and the genome-wide calls
+# (3.0.0-trial.3.1; curator decisions of 11 Dec 2026). This is the one place these
+# values are set: the build reads them from here, records them in release.json
+# (tiers.site_construction.parameters), and the Methods page quotes them from there.
+# The registry (reference/datasets.tsv) repeats the rank cut (rank_max) and the Ok-seq
+# window (support_window_bp) because the support rule reads them per dataset; the
+# inputs stage stops the build if either disagrees with this table.
+SITE_PARAMETERS = {
+    # Foss 2024 MCM ChEC calls used: rank 1 (strongest) to this rank.
+    'foss_rank_max': 500,
+    # A Foss call's functional interval is the call +/- this many bp: the 75th
+    # percentile of the call's distance from the ACS centre (86 bp), rounded.
+    'mcm_half_width_bp': 90,
+    # An Ok-seq peak's functional interval is the peak +/- this many bp, the Ok-seq
+    # positional error. Under review: measured against the ACS, the 75th percentile is
+    # about 480 bp and the 90th about 780-920 bp.
+    'okseq_half_width_bp': 1160,
+    # Single linkage: Foss calls at most this far apart are one origin, and a Foss call
+    # at most this far from an assay-defined origin's fragment joins it. Under review.
+    'merge_distance_bp': 1160,
+}
+UNDER_REVIEW = ('okseq_half_width_bp', 'merge_distance_bp')
+
+
 def release_date() -> str:
     """The committed release date, or an ORIDB_RELEASE_DATE override."""
     stamp = os.environ.get('ORIDB_RELEASE_DATE', RELEASE_DATE)

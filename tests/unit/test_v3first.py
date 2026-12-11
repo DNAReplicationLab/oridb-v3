@@ -1,8 +1,11 @@
-"""Unit tests for the v3-first rules (Phase 10 brief, section 1): one test per rule.
+"""Unit tests for the v3-first rules (Phase 10 brief, section 1, and the 3.0.0-trial.3.1
+brief, section 1): one test per rule.
 
 cannot-link, nearest-only Ok-seq assignment, interval overlap, Ok-seq-only merging, the
-v2 link, accessions (one-to-many, many-to-one), one assay record one site, assay-only
-sites, union-covered negatives, tiers, and the Confirmed labels and flags.
+v2 link, accessions (one-to-many, many-to-one), assay-defined origins (smallest
+fragment, ARS over call, the +/- parameters, joining a fragment within the merge
+distance, nearest-only joining, Ok-seq interval overlap), union-covered negatives,
+tiers, and the Confirmed labels and flags.
 """
 import collections
 import unittest
@@ -130,33 +133,124 @@ class Accessions(unittest.TestCase):
         self.assertEqual([(r['accession'], r['merged_into']) for r in out['retired']],
                          [('ODB-SC-0002', 'ODB-SC-0001')])
 
+    def test_a_frozen_accession_whose_call_joined_another_origin_is_merged_into_it(self):
+        s = built('A', 1000, 1200, 1100)
+        s['mcm_calls'] = [call('m7', 2300, rank=7)]                 # joined the assay origin
+        ctx = self.ctx([s], [], {})
+        ctx.inputs.origin_accessions = [
+            dict(accession='ODB-SC-0009', species=SC, chromosome='chrI', start='2300',
+                 end='2300', first_release='3.0.0-trial.3', retired_in='', retired_because=''),
+            dict(accession='ODB-SC-0008', species=SC, chromosome='chrI', start='90000',
+                 end='90000', first_release='3.0.0-trial.3', retired_in='', retired_because='')]
+        out = associate_v2.assign_accessions(ctx)
+        got = {r['accession']: r['merged_into'] for r in out['retired']}
+        self.assertEqual(got, {'ODB-SC-0009': s['accession'], 'ODB-SC-0008': ''})
+
     def test_an_unmatched_record_keeps_its_accession_as_the_v2_class(self):
         out = associate_v2.assign_accessions(self.ctx([], [self.record('ODB-SC-0003', 1, 9)], {}))
         self.assertEqual([(r['accession'], r['status']) for r in out['unmatched']],
                          [('ODB-SC-0003', associate_v2.V2_CLASS)])
 
 
-class AssayOneSite(unittest.TestCase):
-    def test_named_record_goes_to_the_site_its_origin_links_to(self):
-        a, b = built('A', 1000, 1000, 1000, rank=1), built('B', 1500, 1500, 1500, rank=2)
-        links = {'X': [dict(site_key='B')]}
-        placed, nowhere, _ = attach_evidence.place([rec('t:1', 900, 1600, named='X')], [a, b], links)
-        self.assertEqual(placed['t:1'][0], 'B')     # names X, although it covers A as well
+class AssayDefinedOrigins(unittest.TestCase):
+    """3.0.0-trial.3.1 brief, section 1: origins defined by assays first; functional
+    intervals for point calls. One test per rule."""
 
-    def test_unnamed_record_goes_to_the_site_it_covers_most_then_nearest(self):
-        a = built('A', 1000, 1400, 1000, rank=1)          # covered 50%
-        b = built('B', 1700, 1700, 1700, rank=2)          # covered 100%
-        c = built('C', 1900, 1900, 1900, rank=3)          # covered 100%, further from the midpoint
-        placed, _, _ = attach_evidence.place([rec('t:1', 1200, 2000)], [a, b, c], {})
-        self.assertEqual(placed['t:1'][0], 'B')
+    P = dict(foss_rank_max=500, mcm_half_width_bp=90, okseq_half_width_bp=1160,
+             merge_distance_bp=1160)
 
-    def test_a_record_at_no_site_makes_an_assay_only_site_at_its_narrowest_fragment(self):
-        placed, nowhere, _ = attach_evidence.place(
-            [rec('t:1', 100, 400, named='X'), rec('g:2', 50, 900, named='X', method=GEL)], [], {})
-        self.assertEqual(placed, {})
-        out = attach_evidence.assay_only_sites(nowhere, SC, 'sacCer3')
-        self.assertEqual(len(out), 1)
-        self.assertEqual((out[0]['start'], out[0]['end'], out[0]['position']), ('100', '400', '250'))
+    def build(self, records, mcm=(), peaks=()):
+        """Run sites.call_built on synthetic records and calls (chrI)."""
+        from unittest import mock
+        lic = dataset('foss', 'licensing', rank_max='500')
+        fir = dataset('okseq', 'firing', window=1160)
+        ctx = SimpleNamespace(inputs=SimpleNamespace(datasets=[lic, fir],
+                                                     chrom_length={'chrI': 230218}))
+        calls = {'foss': [dict(c) for c in mcm], 'okseq': [dict(p) for p in peaks]}
+        with mock.patch.object(sites, 'ranked_calls', lambda spec: calls[spec['dataset_id']]), \
+                mock.patch('oridb.release.SITE_PARAMETERS', self.P):
+            out, book = sites.call_built(ctx, dict(species=SC, assembly='sacCer3'), list(records))
+        return {s['site_key'][0] + ':' + s['start']: s for s in out}, book
+
+    def test_smallest_positive_ars_fragment_is_the_interval(self):
+        recs = [rec('a:1', 1000, 3000, named='X'), rec('a:2', 1500, 1800, named='X'),
+                rec('g:3', 1600, 1700, named='X', method=GEL)]          # a gel never wins over ARS
+        self.assertEqual(sites.defining_fragment(recs).label, 'a:2')
+        only_gels = [rec('g:1', 100, 3700, method=GEL), rec('g:2', 50, 9000, method=GEL)]
+        self.assertEqual(sites.defining_fragment(only_gels).label, 'g:1')
+        out, _ = self.build(recs)
+        (o,) = out.values()
+        self.assertEqual((o['start'], o['end'], o['interval_basis']), ('1500', '1800', 'ars_fragment'))
+        out, _ = self.build(only_gels)
+        self.assertEqual(next(iter(out.values()))['interval_basis'], '2d_gel_fragment')
+
+    def test_records_naming_one_v2_record_are_one_origin_and_unnamed_join_by_overlap(self):
+        groups = sites.assay_groups([rec('a:1', 1000, 1300, named='X'), rec('a:2', 5000, 5300, named='Y'),
+                                     rec('a:3', 1200, 1250), rec('a:4', 9000, 9100)])
+        self.assertEqual(sorted((g['named'], sorted(r.label for r in g['records'])) for g in groups),
+                         [('', ['a:4']), ('X', ['a:1', 'a:3']), ('Y', ['a:2'])])
+
+    def test_the_ars_fragment_wins_over_a_call_outside_it(self):
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], mcm=[call('m1', 1500, rank=3)])
+        (o,) = out.values()
+        self.assertEqual((o['start'], o['end']), ('1000', '1200'))         # the call does not widen it
+        self.assertEqual((o['position'], o['position_basis']), ('1100', 'interval_midpoint'))
+        self.assertEqual([c['name'] for c in o['mcm_calls']], ['m1'])
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], mcm=[call('m1', 1150, rank=3)])
+        self.assertEqual(next(iter(out.values()))['position_basis'], 'mcm_call')
+
+    def test_the_best_ranked_call_must_lie_inside_for_the_position(self):
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')],
+                            mcm=[call('m1', 1100, rank=9), call('m2', 1400, rank=2)])
+        (o,) = out.values()
+        self.assertEqual((o['position'], o['position_basis']), ('1100', 'interval_midpoint'))
+
+    def test_plus_minus_parameters(self):
+        out, _ = self.build([], mcm=[call('m1', 5000), call('m2', 6000, rank=2)],
+                            peaks=[call('p', 50000, value=0.5)])
+        m, k = out['M:4910'], out['K:48840']
+        self.assertEqual((m['end'], m['position'], m['interval_basis']), ('6090', '5000', 'mcm_call_pm'))
+        self.assertEqual((k['end'], k['position'], k['interval_basis']), ('51160', '50000', 'okseq_peak_pm'))
+
+    def test_a_call_joins_a_fragment_within_the_merge_distance(self):
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')],
+                            mcm=[call('in', 2360), call('out', 5361, rank=2)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['in'])     # 1,160 bp from the edge
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], mcm=[call('far', 2361)])
+        self.assertEqual(out['A:1000']['mcm_calls'], [])                             # 1,161 bp
+        self.assertIn('M:2271', out)
+        # single linkage: a call 1,160 bp beyond a joined call joins too
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')],
+                            mcm=[call('c1', 2300), call('c2', 3460, rank=2)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['c1', 'c2'])
+
+    def test_a_call_in_reach_of_two_origins_joins_the_nearest_only(self):
+        recs = [rec('a:1', 1000, 1200, named='X'), rec('a:2', 3000, 3200, named='Y')]
+        out, _ = self.build(recs, mcm=[call('c', 2000), call('d', 2200, rank=2)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['c'])     # 800 vs 1,000 bp
+        self.assertEqual([c['name'] for c in out['A:3000']['mcm_calls']], ['d'])     # 1,000 vs 800 bp
+        joined = sites.join_assay_origins([call('c', 2000)], [
+            dict(site_key='A', chromosome='chrI', start='1000', end='1200'),
+            dict(site_key='B', chromosome='chrI', start='3000', end='3200')], 1160)
+        self.assertEqual(joined['c']['site_key'], 'A')
+
+    def test_okseq_joins_by_interval_overlap(self):
+        # Reach: 1,250 bp from a Foss call (1,160 + 90) and 1,160 bp from a fragment edge.
+        out, _ = self.build([], mcm=[call('m', 10000)], peaks=[call('p', 11250, value=0.4)])
+        self.assertEqual(len(out['M:9910']['okseq_calls']), 1)
+        out, _ = self.build([], mcm=[call('m', 10000)], peaks=[call('p', 11251, value=0.4)])
+        self.assertEqual(out['M:9910']['okseq_calls'], [])
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], peaks=[call('p', 2360, value=0.4)])
+        self.assertEqual(len(out['A:1000']['okseq_calls']), 1)
+        self.assertEqual(out['A:1000']['position_basis'], 'interval_midpoint')
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], peaks=[call('p', 2361, value=0.4)])
+        self.assertEqual(out['A:1000']['okseq_calls'], [])
+
+    def test_no_origin_has_start_equal_to_end(self):
+        out, _ = self.build([], mcm=[call('m', 1)], peaks=[call('p', 230000, value=0.1)])
+        self.assertEqual(out['M:1']['start'], '1')                                  # kept on the chromosome
+        self.assertEqual(out['K:228840']['end'], '230218')
+        self.assertTrue(all(int(s['start']) < int(s['end']) for s in out.values()))
 
 
 class Negatives(unittest.TestCase):
@@ -164,7 +258,7 @@ class Negatives(unittest.TestCase):
         u = attach_evidence.union_covers
         self.assertTrue(u(100, 200, [(50, 150), (151, 250)]))     # two fragments together
         self.assertFalse(u(100, 200, [(50, 150), (152, 250)]))
-        self.assertTrue(u(500, 500, [(400, 600)]))                # a single-call site
+        self.assertTrue(u(410, 590, [(400, 600)]))                # an MCM call +/- 90 bp
 
 
 class Tiers(unittest.TestCase):

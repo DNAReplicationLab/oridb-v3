@@ -1,32 +1,36 @@
-"""Stage 4: link OriDB v2's records to the v3 sites (plan Phase 10, CD2; brief 1.3).
+"""Stage 4: link OriDB v2's records to the v3 origins (plan Phase 10, CD2; brief 1.3;
+3.0.0-trial.3.1).
 
-S. cerevisiae. A v2 record links to a v3 site when the site's POSITION lies inside the
-v2 interval (on the current assembly) or within tolerance of the v2 midpoint:
-the creating dataset's window plus min(half the v2 width, 500 bp), as the support
-rule has always measured it (bin/oridb/support.py). The window is the licensing
-dataset's (500 bp) for an MCM locus or an assay-only site, and the firing dataset's
-(1,160 bp) for an Ok-seq-only site.
+S. cerevisiae. A v2 record links to a v3 origin when the origin's POSITION lies inside
+the v2 interval (on the current assembly) or within tolerance of the v2 midpoint: the
+dataset's window plus min(half the v2 width, 500 bp), as the support rule has always
+measured it (bin/oridb/support.py). The window is the firing dataset's (1,160 bp) for an
+origin positioned by an Ok-seq peak, and the licensing dataset's (500 bp) otherwise. A
+v2 record that positive assays name also links to the origin those assays define,
+wherever that origin's position lies.
 
-This stage links v2 records to the call-built sites. attach_evidence then places the
-assays, creates the assay-only sites and links v2 records to those (link_sites()), and
-calls assign_accessions() once every site exists:
+This stage makes the links; attach_evidence calls assign_accessions() once every
+origin exists:
 
-  * A v2 record keeps its accession on the site it maps to.
-  * One-to-many (a record linked to several sites): the best-ranked site takes the
-    accession (an MCM locus by its best Foss rank, then Ok-seq-only sites by OEM, then
-    assay-only sites); the others get new accessions and carry the link.
-  * Many-to-one (several records linked to one site): the site keeps ONE accession,
-    chosen in this order: the record a positive assay at the site names; the record
-    whose interval contains the site's position; the v2 status (Confirmed, Likely,
+  * A v2 record keeps its accession on the origin it maps to: first the origin its own
+    assays define, then the best-ranked origin.
+  * One-to-many (a record linked to several origins): that origin takes the accession
+    (an MCM-positioned origin by its best Foss rank, then Ok-seq-only origins by OEM,
+    then the rest); the others get new accessions and carry the link.
+  * Many-to-one (several records linked to one origin): the origin keeps ONE accession,
+    chosen in this order: the record a positive assay at the origin names; the record
+    whose interval contains the origin's position; the v2 status (Confirmed, Likely,
     Dubious); the nearest v2 midpoint; the lower accession. A record that is not
-    chosen tries its next-best linked site (a stable assignment); a record left with
-    no site is retired with `merged_into` the best-ranked site it links to, so its
+    chosen tries its next-best linked origin (a stable assignment); a record left with
+    no origin is retired with `merged_into` the best-ranked origin it links to, so its
     accession still resolves.
   * One-to-many and many-to-one cases carry the `needs-curation` flag.
-  * A site with no v2 record gets a new accession, frozen by bin/freeze_accessions.py
-    at the freeze gate, unless an unretired accession in
+  * An origin with no v2 record gets a new accession, frozen by
+    bin/freeze_accessions.py at the freeze gate, unless an unretired accession in
     reference/origin_accessions.tsv already holds its locus. Accessions are never
-    reissued: new numbers start above every number ever issued.
+    reissued: new numbers start above every number ever issued. A frozen accession that
+    no origin claims any more is merged into the origin that now holds its call, or
+    withdrawn when none does.
   * An unmatched v2 record keeps its accession, as a row of the class
     "v2 record: not supported by v3 data" (a class, not a tier), at its v2 interval,
     with its v2 tier kept as history (`v2_status`).
@@ -57,7 +61,11 @@ STATUS_ORDER = {'Confirmed': 0, 'Likely': 1, 'Dubious': 2}
 
 
 def window_of(site: dict, windows: dict[str, int]) -> int:
-    return windows['okseq_only'] if site['site_basis'] == 'okseq_only' else windows['mcm_locus']
+    """The firing dataset's window for an origin positioned by an Ok-seq peak, the
+    licensing dataset's otherwise (a Foss call, or an assay fragment's midpoint)."""
+    if site.get('position_basis', 'okseq_peak' if site['site_basis'] == 'okseq_only' else '') == 'okseq_peak':
+        return windows['okseq_only']
+    return windows['mcm_locus']
 
 
 def link(site: dict, rec: dict, windows: dict[str, int]) -> dict | None:
@@ -122,8 +130,12 @@ def assign_accessions(ctx) -> dict:
     by_key = {s['site_key']: s for s in sites}
     records = {r['accession']: r for r in ctx.v2_records}
     links = ctx.notes['v2_links']
+    # A record goes first to the origin its own assays define (brief 1.1.2), then to the
+    # best-ranked origin.
     for acc in links:
-        links[acc].sort(key=lambda ln: (rank_key(by_key[ln['site_key']]), ln['distance_bp']))
+        links[acc].sort(key=lambda ln: (0 if by_key[ln['site_key']].get('named_by_assay') == acc
+                                        else 1, rank_key(by_key[ln['site_key']]),
+                                        ln['distance_bp']))
     # Stable assignment: each record proposes to its linked sites, best-ranked first;
     # a site holds the record choose() prefers among those that proposed to it.
     holder: dict[str, str] = {}            # site_key -> v2 accession
@@ -203,15 +215,37 @@ def assign_accessions(ctx) -> dict:
                                      'and this OriDB v2 record lies at the same site',
                             merged_into=target['accession']))
         records[acc]['retired_into'] = target['accession']
-    # Frozen accessions of sites with no v2 record that no site claims any more.
+    # Frozen accessions of sites with no v2 record that no site claims any more. Where
+    # a call that lay in the frozen interval now belongs to another origin (it joined an
+    # assay-defined origin, or its Ok-seq interval now reaches an origin), the accession
+    # is merged into that origin, with a redirect; otherwise it is withdrawn.
+    held_at = collections.defaultdict(list)
+    for s in sites:
+        for c in (s.get('mcm_calls') or []) + (s.get('okseq_calls') or []):
+            held_at[s['chromosome']].append((c['anchor'], c['name'], s))
     for f in frozen:
         if f.get('retired_in') or f['accession'] in used_frozen:
             continue
         if f['species'] != 'Saccharomyces cerevisiae':
             continue
-        retired.append(dict(accession=f['accession'], retired_in=RELEASE,
-                            reason='the v3-first rule creates no site at this locus',
-                            merged_into=''))
+        lo, hi = int(f['start']), int(f['end'])
+        mid = (lo + hi) // 2
+        inside = sorted(((abs(a - mid), name, s['accession']), s)
+                        for a, name, s in held_at.get(f['chromosome'], ()) if lo <= a <= hi)
+        if inside:
+            (_, call, _), target = inside[0]
+            retired.append(dict(
+                accession=f['accession'], retired_in=RELEASE,
+                reason=f"same origin as {target['accession']}"
+                       + (f" ({target['name']})" if target['name'] else '')
+                       + f': the call that made this origin ({call}) now belongs to it, '
+                         'because origins are defined by their assays first and a call '
+                         'joins the nearest origin within reach',
+                merged_into=target['accession']))
+        else:
+            retired.append(dict(accession=f['accession'], retired_in=RELEASE,
+                                reason='the v3-first rule creates no site at this locus',
+                                merged_into=''))
     # Unmatched v2 records: the backward-compatibility class.
     unmatched = []
     for r in ctx.v2_records:
@@ -301,11 +335,23 @@ def run(ctx) -> None:
     built = [s for s in ctx.sites if s.get('site_key')]
     link_sites(ctx, built)
     links = ctx.notes['v2_links']
+    # A v2 record that positive assays name links to the origin those assays define,
+    # wherever the origin's position lies.
+    for s in built:
+        acc = s.get('named_by_assay')
+        if acc and not any(ln['site_key'] == s['site_key'] for ln in links.get(acc, ())):
+            rec = next((r for r in ctx.v2_records if r['accession'] == acc), None)
+            if rec is None:
+                sys.exit(f"associate_v2: assays name {acc}, which is not a current "
+                         'S. cerevisiae v2 record')
+            mid = (int(rec['start']) + int(rec['end'])) // 2
+            links[acc].append(dict(accession=acc, site_key=s['site_key'], inside=False,
+                                   distance_bp=abs(int(s['position']) - mid), tolerance_bp=0,
+                                   how='named by the assays that define the origin'))
     n_sites = len({ln['site_key'] for lns in links.values() for ln in lns})
     if not ctx.v2_records:
         sys.exit('associate_v2: no cerevisiae v2 records')
-    print(f'  {len(links)} of {len(ctx.v2_records)} v2 records link to {n_sites} call-built '
-          f'site(s)')
+    print(f'  {len(links)} of {len(ctx.v2_records)} v2 records link to {n_sites} origin(s)')
 
 
 ASSOCIATION_COLUMNS = ['v2_accession', 'species', 'legacy_id', 'name', 'v2_status',

@@ -54,14 +54,14 @@
         {
           "name": "start",
           "type": "integer",
-          "description": "First base of the site.",
+          "description": "First base of the origin's functional interval (since 3.0.0-trial.3.1; interval_basis says how it was set): an assay-defined origin's smallest positive ARS fragment, or its smallest positive 2D-gel fragment where it has no ARS record; an MCM origin's first Foss call minus mcm_half_width_bp; an Ok-seq-only origin's first peak minus okseq_half_width_bp; a v2-record row's and an S. pombe site's v2 interval. The parameters are in release.json tiers.site_construction.parameters.",
           "unit": "bp, 1-based",
           "blank": null
         },
         {
           "name": "end",
           "type": "integer",
-          "description": "Last base of the site.",
+          "description": "Last base of the origin's functional interval (since 3.0.0-trial.3.1): the fragment's last base, the last Foss call plus mcm_half_width_bp, the last Ok-seq peak plus okseq_half_width_bp, or the v2 interval's end. Before 3.0.0-trial.3.1 an origin built from one MCM call had start = end; none does now.",
           "unit": "bp, 1-based, inclusive",
           "blank": null
         },
@@ -69,7 +69,32 @@
           "name": "position",
           "type": "integer",
           "unit": "bp, 1-based",
-          "description": "The site’s point position: for an MCM locus its best-ranked MCM call, for an Ok-seq-only site the peak with the highest efficiency, for an assay-only site the midpoint of its fragment; for a v2-record row and an S. pombe site, the midpoint of the interval. Distances in the evidence matrix and calls.tsv are measured from it.",
+          "description": "The origin's point position (position_basis says which): for an assay-defined origin its best-ranked Foss call if that call lies inside the interval, otherwise the interval's midpoint; for an MCM origin its best-ranked Foss call; for an Ok-seq-only origin the peak with the highest efficiency; for a v2-record row and an S. pombe site, the midpoint of the interval. Distances in the evidence matrix and calls.tsv are measured from it.",
+          "blank": null
+        },
+        {
+          "name": "interval_basis",
+          "type": "enum",
+          "allowed": [
+            "ars_fragment",
+            "2d_gel_fragment",
+            "mcm_call_pm",
+            "okseq_peak_pm",
+            "v2_interval"
+          ],
+          "description": "How start and end were set: ars_fragment, the smallest positive plasmid ARS fragment of an assay-defined origin; 2d_gel_fragment, its smallest positive 2D-gel fragment (an origin with 2D gels only); mcm_call_pm, the Foss calls +/- mcm_half_width_bp; okseq_peak_pm, the Ok-seq peaks +/- okseq_half_width_bp; v2_interval, the OriDB v2 interval (a v2-record row, an S. pombe site).",
+          "blank": null
+        },
+        {
+          "name": "position_basis",
+          "type": "enum",
+          "allowed": [
+            "mcm_call",
+            "okseq_peak",
+            "interval_midpoint",
+            "v2_interval_midpoint"
+          ],
+          "description": "How position was set: mcm_call, the best-ranked Foss 2024 MCM call; okseq_peak, the Ok-seq peak with the highest efficiency; interval_midpoint, the midpoint of an assay-defined origin's fragment (it has no Foss call, or its best-ranked one lies outside the fragment); v2_interval_midpoint, the midpoint of the v2 interval.",
           "blank": null
         },
         {
@@ -81,7 +106,7 @@
             "assay_only",
             "v2_record"
           ],
-          "description": "How the row was made: an MCM locus (Foss 2024 calls merged at 1,160 bp), an Ok-seq peak that reaches no MCM locus, a positive assay that reaches no call-built site, or an OriDB v2 record (a v2 record that no site matches, and every S. pombe site, which is carried from v2 until Phase 11).",
+          "description": "What the genome-wide data show at the row: mcm_locus, a Foss 2024 MCM call (rank within the cut) relates to the origin; okseq_only, an Ok-seq peak does but no Foss call; assay_only, the origin rests on its assays alone; v2_record, an OriDB v2 record (a v2 record that no origin matches, and every S. pombe site, which is carried from v2 until Phase 11). An origin with a positive assay is defined by its assays whatever its site_basis (interval_basis ars_fragment or 2d_gel_fragment).",
           "blank": null
         },
         {

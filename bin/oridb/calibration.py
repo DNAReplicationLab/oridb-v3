@@ -68,8 +68,8 @@ def sensitivity(ctx, meets_likely) -> dict:
             'pct': round(100 * len(met_c) / n, 1) if n else None,
             'note': 'not the rule: the curator ruled that Reuter data corroborate only'},
         'note': 'The licensing rank cut was tuned on Confirmed origins, so this recovery is '
-                'partly circular. An assay-only site has no MCM call or Ok-seq peak by '
-                'construction, so it never meets the rule.',
+                'partly circular. An assay-defined origin with no MCM call or Ok-seq '
+                'peak never meets the rule.',
     }
 
 
@@ -129,15 +129,16 @@ def _summary(ctx) -> dict:
     sc = [s for s in ctx.sites if s['species'] == 'Saccharomyces cerevisiae']
     cross = ctx.notes['crosswalk']
     tiers = collections.Counter(s['status'] for s in sc)
-    basis = collections.Counter(s['site_basis'] for s in sc if s.get('site_key'))
-    return {'mcm_loci': basis['mcm_locus'], 'okseq_only_sites': basis['okseq_only'],
-            'assay_only_sites': basis['assay_only'],
+    made = collections.Counter(s['site_key'][0] for s in sc if s.get('site_key'))
+    return {'assay_defined_origins': made['A'], 'mcm_origins': made['M'],
+            'okseq_only_origins': made['K'],
             'confirmed': tiers['Confirmed'], 'likely': tiers['Likely'],
             'dubious': tiers['Dubious'],
             'new_sites_without_a_v2_record': sum(1 for s in sc if s.get('site_key')
                                                  and not s['legacy_id']),
             'v2_records_not_supported': len(cross['unmatched']),
-            'v2_records_merged': sum(1 for r in cross['retired'] if r['merged_into'])}
+            'v2_records_merged': sum(1 for r in cross['retired'] if r['merged_into']
+                                     and r['accession'] in {v['accession'] for v in ctx.v2_records})}
 
 
 def sweep(ctx) -> dict:

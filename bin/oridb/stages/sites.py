@@ -1,28 +1,40 @@
-"""Stage 3: the site list, built from genome-wide calls (v3-first; plan Phase 10).
+"""Stage 3: the origin list: assay-defined origins first, then the genome-wide calls.
 
-S. cerevisiae (Phase 10 brief, 1.2; curator decisions of 9-10 December 2026):
+S. cerevisiae (3.0.0-trial.3.1 brief, section 1; curator decisions of 9-11 December
+2026). The parameters are bin/oridb/release.py's SITE_PARAMETERS.
 
-  1. Every call of a dataset that may create sites relates to a site. Those datasets
-     are the registry rows with tier_use `counts`: the licensing one (Foss 2024 MCM
-     ChEC, rank <= its rank_max) and the firing one (McGuffee 2013 Ok-seq peaks).
-  2. MCM loci. The licensing calls are merged by single linkage at MERGE_BP, with
-     cannot-link constraints from separate positive assays: two calls are never joined,
-     even through a chain, when each lies in a positive assay fragment and the
-     fragments name different v2 origins (bin/oridb/assays.py says which origin a
-     record names). A locus's POSITION is its best-ranked call; its INTERVAL runs from
-     its first to its last call.
-  3. Ok-seq peaks. Each peak goes to its nearest MCM locus only, and only when the
-     peak's interval (peak +/- the firing dataset's window) overlaps that locus's
-     interval. A peak that reaches no locus makes an Ok-seq-only site, interval peak
-     +/- window; Ok-seq-only sites whose intervals overlap are one site.
-  4. Assay-only sites, the v2 links and the accessions follow in associate_v2 and
-     attach_evidence, because which site an assay names depends on the v2 links.
+  1. Assay-defined origins. Positive plasmid ARS assays and positive 2D gels define
+     origins (high-throughput ARS-seq never does). Records that name the same OriDB v2
+     record are one origin (bin/oridb/assays.py says which record a record names; one
+     with no name names the v2 record it overlaps most, rule A1). The INTERVAL is the
+     smallest positive ARS fragment, or the smallest 2D-gel fragment where the origin
+     has no ARS record (interval_basis ars_fragment / 2d_gel_fragment).
+  2. Foss 2024 MCM calls (rank <= foss_rank_max). A call joins the nearest
+     assay-defined origin when it lies within merge_distance_bp of the origin's fragment
+     (0 inside) or, by single linkage, of a call that has joined it. A joined call never
+     widens the fragment, and where it lies outside, the fragment still wins. The other
+     calls are merged by single linkage at merge_distance_bp into MCM origins, positioned
+     at their best-ranked call, with interval first call - mcm_half_width_bp to last
+     call + mcm_half_width_bp (mcm_call_pm). The cannot-link constraint of trial.3 still
+     holds: a call never joins two assay-defined origins.
+  3. The position of an assay-defined origin is its best-ranked Foss call if that call
+     lies inside the interval, otherwise the interval's midpoint (position_basis
+     mcm_call / interval_midpoint).
+  4. Ok-seq peaks. Each peak joins the NEAREST origin whose interval overlaps peak +/-
+     okseq_half_width_bp. A peak that reaches no origin makes an Ok-seq-only origin,
+     interval peak +/- okseq_half_width_bp (okseq_peak_pm); overlapping ones are one.
+  5. Every Foss call within the rank cut and every Ok-seq peak relates to exactly one
+     origin. The v2 links and the accessions follow in associate_v2 and attach_evidence.
+
+`site_basis` says what the genome-wide data show at an origin: mcm_locus (a Foss call
+relates to it), okseq_only (an Ok-seq peak but no Foss call), assay_only (assays alone),
+v2_record (an OriDB v2 record no origin matches, at its v2 interval).
 
 S. pombe is not rebuilt (Phase 11): every v2 origin not withdrawn is a site, at its v2
 interval, as before.
 
-A call-built site carries `site_key` (stable within a build) until associate_v2 and
-attach_evidence give it an accession. `v2_interval` is None for a call-built site.
+A built origin carries `site_key` (stable within a build) until associate_v2 and
+attach_evidence give it an accession. `v2_interval` is None for a built origin.
 """
 from __future__ import annotations
 
@@ -39,6 +51,8 @@ from .inputs import RETIRED_V2
 MAP_COLUMNS = ['accession', 'species', 'chromosome', 'start', 'end', 'first_release',
                'retired_in', 'retired_because', 'merged_into']
 SITE_BASES = ('mcm_locus', 'okseq_only', 'assay_only', 'v2_record')
+INTERVAL_BASES = ('ars_fragment', '2d_gel_fragment', 'mcm_call_pm', 'okseq_peak_pm', 'v2_interval')
+POSITION_BASES = ('mcm_call', 'okseq_peak', 'interval_midpoint', 'v2_interval_midpoint')
 
 
 def v2_accessions(tables) -> dict[tuple[str, str], str]:
@@ -93,6 +107,8 @@ def v2_rows(inputs, accession, retired, sp: str) -> list[dict]:
         inputs.lifter.lift_row(row)
         row['position'] = str((int(row['start']) + int(row['end'])) // 2)
         row['site_basis'] = 'v2_record'
+        row['interval_basis'] = 'v2_interval'
+        row['position_basis'] = 'v2_interval_midpoint'
         row['v2_interval'] = (chrom, start, end)
         row['v2_key'] = (sp, ori_key, o)
         rows.append(row)
@@ -216,66 +232,203 @@ def blank_site(species: str, assembly: str) -> dict:
                 species=species, assembly=assembly, accession='')
 
 
+def defining_fragment(records: list):
+    """The fragment that is an assay-defined origin's interval (brief 1.1.3): the
+    smallest positive plasmid ARS fragment among its records or, where it has none, the
+    smallest positive 2D-gel fragment. Ties: the leftmost, then the record label."""
+    ars = [r for r in records if r.method == assays.POSITIVE]
+    pool = ars or [r for r in records if r.method == assays.GEL]
+    return min(pool, key=lambda r: (r.end - r.start, r.start, r.label))
+
+
+def assay_groups(positives: list) -> list[dict]:
+    """The assay-defined origins (brief 1.1.1-1.1.3). Every positive record that maps
+    and is not held is a defining record. Records that name the same OriDB v2 record
+    (bin/oridb/assays.py: by name, curated site, or the v2 record a record with no name
+    overlaps most, rule A1) are one origin. A record that names nothing joins the origin
+    whose interval fragment it overlaps most (then the nearest midpoint), or is one of
+    its own. Returns one group per origin: named, records, fragment."""
+    groups: list[dict] = []
+    named = collections.defaultdict(list)
+    loose = []
+    for r in positives:
+        if r.held or not r.mapped:
+            continue
+        (named[r.named] if r.named else loose).append(r)
+    for acc, rs in sorted(named.items()):
+        groups.append(dict(named=acc, records=list(rs), fragment=defining_fragment(rs)))
+    for r in sorted(loose, key=lambda r: (chrom_number(r.chromosome), r.start, r.label)):
+        hits = [g for g in groups if g['fragment'].chromosome == r.chromosome
+                and min(r.end, g['fragment'].end) >= max(r.start, g['fragment'].start)]
+        if hits:
+            def cover(g):
+                f = g['fragment']
+                ov = min(r.end, f.end) - max(r.start, f.start) + 1
+                return (-ov / (f.end - f.start + 1), abs(f.mid - r.mid), f.label)
+            g = min(hits, key=cover)
+            g['records'].append(r)
+            g['fragment'] = defining_fragment(g['records'])
+        else:
+            groups.append(dict(named='', records=[r], fragment=defining_fragment([r])))
+    for g in groups:
+        off = sorted({r.label for r in g['records'] if r.chromosome != g['fragment'].chromosome})
+        if off:
+            sys.exit(f"sites: assay records {off} name {g['named']} but lie on another "
+                     'chromosome than its interval fragment')
+    return groups
+
+
+def join_assay_origins(mcm: list[dict], origins: list[dict], merge_bp: int) -> dict[str, dict]:
+    """Foss calls that join an assay-defined origin (brief 1.2.3), by single linkage at
+    merge_bp: a call joins when it lies within merge_bp of the origin's fragment (0
+    inside) or of a call that has already joined it, and goes to the NEAREST origin in
+    reach (distance, then distance to the fragment's midpoint, then the origin key).
+    Taken in rounds: every call reaches out from the state at the start of a round, so
+    the outcome does not depend on the order of the calls. A call never joins two
+    origins, so two assay-defined origins are never merged through a chain of calls
+    (the cannot-link constraint between separate assays). Returns call name -> origin."""
+    by_chrom = collections.defaultdict(list)
+    for o in origins:
+        by_chrom[o['chromosome']].append(o)
+    joined: dict[str, dict] = {}
+    members = {o['site_key']: [] for o in origins}
+    while True:
+        proposals = {}
+        for c in mcm:
+            if c['name'] in joined:
+                continue
+            best = None
+            for o in by_chrom.get(c['chromosome'], ()):
+                d = min([gap(c['anchor'], int(o['start']), int(o['end']))]
+                        + [abs(c['anchor'] - m['anchor']) for m in members[o['site_key']]])
+                if d > merge_bp:
+                    continue
+                mid = (int(o['start']) + int(o['end'])) // 2
+                key = (d, abs(c['anchor'] - mid), o['site_key'])
+                if best is None or key < best[0]:
+                    best = (key, o)
+            if best is not None:
+                proposals[c['name']] = (c, best[1])
+        if not proposals:
+            return joined
+        for name, (c, o) in proposals.items():
+            joined[name] = o
+            members[o['site_key']].append(c)
+
+
+def clamp(chrom: str, lo: int, hi: int, chrom_length: dict[str, int]) -> tuple[int, int]:
+    return max(1, lo), min(chrom_length.get(chrom, hi), hi)
+
+
 def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict], dict]:
-    """The MCM loci and the Ok-seq-only sites of one species, and the bookkeeping of
-    where every creating call went."""
+    """The S. cerevisiae origins: assay-defined origins first, then MCM origins and
+    Ok-seq-only origins from the genome-wide calls (brief 3.0.0-trial.3.1, section 1),
+    and the bookkeeping of where every creating call went."""
+    from ..release import SITE_PARAMETERS as P
     lic, fir = roles(ctx.inputs.datasets, species['species'])
-    merge_bp = window = int(fir['support_window_bp'])
+    merge_bp, half_mcm = P['merge_distance_bp'], P['mcm_half_width_bp']
+    window = int(fir['support_window_bp'])          # == okseq_half_width_bp (inputs stage)
+    length = ctx.inputs.chrom_length
     mcm = ranked_calls(lic)
     peaks = ranked_calls(fir)
-    # Cannot-link labels: the v2 origins named by the positive fragments holding a call.
+    # 1. Assay-defined origins: the interval is the defining fragment.
+    sites = []
+    for g in assay_groups(positives):
+        f = g['fragment']
+        sites.append(dict(blank_site(species['species'], species['assembly']),
+                          site_key=f'A:{f.chromosome}:{f.start}:{f.label}', site_basis='',
+                          chromosome=f.chromosome, start=str(f.start), end=str(f.end),
+                          interval_basis='ars_fragment' if f.method == assays.POSITIVE
+                          else '2d_gel_fragment', positives=list(g['records']),
+                          named_by_assay=g['named'], fragment=f.label, mcm_calls=[],
+                          okseq_calls=[]))
+    # 2. Foss calls: to the nearest assay-defined origin in reach; the rest by single
+    # linkage among themselves, with the cannot-link labels of trial.3 (a call inside a
+    # positive fragment has joined that fragment's origin, so none is left to split).
+    joined = join_assay_origins(mcm, sites, merge_bp)
+    for c in mcm:
+        if c['name'] in joined:
+            joined[c['name']]['mcm_calls'].append(c)
     frag = collections.defaultdict(list)
     for r in positives:
         if r.mapped and not r.held and r.named:
             frag[r.chromosome].append(r)
+    free = [c for c in mcm if c['name'] not in joined]
     labels = {}
-    for c in mcm:
+    for c in free:
         named = frozenset(r.named for r in frag.get(c['chromosome'], ())
                           if r.start <= c['anchor'] <= r.end)
         if named:
             labels[c['name']] = named
-    sites, split = [], []
-    for members in mcm_loci(mcm, labels, merge_bp):
+    split = []
+    n_assay = len(sites)
+    for members in mcm_loci(free, labels, merge_bp):
         best = min(members, key=lambda c: (c['rank'], c['anchor']))
         chrom = members[0]['chromosome']
-        s = dict(blank_site(species['species'], species['assembly']),
-                 site_key=f"M:{chrom}:{best['anchor']}", site_basis='mcm_locus',
-                 chromosome=chrom, start=str(members[0]['anchor']),
-                 end=str(members[-1]['anchor']), position=str(best['anchor']),
-                 best_rank=best['rank'], mcm_calls=members, okseq_calls=[])
-        sites.append(s)
-    # Where the merge distance would have joined two loci but a constraint split them.
-    for a, b in zip(sites, sites[1:]):
-        if (a['chromosome'] == b['chromosome']
-                and int(b['start']) - int(a['end']) <= merge_bp):
+        lo, hi = clamp(chrom, members[0]['anchor'] - half_mcm, members[-1]['anchor'] + half_mcm,
+                       length)
+        sites.append(dict(blank_site(species['species'], species['assembly']),
+                          site_key=f"M:{chrom}:{best['anchor']}", site_basis='mcm_locus',
+                          chromosome=chrom, start=str(lo), end=str(hi),
+                          position=str(best['anchor']), interval_basis='mcm_call_pm',
+                          position_basis='mcm_call', mcm_calls=members, okseq_calls=[],
+                          positives=[], named_by_assay=''))
+    mcm_sites = sites[n_assay:]
+    for a, b in zip(mcm_sites, mcm_sites[1:]):
+        if (a['chromosome'] == b['chromosome'] and int(b['mcm_calls'][0]['anchor'])
+                - int(a['mcm_calls'][-1]['anchor']) <= merge_bp):
             split.append((a, b))
+    # 3. The position of an assay-defined origin: its best-ranked Foss call when that
+    # call lies inside the fragment, otherwise the fragment's midpoint (brief 1.1.5).
+    for s in sites[:n_assay]:
+        s['mcm_calls'].sort(key=lambda c: (c['anchor'], c['name']))
+        best = min(s['mcm_calls'], key=lambda c: (c['rank'], c['anchor'])) if s['mcm_calls'] else None
+        if best is not None and int(s['start']) <= best['anchor'] <= int(s['end']):
+            s.update(position=str(best['anchor']), position_basis='mcm_call')
+        else:
+            s.update(position=str((int(s['start']) + int(s['end'])) // 2),
+                     position_basis='interval_midpoint')
+        s['best_call_outside'] = best if (best is not None and s['position_basis'] != 'mcm_call') else None
+    # 4. Ok-seq peaks: each to the nearest origin whose interval overlaps peak +/- window.
     loci = [dict(site_key=s['site_key'], chromosome=s['chromosome'], start=int(s['start']),
                  end=int(s['end']), position=int(s['position']), site=s) for s in sites]
-    joined = assign_peaks(peaks, loci, window)
+    joined_p = assign_peaks(peaks, loci, window)
     for p in peaks:
-        L = joined.get(p['name'])
+        L = joined_p.get(p['name'])
         if L is not None:
             L['site']['okseq_calls'].append(p)
-    free = [p for p in peaks if p['name'] not in joined]
-    for group in okseq_only(free, window, ctx.inputs.chrom_length):
+    rest = [p for p in peaks if p['name'] not in joined_p]
+    for group in okseq_only(rest, window, length):
         best = max(group, key=lambda p: (p['value'] or 0, -p['anchor']))
         chrom = group[0]['chromosome']
         sites.append(dict(blank_site(species['species'], species['assembly']),
                           site_key=f"K:{chrom}:{best['anchor']}", site_basis='okseq_only',
                           chromosome=chrom, start=str(min(p['interval'][0] for p in group)),
                           end=str(max(p['interval'][1] for p in group)),
-                          position=str(best['anchor']), best_rank=None, mcm_calls=[],
-                          okseq_calls=group))
+                          position=str(best['anchor']), interval_basis='okseq_peak_pm',
+                          position_basis='okseq_peak', mcm_calls=[], okseq_calls=group,
+                          positives=[], named_by_assay=''))
     for s in sites:
         c = CHR_NUM[s['chromosome']]
-        s['systematic'] = systematic(c, int(s['position']), int(s['position']))
+        if s['site_key'].startswith('A:'):
+            # What the genome-wide data show at an assay-defined origin.
+            s['site_basis'] = ('mcm_locus' if s['mcm_calls'] else
+                               'okseq_only' if s['okseq_calls'] else 'assay_only')
+            s['systematic'] = systematic(c, int(s['start']), int(s['end']))
+        else:
+            s['systematic'] = systematic(c, int(s['position']), int(s['position']))
+        s['best_rank'] = min((m['rank'] for m in s['mcm_calls']), default=None)
         # The call whose value the site carries: the Ok-seq peak nearest its position.
         s['okseq_value_call'] = (min(s['okseq_calls'], key=lambda p: (abs(p['anchor'] - int(s['position'])),
                                                                       -(p['value'] or 0)))
                                  if s['okseq_calls'] else None)
+        if int(s['start']) >= int(s['end']):
+            sys.exit(f"sites: {s['site_key']} has start {s['start']} >= end {s['end']}")
     sites.sort(key=lambda s: (chrom_number(s['chromosome']), int(s['position']), s['site_key']))
     book = dict(licensing=lic, firing=fir, merge_bp=merge_bp, window=window,
+                mcm_half_width_bp=half_mcm, parameters=dict(P),
                 n_mcm_calls=len(mcm), n_peaks=len(peaks), labels=labels,
+                n_assay_defined=n_assay, n_calls_joined_to_assays=len(joined),
                 constrained_splits=[(a['site_key'], b['site_key']) for a, b in split])
     return sites, book
 
@@ -336,9 +489,10 @@ def run(ctx) -> None:
     ctx.release['retired_v2_sites'] = [
         {k: r[k] for k in ('accession', 'legacy_id', 'retired_in', 'reason', 'merged_into')}
         for _, r in sorted(retired.items())]
-    n = collections.Counter(s['site_basis'] for s in built)
-    print(f"  {n['mcm_locus']} MCM loci from {book['n_mcm_calls']} licensing calls; "
-          f"{sum(len(s['okseq_calls']) for s in built if s['site_basis'] == 'mcm_locus')} of "
-          f"{book['n_peaks']} Ok-seq peaks join a locus; {n['okseq_only']} Ok-seq-only sites; "
+    made = collections.Counter(s['site_key'][0] for s in built)
+    print(f"  {made['A']} assay-defined origins, which {book['n_calls_joined_to_assays']} of "
+          f"{book['n_mcm_calls']} licensing calls join; {made['M']} MCM origins; "
+          f"{sum(len(s['okseq_calls']) for s in built if s['site_key'][0] != 'K')} of "
+          f"{book['n_peaks']} Ok-seq peaks join an origin; {made['K']} Ok-seq-only origins; "
           f"{len(book['constrained_splits'])} cannot-link split(s); "
           f"{len(ctx.v2_records)} cerevisiae v2 records to associate")

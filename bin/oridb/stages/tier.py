@@ -41,6 +41,7 @@ from __future__ import annotations
 import collections
 
 from ..paths import REFERENCE
+from ..release import UNDER_REVIEW
 from ..support import SITE_IMPRECISION_CAP_BP, nearest, resolve_shared_calls, tolerance
 from .associate_v2 import NEEDS_CURATION, V2_CLASS
 
@@ -259,7 +260,8 @@ def run(ctx) -> None:
     rel['carried_from_v2'] = {
         'n_v2_records': len(ctx.v2_records),
         'n_on_a_v3_site': len(cross['holder']),
-        'n_merged_into_a_v3_site': sum(1 for r in cross['retired'] if r['merged_into']),
+        'n_merged_into_a_v3_site': sum(1 for r in cross['retired'] if r['merged_into']
+                                       and r['accession'] in {v['accession'] for v in ctx.v2_records}),
         'n_not_supported_by_v3_data': len(cross['unmatched']),
         'what_unmatched_records_rest_on': 'genome-wide studies registered in OriDB v2 '
                                           '(sc_ori_studies), mostly ORC and MCM binding and '
@@ -270,14 +272,15 @@ def run(ctx) -> None:
                          for st in sorted({o['v2_status'] for o in cross['unmatched']})},
     }
     lic, fir = book['licensing'], book['firing']
+    P = book['parameters']
     rel['tiers'] = {
         'rule': {
-            'Confirmed': 'a positive ARS (plasmid) assay or 2D gel record is attached to this '
-                         'site: one record supports one site',
+            'Confirmed': 'a positive ARS (plasmid) assay or 2D gel record defines this '
+                         'origin: one record supports one origin',
             'Likely': 'no attached assay; the site has a licensing call (MCM, Foss 2024 rank '
                       '<= %s) and an assigned firing call (an Ok-seq peak)' % lic['rank_max'],
-            'Dubious': 'no attached assay; one dataset only: an MCM locus with no Ok-seq '
-                       'peak, or an Ok-seq peak with no MCM locus',
+            'Dubious': 'no attached assay; one dataset only: MCM calls with no Ok-seq '
+                       'peak, or an Ok-seq peak with no MCM call',
             V2_CLASS: 'an OriDB v2 record that links to no v3 site; a class, not a tier',
             'Not assessed': 'no dataset in the registry covers this species yet',
         },
@@ -310,23 +313,35 @@ def run(ctx) -> None:
                             'activity observed" where an Ok-seq peak or a 2D gel shows it '
                             'firing in the chromosome, and "plasmid assay only" otherwise.',
         'steps': [
-            '**Sites from calls.** The MCM calls (Foss 2024, rank <= %s) are merged into '
-            'loci by single linkage at %s bp, except that two calls lying in positive assays '
-            'that name different OriDB v2 origins are never joined. A locus is positioned at '
-            'its best-ranked call and spans its calls.' % (lic['rank_max'], book['merge_bp']),
-            '**Ok-seq peaks.** Each Ok-seq peak joins its nearest MCM locus, when the peak '
-            '+/- %s bp overlaps the locus. A peak that reaches no locus makes an Ok-seq-only '
-            'site of peak +/- %s bp; overlapping ones are one site.' % (book['window'], book['window']),
-            '**Assays.** Each positive assay record supports one site: the origin it names, '
-            'otherwise the site it covers most. A record that reaches no site makes an '
-            'assay-only site at its fragment. Every 2D gel record in OriDB v2 is a positive '
-            'result: the v2 table holds only loci that showed chromosomal origin activity.',
-            '**Tiers.** **Confirmed** if a positive assay record is attached. Otherwise '
-            '**Likely** if the site has an MCM call and an Ok-seq peak, and **Dubious** if '
-            'it has one of them.',
-            '**OriDB v2 records** link to the site whose position lies inside the v2 '
-            'interval or within the support limit of it, and keep their accession there. A '
-            'v2 record that links to no site is kept, with its accession, as "%s".' % V2_CLASS,
+            '**Origins defined by assays.** Positive plasmid ARS assays and positive 2D gels '
+            'define origins; high-throughput ARS-seq never does. The records that name one '
+            'OriDB v2 origin are one origin (a record with no name names the v2 record it '
+            'overlaps most). Its interval is its smallest positive ARS fragment, or its '
+            'smallest 2D-gel fragment where it has no ARS record. Every 2D gel record in '
+            'OriDB v2 is a positive result: the v2 table holds only loci that showed '
+            'chromosomal origin activity.',
+            '**MCM calls.** Each MCM call (Foss 2024, rank <= %(foss_rank_max)s) is given '
+            'the interval call +/- %(mcm_half_width_bp)s bp. A call joins the nearest '
+            'assay-defined origin when it lies within %(merge_distance_bp)s bp of the '
+            "origin's fragment, or of a call that has joined it; the fragment stays the "
+            'interval, even where a call lies outside it. The other calls are merged by '
+            'single linkage at %(merge_distance_bp)s bp into MCM origins, which run from '
+            'the first call - %(mcm_half_width_bp)s bp to the last call + '
+            '%(mcm_half_width_bp)s bp. A call never joins two assay-defined origins.' % P,
+            '**Position.** An MCM origin is positioned at its best-ranked call. An '
+            'assay-defined origin is positioned at its best-ranked MCM call if that call '
+            "lies inside its fragment, and otherwise at the fragment's midpoint.",
+            '**Ok-seq peaks.** Each Ok-seq peak is given the interval peak +/- '
+            '%(okseq_half_width_bp)s bp and joins the nearest origin whose interval it '
+            'overlaps. A peak that reaches no origin makes an Ok-seq-only origin of peak '
+            '+/- %(okseq_half_width_bp)s bp; overlapping ones are one origin.' % P,
+            '**Tiers.** **Confirmed** if a positive assay record defines the origin. '
+            'Otherwise **Likely** if the origin has an MCM call and an Ok-seq peak, and '
+            '**Dubious** if it has one of them.',
+            '**OriDB v2 records** link to the origin whose position lies inside the v2 '
+            'interval or within the support limit of it, and keep their accession there; a '
+            'v2 record that positive assays name keeps it on the origin those assays define. '
+            'A v2 record that links to no origin is kept, with its accession, as "%s".' % V2_CLASS,
             'S. pombe has no registered dataset yet: its sites are **Not assessed** unless '
             'Confirmed.',
         ],
@@ -339,19 +354,56 @@ def run(ctx) -> None:
             'licensing_dataset': lic['dataset_id'], 'rank_max': int(lic['rank_max']),
             'merge_bp': book['merge_bp'], 'firing_dataset': fir['dataset_id'],
             'firing_window_bp': book['window'],
-            'cannot_link': 'positive assays that name different OriDB v2 origins',
+            'parameters': {
+                **P,
+                'under_review': list(UNDER_REVIEW),
+                'set_in': 'bin/oridb/release.py SITE_PARAMETERS',
+                'description': {
+                    'foss_rank_max': 'Foss 2024 MCM calls used, by rank (1 = strongest)',
+                    'mcm_half_width_bp': "a Foss call's interval is the call +/- this: the "
+                                         "75th percentile of the call's distance from the "
+                                         'ACS centre (86 bp), rounded',
+                    'okseq_half_width_bp': "an Ok-seq peak's interval is the peak +/- this, "
+                                           'the Ok-seq positional error; under review '
+                                           '(measured against the ACS, the 75th percentile '
+                                           'is about 480 bp and the 90th about 780-920 bp)',
+                    'merge_distance_bp': 'single linkage: Foss calls this close are one '
+                                         "origin, and a call this close to an assay-defined "
+                                         "origin's fragment joins it; under review",
+                },
+            },
+            'cannot_link': 'separate assay-defined origins: a call never joins two',
             'n_cannot_link_splits': len(book['constrained_splits']),
+            'n_assay_defined': book['n_assay_defined'],
+            'n_mcm_calls_joined_to_assay_defined': book['n_calls_joined_to_assays'],
             'rank_cut_tuned_on': 'Confirmed sites: the rank cut of 500 was chosen against '
                                  'Confirmed origins, so their recovery is partly circular',
         },
         'site_basis': {
-            'mcm_locus': 'a locus of MCM calls, positioned at its best-ranked call',
-            'okseq_only': 'an Ok-seq peak that reaches no MCM locus, interval peak +/- %s bp'
-                          % book['window'],
-            'assay_only': 'a positive assay that reaches no call-built site; interval the '
-                          'fragment, position its midpoint',
-            'v2_record': 'an OriDB v2 record that links to no v3 site, at its v2 interval',
+            'mcm_locus': 'a Foss 2024 MCM call relates to the origin',
+            'okseq_only': 'an Ok-seq peak relates to the origin, and no MCM call',
+            'assay_only': 'the origin rests on its assays alone',
+            'v2_record': 'an OriDB v2 record that links to no v3 origin, at its v2 interval',
         },
+        'interval_basis': {
+            'ars_fragment': 'the smallest positive plasmid ARS fragment of an assay-defined '
+                            'origin',
+            '2d_gel_fragment': 'the smallest positive 2D-gel fragment of an assay-defined '
+                               'origin with no ARS record',
+            'mcm_call_pm': 'the first MCM call - %(mcm_half_width_bp)s bp to the last + '
+                           '%(mcm_half_width_bp)s bp' % P,
+            'okseq_peak_pm': 'the Ok-seq peaks +/- %(okseq_half_width_bp)s bp' % P,
+            'v2_interval': 'the OriDB v2 interval',
+        },
+        'position_basis': {
+            'mcm_call': 'the best-ranked MCM call',
+            'okseq_peak': 'the Ok-seq peak with the highest efficiency',
+            'interval_midpoint': "the midpoint of an assay-defined origin's fragment (no MCM "
+                                 'call, or the best-ranked one lies outside the fragment)',
+            'v2_interval_midpoint': 'the midpoint of the OriDB v2 interval',
+        },
+        'counts_by_interval_basis': {f'{b} | {n}': c for (b, n), c in sorted(
+            collections.Counter((o['interval_basis'], o['position_basis']) for o in sc).items())},
         'labels': {
             'confirmed_qualifier': list(QUALIFIERS),
             'flags': {

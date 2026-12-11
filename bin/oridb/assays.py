@@ -14,13 +14,17 @@ and ODB-SC-0089, and 0088 is merged into 0089). A curated record names the site 
 curated records) names the current v2 record its fragment overlaps most, in v2
 coordinates: the largest fraction of the v2 interval covered, then the nearest midpoint
 (`named_via` `overlap`). Without this an unnamed 80 bp fragment lying 1 bp beside an MCM
-call (Liachko2013_S3:120 at ODB-SC-0506) covers no call-built site and makes a second
-site beside it; with it, the curated assays go where trial.2 put them and no Confirmed
-origin beyond the three the curator accepted loses Confirmed. A record whose name names
+call (Liachko2013_S3:120 at ODB-SC-0506) made a second site beside it in trial.3; with
+it, the curated assays go where trial.2 put them and no Confirmed origin beyond the three
+the curator accepted loses Confirmed. A record whose name names
 two origins (sc_2D_gel:3, "ARS601/602") names nothing, and is placed by geometry.
 
-The sites stage reads the named origins for its cannot-link constraints; the
-attach_evidence stage attaches each positive record to one site.
+The sites stage makes one assay-defined origin per v2 record the positive records name
+(3.0.0-trial.3.1), at the smallest positive fragment, and puts each positive record on
+the one origin it defines. These are manual assays of single fragments: the plasmid ARS
+assays of v2 and of Liachko et al. 2013 Table S3 (source Liachko2013_S3, which is not
+high-throughput ARS-seq) and the 2D gels. High-throughput ARS-seq never defines an
+origin.
 """
 from __future__ import annotations
 

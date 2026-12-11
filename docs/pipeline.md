@@ -22,24 +22,26 @@ inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values ->
    the dataset registry; the chain file. No derivation happens here.
 2. **calls** reads each registered call set (`reference/datasets.tsv`), applies its filter
    and rank cut, and takes each call's anchor in the release's 1-based coordinates.
-3. **sites** builds the *S. cerevisiae* sites from calls (v3-first, since 3.0.0-trial.3).
-   The counting licensing dataset (Foss 2024 MCM ChEC, rank <= 500) is merged into MCM
-   loci by single linkage at 1,160 bp, with cannot-link constraints from positive assays
-   that name different OriDB v2 origins; each counting firing call (McGuffee 2013 Ok-seq
-   peak) joins its nearest MCM locus when peak +/- 1,160 bp overlaps it, and otherwise makes
-   an Ok-seq-only site. It also reads the assay records (`bin/oridb/assays.py`), lifts the
-   v2 records to the current assembly, and carries the *S. pombe* v2 sites unchanged.
-4. **associate_v2** links each OriDB v2 record to the call-built sites whose position lies
-   inside the v2 interval or within tolerance of it. `assign_accessions()` (called by
+3. **sites** builds the *S. cerevisiae* origins (since 3.0.0-trial.3.1, assay-defined
+   first). It reads the assay records (`bin/oridb/assays.py`) and makes one origin per
+   OriDB v2 record the positive ARS assays and 2D gels name, at the smallest positive
+   fragment. Each counting licensing call (Foss 2024 MCM ChEC, rank <= 500) joins the
+   nearest of those origins within 1,160 bp of its fragment, or merges with other calls by
+   single linkage at 1,160 bp into an MCM origin of its calls +/- 90 bp; each counting
+   firing call (McGuffee 2013 Ok-seq peak) joins the nearest origin whose interval peak
+   +/- 1,160 bp overlaps, and otherwise makes an Ok-seq-only origin. The parameters are
+   `SITE_PARAMETERS` in `bin/oridb/release.py`. It also lifts the v2 records to the
+   current assembly, and carries the *S. pombe* v2 sites unchanged.
+4. **associate_v2** links each OriDB v2 record to the origins whose position lies inside
+   the v2 interval or within tolerance of it, and to the origin its own assays define. `assign_accessions()` (called by
    attach_evidence once every site exists) gives each site its accession: the v2 record's,
    a frozen one, or a new one; one-to-many and many-to-one cases are flagged
    `needs-curation`, a v2 record that loses a many-to-one choice is merged with a redirect,
    and an unmatched record stays as a row of the class "v2 record: not supported by v3
    data". The genome-wide studies v2 registered are linked by overlap in the coordinates
    v2 published (`v2_sources.tsv`).
-5. **attach_evidence** places each positive assay record on one site (the origin it
-   names, otherwise the site it covers most), makes an assay-only site for a record that
-   reaches no call-built site, assigns the accessions, records every negative fragment
+5. **attach_evidence** publishes each positive assay record on the one origin it defines,
+   assigns the accessions, records every negative fragment
    against every row it overlaps and raises the `ars_negative` flag only where one or
    several fragments span the row. Every row is then lifted to sacCer3 with the committed
    UCSC chain and checked base for base (`lift_status`). A record the chain cannot map
@@ -86,14 +88,15 @@ purpose: it is the independent check of what the build wrote.
 ## The v3-first rules and where each lands
 
 The curator's decisions of 9 and 10 December 2026 (the Phase 10 brief), as built in
-3.0.0-trial.3:
+3.0.0-trial.3, and of 11 December 2026 (origin intervals), as built in 3.0.0-trial.3.1:
 
 | decision | where |
 |---|---|
-| Every MCM call (rank <= 500) and every Ok-seq peak creates or joins a site; MCM calls merge at 1,160 bp with cannot-link constraints from positive assays naming different v2 origins | `sites` (`mcm_loci`, `cannot_link`), reading the registry's `tier_use`, `role`, `rank_max` and windows |
-| Each Ok-seq peak goes to its nearest MCM locus only, when peak +/- 1,160 bp overlaps it; otherwise an Ok-seq-only site | `sites.assign_peaks`, `sites.okseq_only` |
-| v2 records link inside the interval or within tolerance; one-to-many and many-to-one flagged | `associate_v2.link`, `assign_accessions` |
-| One assay record supports one site: the origin it names, otherwise the site it covers most; an unplaced positive makes an assay-only site | `attach_evidence.place`, `assay_only_sites` |
+| Positive plasmid ARS assays and 2D gels define origins first: one origin per v2 record they name, interval the smallest positive ARS fragment (else 2D-gel fragment) | `sites.assay_groups`, `sites.defining_fragment` |
+| Every MCM call (rank <= 500) joins the nearest assay-defined origin within 1,160 bp of its fragment, or merges with other calls at 1,160 bp into an MCM origin of calls +/- 90 bp; a call never joins two assay-defined origins | `sites.join_assay_origins`, `sites.mcm_loci`; parameters in `release.SITE_PARAMETERS` |
+| An assay-defined origin is positioned at its best-ranked call inside the fragment, else the fragment's midpoint | `sites.call_built` |
+| Each Ok-seq peak goes to the nearest origin whose interval overlaps peak +/- 1,160 bp; otherwise an Ok-seq-only origin | `sites.assign_peaks`, `sites.okseq_only` |
+| v2 records link inside the interval or within tolerance, and to the origin their own assays define; one-to-many and many-to-one flagged | `associate_v2.link`, `assign_accessions` |
 | ARS-negative only when one or several negative fragments span the site | `attach_evidence.union_covers` |
 | Confirmed, Likely (MCM + Ok-seq), Dubious (one dataset), the v2-record class | `tier.tier_of`, `tier.meets_likely` |
 | Confirmed qualifiers and flags; never demoted | `tier.label` |

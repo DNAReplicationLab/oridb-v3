@@ -230,6 +230,58 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
               f"invariant: {a} ars_negative {o['ars_negative']}, its negative fragments "
               f"{'span' if spanned else 'do not span'} it")
 
+    # Functional intervals (3.0.0-trial.3.1). No S. cerevisiae origin is a single base;
+    # the position lies inside the interval; a Confirmed origin's interval is its
+    # smallest positive ARS fragment (or 2D-gel fragment, with no ARS record), an MCM
+    # origin's is its calls +/- mcm_half_width_bp and an Ok-seq-only origin's its peaks
+    # +/- okseq_half_width_bp; position_basis agrees with the interval.
+    params = rel['tiers']['site_construction']['parameters']
+    pos_ev = collections.defaultdict(list)
+    for ev_row in t['evidence']:
+        if ev_row['result'] == 'positive':
+            pos_ev[ev_row['accession']].append(ev_row)
+    calls_at = collections.defaultdict(list)
+    if (data / 'calls.tsv').exists():
+        for c in read_tsv(data / 'calls.tsv'):
+            if c['tier_use'] == 'counts':
+                calls_at[(c['site'], c['dataset_id'])].append(int(c['anchor']))
+    for a, o in origins.items():
+        s, e, p = int(o['start']), int(o['end']), int(o['position'])
+        check(s <= p <= e, f'invariant: {a} position {p} lies outside {s}-{e}')
+        if o['species'] != 'Saccharomyces cerevisiae':
+            continue
+        check(s < e, f'invariant: S. cerevisiae origin {a} has start = end ({s})')
+        ib, pb = o['interval_basis'], o['position_basis']
+        check((o['status'] == 'Confirmed') == (ib in ('ars_fragment', '2d_gel_fragment')),
+              f"invariant: {a} is {o['status']} with interval_basis {ib}")
+        if ib in ('ars_fragment', '2d_gel_fragment'):
+            ars = [x for x in pos_ev[a] if x['method'] == 'plasmid (ARS assay)']
+            pool = ars if ib == 'ars_fragment' else [x for x in pos_ev[a] if '2D gel' in x['method']]
+            check(ib == 'ars_fragment' or not ars, f'invariant: {a} has an ARS record but a 2D-gel interval')
+            smallest = min((int(x['end']) - int(x['start']) for x in pool), default=None)
+            check(smallest == e - s and any((int(x['start']), int(x['end'])) == (s, e) for x in pool),
+                  f'invariant: {a} interval {s}-{e} is not its smallest positive {ib}')
+            mcm = calls_at.get((a, 'foss2024_mcm'), [])
+            check(pb in ('mcm_call', 'interval_midpoint'), f'invariant: {a} position_basis {pb}')
+            if pb == 'interval_midpoint':
+                check(p == (s + e) // 2, f'invariant: {a} position {p} is not the midpoint')
+            else:
+                check(p in mcm, f'invariant: {a} is positioned at {p}, not at one of its MCM calls')
+        elif ib == 'mcm_call_pm':
+            mcm = calls_at.get((a, 'foss2024_mcm'), [])
+            h = params['mcm_half_width_bp']
+            check(bool(mcm) and s == max(1, min(mcm) - h) and e >= max(mcm) and e <= max(mcm) + h
+                  and pb == 'mcm_call' and p in mcm,
+                  f'invariant: {a} interval {s}-{e} is not its MCM calls +/- {h} bp')
+        elif ib == 'okseq_peak_pm':
+            pk = calls_at.get((a, 'mcguffee2013_okseq'), [])
+            h = params['okseq_half_width_bp']
+            check(bool(pk) and s == max(1, min(pk) - h) and e <= max(pk) + h and pb == 'okseq_peak'
+                  and p in pk, f'invariant: {a} interval {s}-{e} is not its peaks +/- {h} bp')
+        else:
+            check(ib == 'v2_interval' and pb == 'v2_interval_midpoint' and o['site_basis'] == 'v2_record',
+                  f'invariant: {a} has interval_basis {ib}, position_basis {pb}')
+
     # Every call relates to a site; every v2 record is accounted for once.
     if (data / 'calls.tsv').exists():
         calls = read_tsv(data / 'calls.tsv')

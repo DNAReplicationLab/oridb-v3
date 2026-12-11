@@ -13,6 +13,7 @@ from typing import Any
 from .. import v2
 from ..lift import Lifter
 from ..paths import REFERENCE
+from ..release import SITE_PARAMETERS
 from ..registry import load_datasets, load_species, verify_calls
 from ..tsv import read_reference, read_tsv
 
@@ -62,6 +63,25 @@ class Inputs:
     lifter: Any
 
 
+def check_parameters(datasets: list[dict[str, str]]) -> None:
+    """The registry repeats two of the site-construction parameters, which are set in
+    bin/oridb/release.py (SITE_PARAMETERS): the licensing dataset's rank cut and the
+    firing dataset's window. Stop if they disagree, so that there is one value."""
+    P = SITE_PARAMETERS
+    for d in datasets:
+        if d['species'] != 'Saccharomyces cerevisiae' or d['tier_use'] != 'counts':
+            continue
+        if d['role'] == 'licensing' and int(d['rank_max'] or 0) != P['foss_rank_max']:
+            raise SystemExit(f"reference/datasets.tsv: {d['dataset_id']} rank_max "
+                             f"{d['rank_max']}, but SITE_PARAMETERS foss_rank_max is "
+                             f"{P['foss_rank_max']} (bin/oridb/release.py)")
+        if d['role'] == 'firing' and int(d['support_window_bp']) != P['okseq_half_width_bp']:
+            raise SystemExit(f"reference/datasets.tsv: {d['dataset_id']} support_window_bp "
+                             f"{d['support_window_bp']}, but SITE_PARAMETERS "
+                             f"okseq_half_width_bp is {P['okseq_half_width_bp']} "
+                             '(bin/oridb/release.py)')
+
+
 def run(ctx) -> None:
     manifest = v2.v2_manifest()
     tables = {name: v2.load_table(name, manifest) for name in V2_TABLES}
@@ -92,3 +112,4 @@ def run(ctx) -> None:
         calls_manifest=verify_calls(),
         chrom_length=chrom_length,
         lifter=Lifter(ctx.sacCer1, ctx.sacCer3))
+    check_parameters(ctx.inputs.datasets)

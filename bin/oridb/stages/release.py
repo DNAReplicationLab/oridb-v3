@@ -23,7 +23,7 @@ from .tier import MATRIX_COLUMNS, meets_likely
 # after the listed ones, so adding one needs no change until it is given a home.
 ORIGIN_COLUMNS = (
     'accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'position',
-    'site_basis', 'name', 'systematic', 'other_names', 'status', 'confirmed_qualifier',
+    'interval_basis', 'position_basis', 'site_basis', 'name', 'systematic', 'other_names', 'status', 'confirmed_qualifier',
     'flags', 'v2_status', 'ars_negative',
     'ars_negative_fragments', 'evidence', 'legacy_id', 'source_assembly',
     'source_chromosome', 'source_start', 'source_end', 'lift_status',

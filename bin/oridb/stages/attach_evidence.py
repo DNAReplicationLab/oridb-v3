@@ -1,31 +1,19 @@
-"""Stage 5: attach the assay evidence, create the assay-only sites, give every site its
-accession (plan Phase 10, CD5 and CD6; brief 1.3 to 1.5).
+"""Stage 5: attach the assay evidence and give every origin its accession (plan Phase 10,
+CD5 and CD6; 3.0.0-trial.3.1 brief, section 1).
 
 Positive records (v2 ARS assays and 2D gels, and the ARS assays curated since; every v2
-2D-gel record is a positive result). ONE RECORD, ONE SITE:
+2D-gel record is a positive result) DEFINE origins: the sites stage has already made one
+assay-defined origin per OriDB v2 record the records name, at its smallest positive
+fragment, and put every record on the origin it defines. ONE RECORD, ONE ORIGIN. This
+stage gives every origin its accession (associate_v2.assign_accessions()).
 
-  * the origin the record names (bin/oridb/assays.py), where it names one: the v3 site
-    that the named v2 record links to (associate_v2), and when it links to several, the
-    one the fragment covers most;
-  * otherwise the call-built site it covers most: the largest fraction of the site's
-    interval inside the fragment, then the site whose position is nearest the
-    fragment's midpoint, then the site key;
-  * a record that reaches no call-built site this way makes an ASSAY-ONLY site. Records
-    naming the same v2 record make one site; a record naming nothing joins an
-    assay-only site whose fragment it overlaps, or makes its own. The site's interval is
-    its narrowest fragment and its position that fragment's midpoint; its page says so.
-
-The v2 records are then linked to the assay-only sites (a record named by an assay
-links to the site that assay made), and associate_v2.assign_accessions() gives every
-site its accession.
-
-Negative records (ARS-negative). Every negative fragment is recorded against every site
-and every v2-record row it overlaps. The `ars_negative` FLAG is raised only when the
-row's interval is spanned by one negative fragment or by several combined
-(union_covers): the call span of an MCM locus, the peak +/- window of an Ok-seq-only
-site, the fragment of an assay-only site, the v2 interval of a v2-record row. A
-fragment that covers only part of the interval is recorded and worded "a fragment
-overlapping part of this site failed", without the flag.
+Negative records (ARS-negative). Every negative fragment is recorded against every
+origin and every v2-record row it overlaps. The `ars_negative` FLAG is raised only when
+the row's interval is spanned by one negative fragment or by several combined
+(union_covers): the fragment of an assay-defined origin, the calls +/- 90 bp of an MCM
+origin, the peak +/- window of an Ok-seq-only origin, the v2 interval of a v2-record
+row. A fragment that covers only part of the interval is recorded and worded "a
+fragment overlapping part of this site failed", without the flag.
 
 Every evidence row is lifted to the current assembly (bin/oridb/lift.py), and the lift is
 checked over the three released tables it touches. S. pombe sites keep the v2 rule:
@@ -38,7 +26,7 @@ import sys
 
 from .. import assays, lift
 from ..assays import GEL, POSITIVE, STRENGTHS
-from ..coords import CHR_NUM, chrom_number, seqname, systematic
+from ..coords import chrom_number, seqname
 from ..v2 import no_null, unescape
 from . import associate_v2
 from .inputs import ASSAY_STRENGTH, CURATED_ASSAYS
@@ -65,40 +53,6 @@ def overlap(a0: int, a1: int, b0: int, b1: int) -> int:
     return max(0, min(a1, b1) - max(a0, b0) + 1)
 
 
-def coverage(rec, site: dict) -> tuple:
-    """How much of the site the fragment covers, as a sort key (best first)."""
-    s, e = int(site['start']), int(site['end'])
-    frac = overlap(rec.start, rec.end, s, e) / (e - s + 1)
-    return (-frac, abs(int(site['position']) - rec.mid), site['site_key'])
-
-
-def place(positives: list, sites: list[dict], links: dict) -> tuple[dict, list, list]:
-    """Each positive record to one call-built site (by its named origin, else the site it
-    covers most), or to no site. Returns (record label -> site key, records placed
-    nowhere, shared-fragment cases)."""
-    by_key = {s['site_key']: s for s in sites}
-    by_chrom = collections.defaultdict(list)
-    for s in sites:
-        by_chrom[s['chromosome']].append(s)
-    placed, nowhere, shared = {}, [], []
-    for r in positives:
-        if r.held or not r.mapped:
-            continue
-        covered = [s for s in by_chrom.get(r.chromosome, ())
-                   if overlap(r.start, r.end, int(s['start']), int(s['end']))]
-        target, how = None, ''
-        if r.named and links.get(r.named):
-            cands = [by_key[ln['site_key']] for ln in links[r.named]]
-            target, how = min(cands, key=lambda s: coverage(r, s)), 'named origin'
-        elif not r.named and covered:
-            target, how = min(covered, key=lambda s: coverage(r, s)), 'covers most'
-        if target is None:
-            nowhere.append(r)
-        else:
-            placed[r.label] = (target['site_key'], how)
-    return placed, nowhere, shared
-
-
 def shared_fragments(positives: list, rows: list[dict]) -> list[dict]:
     """Positive fragments that contain the position of more than one row (a site, or a
     v2 record that is not a site): the fragment does not resolve which origin it
@@ -116,92 +70,6 @@ def shared_fragments(positives: list, rows: list[dict]) -> list[dict]:
         if len(holding) > 1:
             home = next((s for s in holding if r in s.get('positives', ())), None)
             out.append(dict(record=r, rows=holding, attached=home))
-    return out
-
-
-def assay_only_sites(records: list, species: str, assembly: str) -> list[dict]:
-    """The assay-only sites: records naming the same v2 record make one; a record naming
-    nothing joins an assay-only site whose fragment it overlaps, or makes its own."""
-    groups: list[dict] = []
-    named = collections.defaultdict(list)
-    for r in records:
-        if r.named:
-            named[r.named].append(r)
-    for acc, rs in sorted(named.items()):
-        groups.append(dict(named=acc, records=list(rs)))
-    for r in sorted((r for r in records if not r.named),
-                    key=lambda r: (chrom_number(r.chromosome), r.start, r.label)):
-        def rep(g):
-            return min(g['records'], key=lambda x: (x.end - x.start, x.start, x.label))
-        hits = [g for g in groups if rep(g).chromosome == r.chromosome
-                and overlap(r.start, r.end, rep(g).start, rep(g).end)]
-        if hits:
-            g = min(hits, key=lambda g: (-overlap(r.start, r.end, rep(g).start, rep(g).end)
-                                         / (rep(g).end - rep(g).start + 1),
-                                         abs(rep(g).mid - r.mid)))
-            g['records'].append(r)
-        else:
-            groups.append(dict(named='', records=[r]))
-    sites = []
-    for g in groups:
-        frag = min(g['records'], key=lambda x: (x.end - x.start, x.start, x.label))
-        s = dict(name='', systematic=systematic(CHR_NUM[frag.chromosome], frag.start, frag.end),
-                 other_names='', status='Unassigned', v2_status='', ars_negative='no',
-                 ars_negative_fragments='', evidence='', legacy_id='', source_assembly='',
-                 source_chromosome='', source_start='', source_end='',
-                 lift_status='not-required', v2_interval=None, v2_key=None,
-                 species=species, assembly=assembly, accession='',
-                 site_key=f'A:{frag.chromosome}:{frag.mid}:{frag.label}',
-                 site_basis='assay_only', chromosome=frag.chromosome, start=str(frag.start),
-                 end=str(frag.end), position=str(frag.mid), best_rank=None, mcm_calls=[],
-                 okseq_calls=[], okseq_value_call=None, positives=list(g['records']),
-                 named_by_assay=g['named'], fragment=frag.label)
-        sites.append(s)
-    sites.sort(key=lambda s: (chrom_number(s['chromosome']), int(s['position']), s['site_key']))
-    return sites
-
-
-def restore_named(ctx, cross: dict, species: dict) -> list[dict]:
-    """A v2 record that lost a many-to-one choice, but that positive assays name, keeps
-    its accession on an assay-only site made from those assays.
-
-    Separate positive assays that name different v2 origins show two origins (the
-    reasoning behind the cannot-link constraint), even where the genome-wide data have
-    one call between them (ARS601 and ARS602, ARS1012 and ARS1013). Without this the
-    accession of a Confirmed origin would merge into its neighbour's. A record no assay
-    names (ODB-SC-0109, Confirmed in trial.2 only through 2D gels that name ARS315)
-    stays merged."""
-    out = []
-    keep = []
-    by_acc = {s['accession']: s for s in cross['by_key'].values()}
-    for ret in cross['retired']:
-        if not ret['merged_into']:
-            keep.append(ret)
-            continue
-        target = by_acc.get(ret['merged_into'])
-        mine = [r for r in (target or {}).get('positives', []) if r.named == ret['accession']]
-        if not mine:
-            keep.append(ret)
-            continue
-        target['positives'] = [r for r in target['positives'] if r.named != ret['accession']]
-        site = assay_only_sites(mine, species['species'], species['assembly'])[0]
-        rec = next(r for r in ctx.v2_records if r['accession'] == ret['accession'])
-        rec.pop('retired_into', None)
-        site.update(accession=ret['accession'], name=rec['name'], other_names=rec['other_names'],
-                    systematic=rec['systematic'], v2_status=rec['v2_status'],
-                    legacy_id=rec['legacy_id'], v2_record=rec,
-                    flags_set={associate_v2.NEEDS_CURATION}, restored_from=target['accession'])
-        target['flags_set'].add(associate_v2.NEEDS_CURATION)
-        for r in mine:
-            r.extra['how'] = 'named origin (its own assay-only site; see needs-curation)'
-        cross['holder'][site['accession']] = rec['accession']
-        cross['by_key'][site['site_key']] = site
-        cross['curation'].append(dict(case='many-to-one, kept apart', v2_accession=rec['accession'],
-                                      site=target['accession'],
-                                      note='its own positive assays name it, so it keeps its '
-                                           'accession on an assay-only site'))
-        out.append(site)
-    cross['retired'] = keep
     return out
 
 
@@ -242,36 +110,14 @@ def run(ctx) -> None:
     lifter = inputs.lifter
     A = ctx.notes['assays']
     positives, negatives, oversized = A['positives'], A['negatives'], A['oversized']
-    species = next(s for s in inputs.species if s['code'] == 'sc')
     built = [s for s in ctx.sites if s.get('site_key')]
-    links = ctx.notes['v2_links']
-    placed, nowhere, shared = place(positives, built, links)
-    by_key = {s['site_key']: s for s in built}
-    for s in built:
-        s['positives'] = []
-    for r in positives:
-        if r.label in placed:
-            key, how = placed[r.label]
-            by_key[key]['positives'].append(r)
-            r.extra['how'] = how
-    aonly = assay_only_sites(nowhere, species['species'], species['assembly'])
-    for s in aonly:
-        for r in s['positives']:
-            r.extra['how'] = 'made an assay-only site'
-    associate_v2.link_sites(ctx, aonly)
-    # A record named by an assay links to the site that assay made.
-    for s in aonly:
-        acc = s['named_by_assay']
-        if acc and not any(ln['site_key'] == s['site_key'] for ln in links.get(acc, ())):
-            rec = next(r for r in ctx.v2_records if r['accession'] == acc)
-            mid = (int(rec['start']) + int(rec['end'])) // 2
-            links[acc].append(dict(accession=acc, site_key=s['site_key'], inside=False,
-                                   distance_bp=abs(int(s['position']) - mid), tolerance_bp=0,
-                                   how='named by the assay that made the site'))
+    # The positive records are already on the origins they define (sites stage).
+    for site in built:
+        for r in site['positives']:
+            r.extra['how'] = 'defines the origin'
     pombe = [s for s in ctx.sites if s.get('site_key') is None]
-    ctx.sites = built + aonly + pombe
+    ctx.sites = built + pombe
     cross = associate_v2.assign_accessions(ctx)
-    aonly += restore_named(ctx, cross, species)
     # A retirement this build computes keeps the release that first made it
     # (reference/retirement_releases.tsv); a new one is listed for the freeze gate.
     first = {r['accession']: r['retired_in'] for r in inputs.retirement_releases}
@@ -281,7 +127,7 @@ def run(ctx) -> None:
         dict(accession=r['accession'], retired_in=r['retired_in'])
         for r in cross['retired'] if r['accession'] not in first]
     ctx.notes['crosswalk'] = cross
-    sc_rows = built + aonly + cross['unmatched']
+    sc_rows = built + cross['unmatched']
     sc_rows.sort(key=lambda s: (chrom_number(s['chromosome']), int(s['start']), s['accession']))
     ctx.sites = sc_rows + pombe
     shared = shared_fragments(positives, sc_rows)
@@ -422,6 +268,8 @@ def run(ctx) -> None:
             'accessions': []}] if held else []),
     ]
     n = collections.Counter(s['site_basis'] for s in sc_rows)
-    print(f"  {len(evidence)} evidence records; {n['assay_only']} assay-only site(s); "
+    n_assay = sum(1 for s in sc_rows if (s.get('site_key') or '').startswith('A:'))
+    print(f"  {len(evidence)} evidence records; {n_assay} assay-defined origin(s), "
+          f"{n['assay_only']} with no call; "
           f"{len(cross['unmatched'])} v2 record(s) unmatched; {len(cross['retired'])} "
           f"accession(s) retired by this build; {len(shared)} shared positive fragment(s)")

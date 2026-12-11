@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed 40 regressions into scratch copies of the tree and check that CI catches each.
+"""Seed 43 regressions into scratch copies of the tree and check that CI catches each.
 
     python3 tests/seeded_regressions.py [--out FILE] [CASE ...]
 
@@ -319,10 +319,29 @@ def c09(d):  # an Ok-seq peak joins the first locus in reach, not the nearest
         "            key = (-int(L['position']), L['site_key'])")
 
 
-def c10(d):  # an assay record placed on the site it covers least
-    sed(d / 'bin' / 'oridb' / 'stages' / 'attach_evidence.py',
-        "    return (-frac, abs(int(site['position']) - rec.mid), site['site_key'])",
-        "    return (frac, -abs(int(site['position']) - rec.mid), site['site_key'])")
+def c10(d):  # a joined call widens an assay-defined origin's interval (the call wins)
+    sed(d / 'bin' / 'oridb' / 'stages' / 'sites.py',
+        "        s['mcm_calls'].sort(key=lambda c: (c['anchor'], c['name']))\n",
+        "        s['mcm_calls'].sort(key=lambda c: (c['anchor'], c['name']))\n"
+        "        if s['mcm_calls']:\n"
+        "            s['start'] = str(min(int(s['start']), s['mcm_calls'][0]['anchor']))\n"
+        "            s['end'] = str(max(int(s['end']), s['mcm_calls'][-1]['anchor']))\n")
+
+
+def c13(d):  # the MCM half-width dropped: single-call origins are one base again
+    sed(d / 'bin' / 'oridb' / 'release.py', "    'mcm_half_width_bp': 90,", "    'mcm_half_width_bp': 0,")
+
+
+def c14(d):  # a call in reach of two assay-defined origins joins the farther
+    sed(d / 'bin' / 'oridb' / 'stages' / 'sites.py',
+        "                key = (d, abs(c['anchor'] - mid), o['site_key'])",
+        "                key = (-d, abs(c['anchor'] - mid), o['site_key'])")
+
+
+def c15(d):  # an assay-defined origin positioned at its best call even outside the fragment
+    sed(d / 'bin' / 'oridb' / 'stages' / 'sites.py',
+        "        if best is not None and int(s['start']) <= best['anchor'] <= int(s['end']):",
+        "        if best is not None:")
 
 
 def c11(d):  # ARS-negative raised by any overlapping fragment, not a spanning one
@@ -431,9 +450,12 @@ CASES = {
     'c07': ('code', 'efficiency ranked lowest-first', c07),
     'c08': ('code', 'cannot-link constraint dropped (no effect at rank 500)', c08),
     'c09': ('code', 'Ok-seq peak joins a locus in reach, not the nearest', c09),
-    'c10': ('code', 'assay record placed on the site it covers least', c10),
+    'c10': ('code', "a joined call widens an assay-defined origin's interval", c10),
     'c11': ('code', 'ARS-negative raised by a partial fragment', c11),
     'c12': ('code', 'an Ok-seq-only site tiered Likely', c12),
+    'c13': ('code', 'MCM half-width 90 -> 0 bp (single-base origins)', c13),
+    'c14': ('code', 'a call joins the farther of two assay-defined origins in reach', c14),
+    'c15': ('code', 'assay-defined origin positioned at a call outside its fragment', c15),
     'a01': ('app', 'BED export left 1-based', a01),
     'a02': ('app', 'BED export drops the Dubious sites', a02),
     'a03': ('app', "API's origin record loses its name", a03),
