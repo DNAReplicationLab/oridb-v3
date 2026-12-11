@@ -44,7 +44,6 @@ $isNew = ($origin['legacy_id'] ?? '') === '';
 $qualifier = (string) ($origin['confirmed_qualifier'] ?? '');
 $flags = array_values(array_filter(explode(';', (string) ($origin['flags'] ?? ''))));
 $arsNegative = ($origin['ars_negative'] ?? 'no') === 'yes';
-$basis = (string) ($origin['site_basis'] ?? '');
 $scored = Data::speciesIsScored($species);
 
 $support = Data::supportFor($accession);
@@ -65,8 +64,8 @@ $hasValues = $oem !== '' || $trep !== '';
 
 // The browser panel is drawn only for an assembly the hub serves a sequence for. The
 // window is the origin plus a flank of its own width, never less than 2 kb; the
-// highlight is the v3 interval (a point for a single-call origin), or the v2 interval
-// on a v2-record page, which is the row's own interval.
+// highlight is the origin's functional interval, or the v2 interval on a v2-record
+// page, which is the row's own interval.
 $jb = Data::jbrowse();
 $jbAssembly = isset($jb['assemblies'][$origin['assembly']]) ? $origin['assembly'] : null;
 $jbPad = max(2000, $width);
@@ -159,19 +158,29 @@ if ($cav['warn'] !== []): ?>
 
 /* ------------------------------------------------------------- at a glance -- */
 $pos = '<span class="mono">' . h($origin['chromosome']) . ':' . h(bp($origin['position'])) . '</span>';
-$mcmCreated = null;
+// The origin's own MCM calls, best-ranked first: what positions it, or lies outside its
+// fragment. position_basis and interval_basis say how position, start and end were set.
+$mcmBest = null;
 foreach ($calls as $c) {
-    if ($c['assignment'] === 'created') {
-        $mcmCreated = $c;
+    $rk = mcm_rank($c['call']);
+    if ($rk !== null && ($mcmBest === null || $rk < mcm_rank($mcmBest['call']))) {
+        $mcmBest = $c;
     }
 }
-$positionedBy = match ($basis) {
-    'mcm_locus' => 'best-ranked MCM call'
-        . ($mcmCreated !== null && mcm_rank($mcmCreated['call']) !== null ? ' (Foss rank ' . h(bp((int) mcm_rank($mcmCreated['call']))) . ')' : '')
-        . ($width === 1 ? '; a single-call origin' : ''),
-    'okseq_only' => 'Ok-seq peak; no MCM call within reach',
-    'assay_only' => 'midpoint of the assayed fragment; no call places this origin',
-    'v2_record' => $isV2Class ? 'middle of the OriDB v2 record' : ($width === 1 ? 'a single base, as OriDB v2 recorded it' : 'as OriDB v2 recorded it'),
+$posBasis = (string) ($origin['position_basis'] ?? '');
+$ivBasis = (string) ($origin['interval_basis'] ?? '');
+$params = Data::release()['tiers']['site_construction']['parameters'] ?? [];
+$fragmentWord = $ivBasis === '2d_gel_fragment' ? '2D-gel fragment' : 'ARS fragment';
+$bestRank = $mcmBest !== null ? ' (Foss rank ' . h(bp((int) mcm_rank($mcmBest['call']))) . ')' : '';
+$positionedBy = match ($posBasis) {
+    'mcm_call' => 'best-ranked MCM call' . $bestRank
+        . (in_array($ivBasis, ['ars_fragment', '2d_gel_fragment'], true) ? ', inside the ' . $fragmentWord : ''),
+    'okseq_peak' => 'Ok-seq peak; no MCM call within reach',
+    'interval_midpoint' => 'midpoint of the ' . $fragmentWord . '; '
+        . ($mcmBest !== null ? 'its best-ranked MCM call' . $bestRank . ' lies '
+            . h(bp(max((int) $origin['start'] - (int) $mcmBest['anchor'], (int) $mcmBest['anchor'] - (int) $origin['end'])))
+            . '&nbsp;bp outside it' : 'no MCM call within reach'),
+    'v2_interval_midpoint' => $isV2Class ? 'middle of the OriDB v2 record' : ($width === 1 ? 'a single base, as OriDB v2 recorded it' : 'as OriDB v2 recorded it'),
     default => '',
 };
 $cards = [];
@@ -182,16 +191,17 @@ $cards[] = ['pos', $isV2Class ? 'v2 interval' : 'Position',
           . h($origin['v2_status'] !== '' ? $origin['v2_status'] : 'status not recorded') . ' in OriDB v2</span>'
         : '<span class="big">' . $pos . '</span><span class="sub">' . h($origin['assembly']) . ' &middot; ' . $positionedBy . '</span>'];
 if (!$isV2Class && $width > 1) {
-    $intervalNote = match ($basis) {
-        'mcm_locus' => 'from its first MCM call to its last',
-        'okseq_only' => 'the peak &plusmn;&nbsp;' . h(bp((int) ((dataset_by_id('mcguffee2013_okseq') ?? [])['support_window_bp'] ?? 0))) . '&nbsp;bp, the Ok-seq positional error',
-        'assay_only' => 'the assayed fragment',
+    $intervalNote = match ($ivBasis) {
+        'ars_fragment' => 'the smallest positive ARS fragment',
+        '2d_gel_fragment' => 'the smallest positive 2D-gel fragment (no ARS assay is recorded)',
+        'mcm_call_pm' => 'the MCM calls &plusmn;&nbsp;' . h(bp((int) ($params['mcm_half_width_bp'] ?? 0))) . '&nbsp;bp',
+        'okseq_peak_pm' => 'the peak &plusmn;&nbsp;' . h(bp((int) ($params['okseq_half_width_bp'] ?? 0))) . '&nbsp;bp, the Ok-seq positional error',
         default => 'as OriDB v2 recorded it',
     };
     $cards[] = ['', 'Interval', '<span class="mono">' . h($origin['chromosome']) . ':' . h(bp($origin['start'])) . '&ndash;'
         . h(bp($origin['end'])) . '</span><span class="sub">' . h(bp($width)) . '&nbsp;bp, ' . $intervalNote . '</span>'];
 }
-if ($positives !== [] && $basis !== 'assay_only') {
+if ($positives !== [] && !in_array($ivBasis, ['ars_fragment', '2d_gel_fragment'], true)) {
     // R044: the smallest positive fragment, which bounds where the origin can be.
     $small = $positives[0];
     foreach ($positives as $p) {
@@ -390,8 +400,9 @@ if ($scored):
         $at = '';
         $dist = '';
         if ($role === 'counts' && $own !== []) {
-            $created = array_filter($own, static fn (array $c): bool => $c['assignment'] === 'created');
-            $at = '<span class="yes">' . ($created !== [] ? 'places the origin' : 'assigned') . '</span>'
+            $places = array_filter($own, static fn (array $c): bool => (int) $c['anchor'] === (int) $origin['position']
+                && in_array($origin['position_basis'] ?? '', ['mcm_call', 'okseq_peak'], true));
+            $at = '<span class="yes">' . ($places !== [] ? 'places the origin' : 'assigned') . '</span>'
                 . (count($own) > 1 ? ' <span class="unit">(' . h((string) count($own)) . ' calls)</span>' : '');
             $dist = implode('<br>', array_map(static function (array $c): string {
                 $rk = mcm_rank($c['call']);

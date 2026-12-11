@@ -84,10 +84,10 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="datasets">Registered call sets</h2>
 <p>
   Each registered call set (a registered dataset) is a set of calls from one study. Since release
-  3.0.0-trial.3 the two call sets marked as counting <strong>build</strong> the
-  <em>S.&nbsp;cerevisiae</em> origins: every MCM call within the rank cut and every Ok-seq peak
-  creates a site or joins one, and decides its tier; each site the build makes is published as an
-  origin. The other call sets are recorded beside the origins, so that a reader can see they were
+  3.0.0-trial.3.1 <em>S.&nbsp;cerevisiae</em> origins are defined first by their positive assays,
+  and the two call sets marked as counting <strong>build</strong> the rest: every MCM call within
+  the rank cut and every Ok-seq peak joins an origin or creates one, and decides the tier of an
+  origin without an assay; each site the build makes is published as an origin. The other call sets are recorded beside the origins, so that a reader can see they were
   examined, and never create or promote an origin. Every call and where it went is in
   <span class="mono">calls.tsv</span>.
 </p>
@@ -150,6 +150,30 @@ require ORIDB_APP_DIR . '/header.php';
   <li><?= rule_html((string) $step) ?></li>
   <?php endforeach; ?>
 </ol>
+<?php $sp = $release['tiers']['site_construction']['parameters'] ?? []; $spReview = $sp['under_review'] ?? []; ?>
+<?php if ($sp !== []): ?>
+<h3 id="parameters">Parameters</h3>
+<p>
+  The origins&rsquo; <span class="mono">start</span> and <span class="mono">end</span> give each
+  origin&rsquo;s functional interval, and <span class="mono">position</span> one base within it;
+  <span class="mono">interval_basis</span> and <span class="mono">position_basis</span> in
+  <span class="mono">origins.tsv</span> say how each was set. The parameters are recorded in
+  <span class="mono">release.json</span> (<span class="mono">tiers.site_construction.parameters</span>)
+  and quoted here from it.
+</p>
+<div class="tablewrap">
+<table>
+  <caption>Parameters of this release</caption>
+  <thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Value</th><th scope="col">Meaning</th></tr></thead>
+  <tbody>
+  <?php foreach (['foss_rank_max', 'mcm_half_width_bp', 'okseq_half_width_bp', 'merge_distance_bp'] as $k): if (!isset($sp[$k])) { continue; } ?>
+    <tr><td class="mono"><?= h($k) ?></td><td class="num"><?= h(bp((int) $sp[$k])) ?><?= str_ends_with($k, '_bp') ? '&nbsp;bp' : '' ?></td>
+      <td><?= h(ucfirst((string) ($sp['description'][$k] ?? ''))) ?><?= in_array($k, $spReview, true) ? ' <em>(under review)</em>' : '' ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
+</div>
+<?php endif; ?>
 <p>
   A negative ARS assay never sets a tier. It sets the ARS-negative flag on an origin only when one
   negative fragment, or several together, span the whole origin; a fragment that covers part of an
@@ -187,15 +211,15 @@ require ORIDB_APP_DIR . '/header.php';
 <div class="tablewrap">
 <table>
   <caption>The MCM rank cut, for creation and support at once (the release uses <?= h((string) $cal['threshold_sweep']['shipped_rank_max']) ?>)</caption>
-  <thead><tr><th scope="col" class="num">Rank cut</th><th scope="col" class="num">MCM loci</th>
-    <th scope="col" class="num">Ok-seq-only</th><th scope="col" class="num">Assay-only</th>
+  <thead><tr><th scope="col" class="num">Rank cut</th><th scope="col" class="num">Assay-defined</th>
+    <th scope="col" class="num">MCM origins</th><th scope="col" class="num">Ok-seq-only</th>
     <th scope="col" class="num">Confirmed</th><th scope="col" class="num">Likely</th>
     <th scope="col" class="num">Dubious</th><th scope="col" class="num">New accessions</th>
     <th scope="col" class="num">v2 records not supported</th></tr></thead>
   <tbody>
   <?php foreach ($cal['threshold_sweep']['cuts'] as $c): ?>
-    <tr><td class="num"><?= h(bp((int) $c['rank_max'])) ?></td><td class="num"><?= h(bp((int) $c['mcm_loci'])) ?></td>
-      <td class="num"><?= h(bp((int) $c['okseq_only_sites'])) ?></td><td class="num"><?= h(bp((int) $c['assay_only_sites'])) ?></td>
+    <tr><td class="num"><?= h(bp((int) $c['rank_max'])) ?></td><td class="num"><?= h(bp((int) $c['assay_defined_origins'])) ?></td>
+      <td class="num"><?= h(bp((int) $c['mcm_origins'])) ?></td><td class="num"><?= h(bp((int) $c['okseq_only_origins'])) ?></td>
       <td class="num"><?= h(bp((int) $c['confirmed'])) ?></td><td class="num"><?= h(bp((int) $c['likely'])) ?></td>
       <td class="num"><?= h(bp((int) $c['dubious'])) ?></td><td class="num"><?= h(bp((int) $c['new_sites_without_a_v2_record'])) ?></td>
       <td class="num"><?= h(bp((int) $c['v2_records_not_supported'])) ?></td></tr>
@@ -207,8 +231,9 @@ require ORIDB_APP_DIR . '/header.php';
 
 <h2 id="v2-studies">OriDB v2 records that no origin matches</h2>
 <p>
-  <?= h(bp($carried)) ?> <em>S.&nbsp;cerevisiae</em> records of OriDB v2 link to no v3 origin: no MCM
-  locus, Ok-seq peak or positive assay lies inside the record or within the support limit of it.
+  <?= h(bp($carried)) ?> <em>S.&nbsp;cerevisiae</em> records of OriDB v2 link to no v3 origin: no origin
+  positioned by an MCM call, an Ok-seq peak or a positive assay lies inside the record or within the
+  support limit of it.
   Each keeps its accession, as &ldquo;v2 record: not supported by v3 data&rdquo;, so that links and
   citations still resolve. None of them has a positive assay of its own; <?= h(bp($noRecord)) ?>
   have no assay record at all and <?= h(bp($onlyNegative)) ?> have only a negative ARS assay.

@@ -18,7 +18,8 @@ $release  = Data::release();
 $rows     = Data::sortGenomic(Data::query(species: $species));
 
 if ($format === 'bed') {
-    // BED9: chrom, start, end, name, score, strand, thickStart, thickEnd, itemRgb.
+    // BED9: chrom, start, end, name, score, strand, thickStart, thickEnd, itemRgb. The
+    // feature is the origin's functional interval and thickStart-thickEnd its position.
     // Column 4 holds one name, chosen by the caller: the stable accession (default),
     // the historical OriDB name, or both joined with a pipe. The tier is carried by
     // the colour (itemRgb) and the score, both legal BED; the tier as text, and
@@ -57,6 +58,7 @@ if ($format === 'bed') {
     };
     echo "# OriDB {$release['release']} - {$species} origins, all tiers - assembly {$assembly}\n";
     echo "# BED9, 0-based start, end not included; {$naming}\n";
+    echo "# chromStart-chromEnd is the origin's functional interval; thickStart-thickEnd marks its position (one base)\n";
     foreach ($style as $tier => [$score, $rgb]) {
         if (isset($tiers[$tier])) {
             echo "# {$tier}: {$tiers[$tier]} origins, score {$score}, colour {$rgb}\n";
@@ -69,7 +71,9 @@ if ($format === 'bed') {
         [$score, $rgb] = $style[$o['status']] ?? [0, '0,0,0'];
         $start = (int) $o['start'] - 1;   // stored coordinates are 1-based inclusive
         $end = (int) $o['end'];
-        echo implode("\t", [$o['chromosome'], $start, $end, $label($o), $score, '.', $start, $end, $rgb]), "\n";
+        // The feature is the functional interval; the thick part marks the position.
+        $pos = (int) ($o['position'] !== '' ? $o['position'] : intdiv((int) $o['start'] + (int) $o['end'], 2));
+        echo implode("\t", [$o['chromosome'], $start, $end, $label($o), $score, '.', $pos - 1, $pos, $rgb]), "\n";
     }
     exit;
 }

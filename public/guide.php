@@ -58,8 +58,10 @@ require ORIDB_APP_DIR . '/header.php';
 </p>
 
 <h2 id="tiers"><span id="tiering"></span>Evidence tiers</h2>
-<p>Every <em>S.&nbsp;cerevisiae</em> origin is built from genome-wide calls (an MCM locus, or an
-  Ok-seq peak with no MCM locus) or from a positive assay, and is in exactly one tier. An OriDB v2
+<p>Every <em>S.&nbsp;cerevisiae</em> origin is defined first by its positive assays (an ARS assay
+  or a 2D gel), and otherwise by genome-wide calls (MCM calls, or an Ok-seq peak with no MCM call),
+  and is in exactly one tier. Its interval is the smallest positive fragment, or the calls&rsquo;
+  functional interval. An OriDB v2
   record that no origin matches keeps its accession in a class of its own, which is not a tier. The
   tier describes the evidence, not the importance of the origin.</p>
 <div class="tablewrap">
@@ -274,7 +276,11 @@ require ORIDB_APP_DIR . '/header.php';
   <dd>Origin recognition complex: the six-protein complex that binds origin DNA and loads MCM.</dd>
   <dt id="g-origin">Origin</dt>
   <dd>In OriDB, an entry the database catalogues as a replication origin, whatever its tier: a
-      position and an interval, with the evidence for it. OriDB uses &ldquo;origin&rdquo; for these
+      position and an interval, with the evidence for it. The interval is the origin&rsquo;s
+      functional interval: the smallest positive ARS fragment (or 2D-gel fragment) of an origin
+      its assays define, the MCM calls &plusmn;&nbsp;<?= h(bp((int) (Data::release()['tiers']['site_construction']['parameters']['mcm_half_width_bp'] ?? 0))) ?>&nbsp;bp,
+      or an Ok-seq peak &plusmn;&nbsp;<?= h(bp((int) (Data::release()['tiers']['site_construction']['parameters']['okseq_half_width_bp'] ?? 0))) ?>&nbsp;bp;
+      the position is one base inside it. OriDB uses &ldquo;origin&rdquo; for these
       entries throughout; &ldquo;record&rdquo; for one reported result (an assay, element or OriDB v2
       record); &ldquo;interval&rdquo; and &ldquo;position&rdquo; only for coordinates; and
       &ldquo;site&rdquo; only in method descriptions, for what the build makes from calls before it

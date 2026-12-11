@@ -691,8 +691,8 @@ foreach ($origins as $o) {
 }
 [$bed, $bedStatus] = render_page($root . '/public/export.php',
                                  ['format' => 'bed', 'species' => $species], ['display_errors' => '1']);
-// The origin BED is BED9: integer start, end, score, thickStart and thickEnd, a strand,
-// and an r,g,b colour per tier. A text tier in column 7 (thickStart) made it invalid
+// The origin BED is BED9: integer start, end, score, thickStart and thickEnd (the
+// position, one base inside the interval), a strand, and an r,g,b colour per tier. A text tier in column 7 (thickStart) made it invalid
 // BED, which bedToBigBed rejects; the tier now travels as the colour and the score.
 $bedColours = [];
 $bedBad = [];
@@ -706,7 +706,9 @@ foreach (explode("\n", trim($bed)) as $line) {
     $ok = count($c) === 9
         && ctype_digit($c[1]) && ctype_digit($c[2]) && (int) $c[1] < (int) $c[2]
         && ctype_digit($c[4]) && (int) $c[4] <= 1000 && in_array($c[5], ['+', '-', '.'], true)
-        && $c[6] === $c[1] && $c[7] === $c[2]
+        // thickStart-thickEnd mark the position: one base inside the interval (3.0.0-trial.3.1).
+        && ctype_digit($c[6]) && ctype_digit($c[7]) && (int) $c[7] === (int) $c[6] + 1
+        && (int) $c[6] >= (int) $c[1] && (int) $c[7] <= (int) $c[2]
         && preg_match('/^\d{1,3},\d{1,3},\d{1,3}$/', $c[8]) === 1;
     if (!$ok) {
         $bedBad[] = $line;

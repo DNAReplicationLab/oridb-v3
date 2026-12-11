@@ -259,7 +259,9 @@ function term_definitions(): array
     $foss = dataset_by_id('foss2024_mcm') ?? [];
     $okseq = dataset_by_id('mcguffee2013_okseq') ?? [];
     $rankMax = (string) ($foss['rank_max'] ?? '');
-    $okWindow = (int) ($okseq['support_window_bp'] ?? 0);
+    $params = $rel['tiers']['site_construction']['parameters'] ?? [];
+    $okWindow = (int) ($params['okseq_half_width_bp'] ?? ($okseq['support_window_bp'] ?? 0));
+    $mcmHalf = (int) ($params['mcm_half_width_bp'] ?? 0);
     $flag = static fn (string $f): string => h(ucfirst((string) ($flags[$f] ?? $f))) . '.';
     $trepUnits = (string) ($rel['per_origin_values']['columns']['median_replication_time_composite_min']['units']
         ?? 'minutes after release from G1 arrest');
@@ -275,12 +277,13 @@ function term_definitions(): array
             . 'replication initiates within the fragment at its chromosomal locus.', 'g-2d-gel'],
         'mcm' => ['MCM call (Foss et al. 2024)',
             'A ranked MCM binding site from MCM ChEC-seq. Calls of rank ' . h($rankMax !== '' ? bp((int) $rankMax) : '')
-            . ' or better build origins. MCM occupancy is used as an indicator of licensing (helicase '
-            . 'loading in G1), not of firing.', 'g-mcm-call'],
+            . ' or better join the origin an assay defines nearby, or build origins of their own, each call '
+            . 'counting for the call &plusmn;&nbsp;' . h(bp($mcmHalf)) . '&nbsp;bp. MCM occupancy is used as an '
+            . 'indicator of licensing (helicase loading in G1), not of firing.', 'g-mcm-call'],
         'okseq' => ['Ok-seq peak (McGuffee et al. 2013)',
             'An initiation zone from Okazaki-fragment sequencing: evidence that an origin fires here '
-            . 'in the chromosome. Each peak belongs to one origin: the nearest MCM-built origin when '
-            . 'the peak &plusmn;&nbsp;' . h(bp($okWindow)) . '&nbsp;bp overlaps it, otherwise an '
+            . 'in the chromosome. Each peak belongs to one origin: the nearest origin whose interval '
+            . 'the peak &plusmn;&nbsp;' . h(bp($okWindow)) . '&nbsp;bp overlaps, otherwise an '
             . 'Ok-seq-only origin at the peak.', 'g-okseq-peak'],
         'oem' => ['Ok-seq OEM (raw)',
             'Origin efficiency metric from Ok-seq: the difference in Okazaki-fragment strand bias '
@@ -541,7 +544,7 @@ function origin_verdict(array $origin, array $evidence, array $support): string
             : 'One call set only: an ' . $fireText . '. No MCM call is assigned. ' . $noAssay;
     } elseif ($status === 'v2 record: not supported by v3 data') {
         $parts[] = 'OriDB v2 listed an origin here (' . h($origin['v2_status'] !== '' ? $origin['v2_status'] : 'status not recorded')
-            . ' in v2). No MCM locus, Ok-seq peak or positive assay of this release lies inside the record '
+            . ' in v2). No MCM call, Ok-seq peak or positive assay of this release places an origin inside the record '
             . 'or within its support limit.';
     } elseif ($status === 'Not assessed') {
         $parts[] = 'Not assessed: genome-wide call sets have not yet been scored for ' . $abbrev . '. ' . $noAssay;

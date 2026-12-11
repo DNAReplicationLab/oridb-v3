@@ -87,8 +87,8 @@ ORIGINS_AS = """table oridbOrigins
     string  name;         "OriDB accession"
     uint    score;        "Shaded by tier: Confirmed 1000 to Not assessed 200"
     char[1] strand;       "Not applicable to an origin"
-    uint    thickStart;   "Same as chromStart"
-    uint    thickEnd;     "Same as chromEnd"
+    uint    thickStart;   "The origin's position, 0-based (the feature is its functional interval)"
+    uint    thickEnd;     "The origin's position, end exclusive (one base)"
     uint    reserved;     "Tier colour, as itemRgb"
     string  tier;         "Evidence tier"
     string  arsNegative;  "Inside a fragment that failed an ARS assay"
@@ -169,10 +169,14 @@ def origins_rows(data_dir, assembly):
         if o['assembly'] != assembly or o['start'] == '':
             continue
         start, end = int(o['start']) - 1, int(o['end'])
+        # The feature is the functional interval; the thick part marks the position.
+        pos = int(o['position']) if o.get('position') else (int(o['start']) + int(o['end'])) // 2
+        if not start < pos <= end:
+            sys.exit(f"{o['accession']}: position {pos} lies outside {o['start']}-{o['end']}")
         rgb = TIER_RGB.get(o['status'], TIER_RGB['Unsupported'])
         rows.append([
             o['chromosome'], start, end, o['accession'],
-            TIER_SHADE.get(o['status'], 0), '.', start, end, rgb_to_int(rgb),
+            TIER_SHADE.get(o['status'], 0), '.', pos - 1, pos, rgb_to_int(rgb),
             o['status'], o['ars_negative'] or 'no', int(o['n_support'] or 0),
             dash(o['name'] or o['systematic']),
             dash(o['okseq_activity_oem']), dash(o['median_replication_time_composite_min']),
