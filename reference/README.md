@@ -103,6 +103,17 @@ the two builds is why the released data records `source_chromosome` separately.
   `retired_in` and `retired_because`, and `merged_into` names the site it was merged into
   where there is one, so its number is never issued again.
 
+`retirement_releases.tsv`
+: The release that first withdrew each accession that the build retires by rule: a v2
+  record merged into another origin by the many-to-one rule, and a frozen accession of a
+  site with no v2 record that no origin claims any more (merged into the origin that now
+  holds its call, or withdrawn). Columns `accession` and `retired_in`. The build computes
+  these retirements afresh each time and takes `retired_in` from here, so a later release
+  does not restamp them; a new one stops the build until `bin/freeze_accessions.py` adds
+  its row (stamped with the release identifier) for review. A row is never removed: an
+  accession that is no longer retired keeps its row as the record of when it was first
+  withdrawn.
+
 `retired_v2_sites.tsv`
 : OriDB v2 origins withdrawn since publication: `accession`, `legacy_id` (checked against
   the extract), `retired_in`, `reason` and `merged_into` (required). The overlay through

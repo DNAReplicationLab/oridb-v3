@@ -27,6 +27,11 @@ ASSAY_CITATIONS = REFERENCE / 'assay_citations.tsv'
 # frozen; this overlay is how a v2 record is withdrawn (see reference/README.md).
 RETIRED_V2 = REFERENCE / 'retired_v2_sites.tsv'
 ORIGIN_ACCESSIONS = REFERENCE / 'origin_accessions.tsv'
+# The release that first withdrew each accession the build retires by rule (a v2 record
+# merged by the many-to-one rule, or a frozen accession that no origin claims any more),
+# so that a later build does not restamp it with its own release. Written by
+# bin/freeze_accessions.py, like the accession maps.
+RETIREMENT_RELEASES = REFERENCE / 'retirement_releases.tsv'
 GENOMES_TSV = REFERENCE / 'genomes.tsv'
 # The v2 tables the build reads besides the genome-wide study tables, which the
 # registries sc_ori_studies / sp_ori_studies name.
@@ -48,6 +53,7 @@ class Inputs:
     retired_v2: list[dict[str, str]]
     pubmed_cache: list[dict[str, str]]
     origin_accessions: list[dict[str, str]]
+    retirement_releases: list[dict[str, str]]
     datasets: list[dict[str, str]]          # active rows: what the release uses
     datasets_all: list[dict[str, str]]      # with pending rows, for calls.tsv
     species: list[dict[str, str]]
@@ -79,6 +85,7 @@ def run(ctx) -> None:
         retired_v2=read_reference(RETIRED_V2),
         pubmed_cache=read_reference(PUBMED_CACHE),
         origin_accessions=frozen,
+        retirement_releases=read_reference(RETIREMENT_RELEASES),
         datasets=load_datasets(),
         datasets_all=load_datasets(include_pending=True),
         species=load_species(),

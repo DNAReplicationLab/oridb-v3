@@ -272,6 +272,14 @@ def run(ctx) -> None:
     ctx.sites = built + aonly + pombe
     cross = associate_v2.assign_accessions(ctx)
     aonly += restore_named(ctx, cross, species)
+    # A retirement this build computes keeps the release that first made it
+    # (reference/retirement_releases.tsv); a new one is listed for the freeze gate.
+    first = {r['accession']: r['retired_in'] for r in inputs.retirement_releases}
+    for r in cross['retired']:
+        r['retired_in'] = first.get(r['accession'], r['retired_in'])
+    ctx.pending_accessions['retirement_releases.tsv'] = [
+        dict(accession=r['accession'], retired_in=r['retired_in'])
+        for r in cross['retired'] if r['accession'] not in first]
     ctx.notes['crosswalk'] = cross
     sc_rows = built + aonly + cross['unmatched']
     sc_rows.sort(key=lambda s: (chrom_number(s['chromosome']), int(s['start']), s['accession']))

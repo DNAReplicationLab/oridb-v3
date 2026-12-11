@@ -166,6 +166,8 @@ def data_sources(release: dict) -> list[dict[str, object]]:
                     ('assay_citations.tsv', 'citations for v2 assay records stored without one'),
                     ('retired_v2_sites.tsv', 'v2 origins withdrawn, and merged into'),
                     ('origin_accessions.tsv', 'accessions of sites with no v2 record'),
+                    ('retirement_releases.tsv', 'the release that first withdrew each '
+                                                'accession the build retires by rule'),
                     ('reuter2024_A_elements.tsv', 'predicted A elements'),
                     ('reuter2024_B2_elements.tsv', 'predicted B2 elements'),
                     ('literature_B_elements.tsv', 'B elements defined by mutation'),

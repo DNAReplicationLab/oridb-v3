@@ -10,8 +10,10 @@
 
 A published accession must name the same thing for ever, so a site with no v2 record
 (reference/origin_accessions.tsv) and an element (reference/element_accessions.tsv)
-are frozen the first time they are issued. The build used to write those maps itself,
-which made it something other than a function of its committed inputs (code review P8).
+are frozen the first time they are issued, and the release that first withdrew an
+accession the build retires by rule is recorded (reference/retirement_releases.tsv).
+The build used to write those maps itself, which made it something other than a
+function of its committed inputs (code review P8).
 Now it only reports what it issued, in build/pending_accessions.json, and refuses to
 publish until the rows are frozen here and reviewed. Existing rows are never changed.
 """
@@ -27,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from oridb.paths import BUILD, REFERENCE  # noqa: E402
 from oridb.stages.release import PENDING  # noqa: E402
 from oridb.stages.sites import MAP_COLUMNS  # noqa: E402
-from oridb.tsv import read_tsv, write_tsv  # noqa: E402
+from oridb.tsv import read_reference, read_tsv, write_tsv  # noqa: E402
 
 
 def main() -> None:
@@ -68,6 +70,15 @@ def main() -> None:
                 out.writerow(['source_table', 'source_id', 'accession'])
             out.writerows([r['source_table'], r['source_id'], r['accession']] for r in elements)
         print(f'{emap.relative_to(REFERENCE.parent)}: {len(elements)} row(s) added')
+    retirements = pending.get('retirement_releases.tsv', [])
+    if retirements:
+        rmap = REFERENCE / 'retirement_releases.tsv'
+        rows = read_reference(rmap)
+        known = {r['accession'] for r in rows}
+        new = [r for r in retirements if r['accession'] not in known]
+        write_tsv(rmap, ['accession', 'retired_in'],
+                  sorted(rows + new, key=lambda r: r['accession']))
+        print(f'{rmap.relative_to(REFERENCE.parent)}: {len(new)} row(s) added')
     if not n:
         print('nothing to freeze')
     path.unlink()
