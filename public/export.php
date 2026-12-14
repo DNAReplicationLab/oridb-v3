@@ -15,7 +15,26 @@ $format   = $req['format'];
 $species  = $req['species'] ?? null;
 $filename = $req['filename'];
 $release  = Data::release();
-$rows     = Data::sortGenomic(Data::query(species: $species));
+
+// The evidence matrix, the ARS-negative fragments and the release files are served
+// as they are stored: they are already flat tables, and reshaping would lose the
+// column names and the checksum. Read in chunks, never whole (code review A2).
+if ($format === 'matrix' || $format === 'refuted' || $format === 'file') {
+    $file = match ($format) {
+        'matrix' => 'evidence_matrix.tsv',
+        'refuted' => 'refuted_fragments.tsv',
+        default => (string) $req['file'],
+    };
+    header(str_ends_with($file, '.json') ? 'Content-Type: application/json; charset=utf-8'
+        : 'Content-Type: text/tab-separated-values; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    readfile(ORIDB_DATA_DIR . '/' . $file);
+    exit;
+}
+
+// Origins in genome order, streamed: a request holds one row at a time, not the table.
+$filter   = Data::originFilter(species: $species);
+$rows     = Data::each('origins', null, $filter, 'genomic');
 
 if ($format === 'bed') {
     // BED9: chrom, start, end, name, score, strand, thickStart, thickEnd, itemRgb. The
@@ -46,10 +65,13 @@ if ($format === 'bed') {
     header('Content-Type: text/plain; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     header('Access-Control-Allow-Origin: *');
-    $assembly = $rows !== [] ? $rows[0]['assembly'] : '';
+    $assembly = '';
+    foreach (Data::each('origins', ['assembly'], $filter, 'genomic', 1) as $first) {
+        $assembly = $first['assembly'];
+    }
     $tiers = [];
-    foreach ($rows as $o) {
-        $tiers[$o['status']] = ($tiers[$o['status']] ?? 0) + 1;
+    foreach (Data::groupCount('origins', ['status'], $filter) as $g) {
+        $tiers[(string) $g['status']] = (int) $g['n'];
     }
     $naming = match ($names) {
         'legacy' => 'column 4 is the historical OriDB name (ARS-style, or the systematic name where none exists)',
@@ -78,22 +100,6 @@ if ($format === 'bed') {
     exit;
 }
 
-// The evidence matrix, the ARS-negative fragments and the release files are served
-// as they are stored: they are already flat tables, and reshaping would lose the
-// column names and the checksum.
-if ($format === 'matrix' || $format === 'refuted' || $format === 'file') {
-    $file = match ($format) {
-        'matrix' => 'evidence_matrix.tsv',
-        'refuted' => 'refuted_fragments.tsv',
-        default => (string) $req['file'],
-    };
-    header(str_ends_with($file, '.json') ? 'Content-Type: application/json; charset=utf-8'
-        : 'Content-Type: text/tab-separated-values; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    readfile(ORIDB_DATA_DIR . '/' . $file);
-    exit;
-}
-
 if ($format === 'elements') {
     header('Content-Type: text/plain; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -102,10 +108,11 @@ if ($format === 'elements') {
     // feature with what it is; the score carries the evidence, so confirmed and
     // predicted elements shade apart under useScore.
     $elementShade = ['confirmed' => 1000, 'predicted' => 500];
-    $placed = array_values(array_filter(
-        Data::elements(),
-        static fn (array $e): bool => $e['start'] !== '' && $e['species'] === $species
-    ));
+    $placed = [];
+    foreach (Data::each('elements', ['accession', 'chromosome', 'start', 'end', 'strand', 'element_class', 'element_type'],
+                        [['species', '=', (string) $species], ['start', '!=', '']]) as $e) {
+        $placed[] = $e;
+    }
     usort($placed, static fn (array $a, array $b): int
         => [Data::chromosomeRank($a['chromosome']), (int) $a['start']] <=> [Data::chromosomeRank($b['chromosome']), (int) $b['start']]);
     $byClass = [];
@@ -138,22 +145,27 @@ if ($format === 'elements') {
 if ($format === 'json') {
     header('Content-Type: application/json; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
-    $out = ['release' => $release['release'], 'origins' => []];
+    // Streamed one origin at a time, in the layout json_encode(..., JSON_PRETTY_PRINT)
+    // gives the whole document, so the file is what it was when it was built in memory.
+    $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
+    echo "{\n    \"release\": " . json_encode($release['release'], $flags) . ",\n    \"origins\": [";
+    $n = 0;
     foreach ($rows as $o) {
         $o['evidence_records'] = Data::evidenceFor($o['accession']);
         $o['elements'] = Data::elementsFor($o['accession']);
-        $out['origins'][] = $o;
+        echo ($n++ > 0 ? ',' : '') . "\n        " . str_replace("\n", "\n        ", json_encode($o, $flags));
     }
-    echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    echo $n > 0 ? "\n    ]\n}" : "]\n}";
     exit;
 }
 
 // tsv
 header('Content-Type: text/tab-separated-values; charset=utf-8');
 header('Content-Disposition: attachment; filename="' . $filename . '"');
-if ($rows !== []) {
-    echo implode("\t", array_keys($rows[0])), "\n";
-    foreach ($rows as $o) {
-        echo implode("\t", array_values($o)), "\n";
+$n = 0;
+foreach ($rows as $o) {
+    if ($n++ === 0) {
+        echo implode("\t", array_keys($o)), "\n";
     }
+    echo implode("\t", array_values($o)), "\n";
 }

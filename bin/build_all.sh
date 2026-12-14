@@ -49,6 +49,7 @@ for f in public/data/* public/data/.htaccess; do
     [ -e "build/data/$name" ] && continue
     case "$name" in
         LICENSE|datahub.json|.htaccess) cp -p "$f" "build/data/$name" ;;
+        cache) ;;   # the website's SQLite copy of the tables (app/Store.php): rebuilt on demand
         *) echo "public/data/$name is not made by the build and not a known site file" >&2; exit 1 ;;
     esac
 done

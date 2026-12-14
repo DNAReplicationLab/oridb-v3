@@ -43,11 +43,14 @@ require ORIDB_APP_DIR . '/header.php';
 </ul>
 
 <?php foreach ($speciesList as $sp):
-    $rows = Data::query(species: $sp);
-    $build = $rows === [] ? '' : $rows[0]['assembly'];
+    $nOrigins = Data::count('origins', [['species', '=', $sp]]);
+    $build = '';
+    foreach (Data::each('origins', ['assembly'], [['species', '=', $sp]], 'file', 1) as $first) {
+        $build = $first['assembly'];
+    }
     $abbrev = species_abbrev($sp); ?>
 <h2 id="<?= h(species_slug($sp)) ?>"><em><?= h($sp) ?></em></h2>
-<p><?= h(n_of(count($rows), 'origin')) ?> on <span class="mono"><?= h($build) ?></span>.</p>
+<p><?= h(n_of($nOrigins, 'origin')) ?> on <span class="mono"><?= h($build) ?></span>.</p>
 <div class="tablewrap">
 <table>
   <thead><tr><th scope="col">File</th><th scope="col">Contents</th></tr></thead>

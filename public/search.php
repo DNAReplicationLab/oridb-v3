@@ -4,7 +4,7 @@ require_once __DIR__ . '/app/bootstrap.php';
 
 $q      = trim((string) (is_string($_GET['q'] ?? null) ? $_GET['q'] : ''));
 $region = trim((string) (is_string($_GET['region'] ?? null) ? $_GET['region'] : ''));
-$total  = count(Data::origins());
+$total  = Data::count('origins');
 $limit  = 200;
 
 $speciesList = Data::speciesList();

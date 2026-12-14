@@ -649,10 +649,9 @@ function motif_score_text(array $e): string
     static $ref = null;
     if ($ref === null) {
         $ref = [];
-        foreach (Data::elements() as $x) {
-            if ($x['element_type'] === 'confirmed' && $x['motif_score'] !== '') {
-                $ref[$x['element_class']][] = (float) $x['motif_score'];
-            }
+        foreach (Data::each('elements', ['element_class', 'motif_score'],
+                            [['element_type', '=', 'confirmed'], ['motif_score', '!=', '']]) as $x) {
+            $ref[$x['element_class']][] = (float) $x['motif_score'];
         }
     }
     $pool = $ref[$e['element_class']] ?? [];

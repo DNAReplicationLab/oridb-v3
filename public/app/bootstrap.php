@@ -4,7 +4,8 @@ declare(strict_types=1);
 /**
  * OriDB v3.0 trial - bootstrap.
  * No database server, no Composer, no external dependencies: the release is the
- * versioned flat files in ../data, read through the Data facade (app/Data.php).
+ * versioned flat files in ../data, read through the Data facade (app/Data.php) and
+ * one of its stores (app/Store.php: the .tsv files, or a SQLite copy of them).
  * Pages call Data, never a file; but a page may
  * still rely on the shape Data returns (every value a string, rows in file order),
  * so a new store is accepted only when it passes the same golden values and page
@@ -30,6 +31,7 @@ require_once __DIR__ . '/errors.php';
 oridb_install_error_handling();
 oridb_reject_array_parameters();
 
+require_once __DIR__ . '/Store.php';
 require_once __DIR__ . '/Data.php';
 require_once __DIR__ . '/explain.php';
 
@@ -256,22 +258,31 @@ function export_request(array $query): array
 /** The single species of the evidence matrix, or null if it holds several. */
 function matrix_species(): ?string
 {
-    $seen = [];
-    foreach (Data::origins() as $o) {
-        if (Data::supportFor($o['accession']) !== []) {
-            $seen[$o['species']] = true;
+    static $species = false;
+    if ($species === false) {
+        // The species of the origins the matrix rows name, read without loading either table.
+        $inMatrix = [];
+        foreach (Data::each('evidence_matrix', ['accession']) as $r) {
+            $inMatrix[$r['accession']] = true;
         }
+        $seen = [];
+        foreach (Data::each('origins', ['accession', 'species']) as $o) {
+            if (isset($inMatrix[$o['accession']])) {
+                $seen[$o['species']] = true;
+            }
+        }
+        $species = count($seen) === 1 ? (string) array_key_first($seen) : null;
     }
 
-    return count($seen) === 1 ? (string) array_key_first($seen) : null;
+    return $species;
 }
 
 /** The single species of the ARS-negative fragment file, or null if it holds several. */
 function refuted_species(): ?string
 {
     $seen = [];
-    foreach (Data::refutedFragments() as $f) {
-        $seen[(string) species_of_assembly($f['assembly'])] = true;
+    foreach (Data::groupCount('refuted_fragments', ['assembly']) as $g) {
+        $seen[(string) species_of_assembly((string) $g['assembly'])] = true;
     }
 
     return count($seen) === 1 ? ((string) array_key_first($seen) ?: null) : null;

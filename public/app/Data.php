@@ -9,66 +9,109 @@ if (!defined('ORIDB_ROOT')) {
 }
 
 /**
- * Read-only accessor over the released flat files.
+ * Read-only access to the release, for every page and endpoint.
  *
- * This is the ONLY place that knows where the data physically lives. When the
- * trial grows a MariaDB back end, re-implement these methods against PDO and
- * the pages do not change.
+ * Pages ask Data; Data asks a Store (app/Store.php) for rows. The store is chosen once
+ * per request: SQLite where pdo_sqlite and a writable data/cache/ allow, the .tsv files
+ * otherwise. Every method returns what the .tsv files hold - strings, in file order
+ * unless it says otherwise - whichever store answers. A page that loops over a whole
+ * table should use Data::each() with the columns it needs, which streams, rather than a
+ * method that returns the table as an array (code review A2).
  */
 final class Data
 {
+    private static ?Store $store = null;
     /** @var array<string, list<array<string,string>>> */
     private static array $tables = [];
     /** @var array<string, array<string, list<array<string,string>>>> */
-    private static array $indexes = [];
+    private static array $lookups = [];
 
-    /** @return list<array<string,string>> */
-    private static function table(string $name): array
+    /** The store answering this request. */
+    public static function store(): Store
     {
-        if (isset(self::$tables[$name])) {
-            return self::$tables[$name];
-        }
-        $path = ORIDB_DATA_DIR . '/' . $name . '.tsv';
-        $fh = @fopen($path, 'rb');
-        if ($fh === false) {
-            throw new RuntimeException("Cannot open data file: {$name}.tsv");
-        }
-        $header = explode("\t", rtrim((string) fgets($fh), "\r\n"));
-        $rows = [];
-        $n = 1;
-        while (($line = fgets($fh)) !== false) {
-            $n++;
-            $line = rtrim($line, "\r\n");
-            $fields = explode("\t", $line);
-            // A row that does not fit the table is an error, never skipped: skipping
-            // it once made a record vanish from every page with no diagnostic (code
-            // review A4). The build checks every value against schema/released_tables.json;
-            // this guards the served copy against truncation or a hand edit.
-            if ($line === '' || count($fields) !== count($header)) {
-                fclose($fh);
-                throw new RuntimeException("Malformed data file {$name}.tsv, line {$n}: "
-                    . count($fields) . ' field(s), the header has ' . count($header));
+        if (self::$store === null) {
+            $release = self::release();
+            $checker = new RowChecker((array) ($release['schema'] ?? []));
+            $tables = array_map(static fn (string $f): string => (string) preg_replace('/\.tsv$/', '', $f),
+                array_keys((array) ($release['files'] ?? [])));
+            $want = (string) getenv('ORIDB_STORE');
+            $store = null;
+            if ($want !== 'tsv') {
+                $store = SqliteStore::open(ORIDB_DATA_DIR, $tables, $checker);
+                if ($store === null && $want === 'sqlite') {
+                    throw new RuntimeException('ORIDB_STORE=sqlite, but the SQLite store cannot be used here');
+                }
             }
-            $rows[] = array_combine($header, $fields);
+            self::$store = $store ?? new TsvStore(ORIDB_DATA_DIR, $checker);
         }
-        fclose($fh);
 
-        return self::$tables[$name] = $rows;
+        return self::$store;
     }
 
-    /** @return array<string, list<array<string,string>>> */
-    private static function indexBy(string $name, string $column): array
+    /** Use another store (tests, and the cache builder). */
+    public static function useStore(Store $store): void
     {
-        $key = $name . ':' . $column;
-        if (isset(self::$indexes[$key])) {
-            return self::$indexes[$key];
-        }
-        $idx = [];
-        foreach (self::table($name) as $row) {
-            $idx[$row[$column]][] = $row;
+        self::$store = $store;
+        self::$tables = [];
+        self::$lookups = [];
+    }
+
+    /**
+     * Rows of a table, streamed: only the columns named (null: all), only the rows the
+     * conditions keep (see Store), in file or genomic order.
+     *
+     * @param list<string>|null $columns
+     * @return iterable<array<string,string>>
+     */
+    public static function each(string $table, ?array $columns = null, array $where = [], string $order = 'file',
+                                ?int $limit = null, int $offset = 0): iterable
+    {
+        return self::store()->select($table, $where, $columns, $order, $limit, $offset);
+    }
+
+    /** How many rows of a table the conditions keep. */
+    public static function count(string $table, array $where = []): int
+    {
+        return self::store()->count($table, $where);
+    }
+
+    /**
+     * Row counts by distinct values, in order of first appearance.
+     *
+     * @param list<string> $by
+     * @return list<array<string,string|int>>
+     */
+    public static function groupCount(string $table, array $by, array $where = []): array
+    {
+        return self::store()->groupCount($table, $by, $where);
+    }
+
+    /** A whole table as an array, kept for the rest of the request. Small tables only. */
+    private static function table(string $name): array
+    {
+        return self::$tables[$name] ??= self::list(self::each($name));
+    }
+
+    /** Rows of a table whose column equals a value, memoised per request. */
+    private static function lookup(string $table, string $column, string $value, string $op = '='): array
+    {
+        $key = $table . ':' . $column . ':' . $op;
+        if (!isset(self::$lookups[$key]) || !array_key_exists($value, self::$lookups[$key])) {
+            // A page asks for the same few origins several times; an export walks every
+            // origin once. Keep the recent answers only, so an export stays small.
+            if (count(self::$lookups[$key] ?? []) >= 64) {
+                self::$lookups[$key] = [];
+            }
+            self::$lookups[$key][$value] = self::list(self::each($table, null, [[$column, $op, $value]]));
         }
 
-        return self::$indexes[$key] = $idx;
+        return self::$lookups[$key][$value];
+    }
+
+    /** @return list<array<string,string>> */
+    private static function list(iterable $rows): array
+    {
+        return is_array($rows) ? array_values($rows) : iterator_to_array($rows, false);
     }
 
     /** @return list<array<string,string>> */
@@ -80,9 +123,7 @@ final class Data
     /** @return array<string,string>|null */
     public static function origin(string $accession): ?array
     {
-        $idx = self::indexBy('origins', 'accession');
-
-        return $idx[$accession][0] ?? null;
+        return self::lookup('origins', 'accession', $accession)[0] ?? null;
     }
 
     /**
@@ -93,7 +134,7 @@ final class Data
      */
     public static function retired(string $accession): ?array
     {
-        return self::indexBy('retired', 'accession')[$accession][0] ?? null;
+        return self::lookup('retired', 'accession', $accession)[0] ?? null;
     }
 
     /** @return list<array<string,string>> */
@@ -112,7 +153,7 @@ final class Data
     public static function callsFor(string $accession): array
     {
         return array_values(array_filter(
-            self::indexBy('calls', 'site')[$accession] ?? [],
+            self::lookup('calls', 'site', $accession),
             static fn (array $c): bool => $c['assignment'] !== 'unassigned'
         ));
     }
@@ -128,21 +169,13 @@ final class Data
      */
     public static function neighbours(array $origin): array
     {
-        static $byChrom = null;
-        if ($byChrom === null) {
-            $byChrom = [];
-            foreach (self::origins() as $o) {
-                if ($o['status'] === 'v2 record: not supported by v3 data') {
-                    continue;
-                }
-                $byChrom[$o['species'] . '|' . $o['chromosome']][] = $o;
-            }
-        }
         $s = (int) $origin['start'];
         $e = (int) $origin['end'];
         $left = null;
         $right = null;
-        foreach ($byChrom[$origin['species'] . '|' . $origin['chromosome']] ?? [] as $o) {
+        $sameChromosome = self::each('origins', null, [['species', '=', $origin['species']],
+            ['chromosome', '=', $origin['chromosome']], ['status', '!=', 'v2 record: not supported by v3 data']]);
+        foreach ($sameChromosome as $o) {
             if ($o['accession'] === $origin['accession']) {
                 continue;
             }
@@ -166,7 +199,7 @@ final class Data
     /** @return list<array<string,string>> */
     public static function evidenceFor(string $accession): array
     {
-        return self::indexBy('evidence', 'accession')[$accession] ?? [];
+        return self::lookup('evidence', 'accession', $accession);
     }
 
     /** @return list<array<string,string>> every origin element (A, B2 or B3), placed or not */
@@ -178,10 +211,8 @@ final class Data
     /** The assembly the placed elements are on, read from the records themselves. */
     public static function elementAssembly(): string
     {
-        foreach (self::elements() as $e) {
-            if ($e['assembly'] !== '') {
-                return $e['assembly'];
-            }
+        foreach (self::each('elements', ['assembly'], [['assembly', '!=', '']], 'file', 1) as $e) {
+            return $e['assembly'];
         }
 
         return '';
@@ -195,17 +226,7 @@ final class Data
     public static function elementsFor(string $accession): array
     {
         // An element may link to more than one origin (origin_accessions, 3.0.0-trial.3).
-        static $byOrigin = null;
-        if ($byOrigin === null) {
-            $byOrigin = [];
-            foreach (self::elements() as $e) {
-                $links = $e['origin_accessions'] ?? $e['origin_accession'];
-                foreach (array_filter(explode(';', $links)) as $a) {
-                    $byOrigin[$a][] = $e;
-                }
-            }
-        }
-        $rows = $byOrigin[$accession] ?? [];
+        $rows = self::lookup('elements', 'origin_accessions', $accession, 'has');
         usort($rows, static function (array $a, array $b): int {
             $rank = ['contained' => 0, 'overlapping' => 1];
             return [$rank[$a['relation']] ?? 2, (int) $a['start']]
@@ -224,15 +245,20 @@ final class Data
      */
     public static function v2AssociationsFor(string $accession): array
     {
+        $own = self::lookup('v2_associations', 'accession', $accession);
+        $linked = self::lookup('v2_associations', 'linked_sites', $accession, 'has');
+        // File order, each record once: a record can both carry the accession and link it.
         $out = [];
-        foreach (self::table('v2_associations') as $r) {
-            if ($r['accession'] === $accession
-                || in_array($accession, explode(';', $r['linked_sites']), true)) {
-                $out[] = $r;
-            }
+        foreach (array_merge($own, $linked) as $r) {
+            $out[$r['v2_accession']] = $r;
         }
+        $order = [];
+        foreach (self::each('v2_associations', ['v2_accession'], [['v2_accession', 'in', array_keys($out)]]) as $i => $r) {
+            $order[$r['v2_accession']] = $i;
+        }
+        uksort($out, static fn (string $a, string $b): int => ($order[$a] ?? 0) <=> ($order[$b] ?? 0));
 
-        return $out;
+        return array_values($out);
     }
 
     /** @return array<string,string>|null */
@@ -245,15 +271,7 @@ final class Data
      */
     public static function supportFor(string $accession): array
     {
-        static $byAccession = null;
-        if ($byAccession === null) {
-            $byAccession = [];
-            foreach (self::table('evidence_matrix') as $row) {
-                $byAccession[$row['accession']][] = $row;
-            }
-        }
-
-        return $byAccession[$accession] ?? [];
+        return self::lookup('evidence_matrix', 'accession', $accession);
     }
 
     /**
@@ -268,15 +286,7 @@ final class Data
      */
     public static function v2SourcesFor(string $accession): array
     {
-        static $byAccession = null;
-        if ($byAccession === null) {
-            $byAccession = [];
-            foreach (self::table('v2_sources') as $row) {
-                $byAccession[$row['accession']][] = $row;
-            }
-        }
-
-        return $byAccession[$accession] ?? [];
+        return self::lookup('v2_sources', 'accession', $accession);
     }
 
     /** @return list<array<string,string>> every fragment cloned that did not replicate */
@@ -288,13 +298,11 @@ final class Data
     /** @return array<string,int> site count per tier, in tier order */
     public static function tierCounts(?string $species = null): array
     {
-        $order = ['Confirmed' => 0, 'Likely' => 0, 'Dubious' => 0,
-                  'v2 record: not supported by v3 data' => 0, 'Unsupported' => 0, 'Not assessed' => 0];
-        foreach (self::origins() as $row) {
-            if ($species !== null && $row['species'] !== $species) {
-                continue;
-            }
-            $order[$row['status']] = ($order[$row['status']] ?? 0) + 1;
+        // Tier order is the order of the definitions in release.json (code review A9).
+        $order = array_fill_keys(array_keys(self::release()['tiers']['definitions'] ?? []), 0);
+        $where = $species !== null ? [['species', '=', $species]] : [];
+        foreach (self::groupCount('origins', ['status'], $where) as $g) {
+            $order[(string) $g['status']] = ($order[(string) $g['status']] ?? 0) + (int) $g['n'];
         }
 
         return array_filter($order, static fn (int $n): bool => $n > 0);
@@ -306,7 +314,7 @@ final class Data
             return null;
         }
 
-        return self::indexBy('studies', 'pmid')[$pmid][0] ?? null;
+        return self::lookup('studies', 'pmid', $pmid)[0] ?? null;
     }
 
     /** @return list<array<string,string>> */
@@ -367,7 +375,50 @@ final class Data
     }
 
     /**
+     * The conditions for a filter of origins (see query()); shared with queryPage().
+     *
+     * @return list<array{0:string|list<string>,1:string,2:mixed}>
+     */
+    public static function originFilter(
+        ?string $species = null,
+        ?string $chromosome = null,
+        ?string $text = null,
+        ?int $from = null,
+        ?int $to = null,
+        ?string $tier = null,
+        ?string $arsNegative = null,
+    ): array {
+        $where = [];
+        if ($species !== null && $species !== '') {
+            $where[] = ['species', '=', $species];
+        }
+        if ($chromosome !== null && $chromosome !== '') {
+            $where[] = ['chromosome', '=', $chromosome];
+        }
+        if ($from !== null) {
+            $where[] = ['end', '>=', $from];
+        }
+        if ($to !== null) {
+            $where[] = ['start', '<=', $to];
+        }
+        if ($tier !== null && $tier !== '') {
+            $where[] = ['status', '=', $tier];
+        }
+        // 'yes' keeps only origins flagged ARS-negative, 'no' excludes them, null ignores the flag.
+        if ($arsNegative !== null && $arsNegative !== '') {
+            $where[] = ['ars_negative', '=', $arsNegative];
+        }
+        $text = $text !== null ? trim($text) : null;
+        if ($text !== null && $text !== '') {
+            $where[] = [['accession', 'name', 'systematic', 'other_names', 'legacy_id'], 'text', $text];
+        }
+
+        return $where;
+    }
+
+    /**
      * Filter origins. All arguments are optional; omitted filters match everything.
+     * Rows in file order; sortGenomic() or queryPage() for genome order.
      *
      * @return list<array<string,string>>
      */
@@ -380,53 +431,32 @@ final class Data
         ?string $tier = null,
         ?string $arsNegative = null,
     ): array {
-        $text = $text !== null ? mb_strtolower(trim($text)) : null;
-        $out = [];
-        foreach (self::origins() as $row) {
-            if ($species !== null && $species !== '' && $row['species'] !== $species) {
-                continue;
-            }
-            if ($chromosome !== null && $chromosome !== '' && $row['chromosome'] !== $chromosome) {
-                continue;
-            }
-            if ($from !== null && (int) $row['end'] < $from) {
-                continue;
-            }
-            if ($to !== null && (int) $row['start'] > $to) {
-                continue;
-            }
-            if ($tier !== null && $tier !== '' && $row['status'] !== $tier) {
-                continue;
-            }
-            // 'yes' keeps only refuted sites, 'no' excludes them, null ignores the flag.
-            if ($arsNegative !== null && $arsNegative !== ''
-                && ($row['ars_negative'] ?? 'no') !== $arsNegative) {
-                continue;
-            }
-            if ($text !== null && $text !== '') {
-                $hay = mb_strtolower(
-                    $row['accession'] . ' ' . $row['name'] . ' ' . $row['systematic'] . ' '
-                    . $row['other_names'] . ' ' . $row['legacy_id']
-                );
-                if (!str_contains($hay, $text)) {
-                    continue;
-                }
-            }
-            $out[] = $row;
-        }
-
-        return $out;
+        return self::list(self::each('origins', null,
+            self::originFilter($species, $chromosome, $text, $from, $to, $tier, $arsNegative)));
     }
 
-    /** @return list<string> */
+    /**
+     * One page of filtered origins in genome order, with the total, without reading the
+     * rest (Browse, the API).
+     *
+     * @param list<array{0:string|list<string>,1:string,2:mixed}> $where from originFilter()
+     * @return array{total:int, rows:list<array<string,string>>}
+     */
+    public static function queryPage(array $where, int $limit, int $offset): array
+    {
+        return [
+            'total' => self::count('origins', $where),
+            'rows' => self::list(self::each('origins', null, $where, 'genomic', $limit, $offset)),
+        ];
+    }
+
+    /** @return list<string> species in the order they first appear in origins.tsv */
     public static function speciesList(): array
     {
-        $s = [];
-        foreach (self::origins() as $row) {
-            $s[$row['species']] = true;
-        }
+        static $list = null;
 
-        return array_keys($s);
+        return $list ??= array_map(static fn (array $g): string => (string) $g['species'],
+            self::groupCount('origins', ['species']));
     }
 
     /**
@@ -437,13 +467,8 @@ final class Data
      */
     public static function chromosomes(string $species): array
     {
-        $c = [];
-        foreach (self::origins() as $row) {
-            if ($row['species'] === $species) {
-                $c[$row['chromosome']] = true;
-            }
-        }
-        $names = array_keys($c);
+        $names = array_map(static fn (array $g): string => (string) $g['chromosome'],
+            self::groupCount('origins', ['chromosome'], [['species', '=', $species]]));
         usort($names, static fn (string $a, string $b): int
             => [self::chromosomeRank($a), $a] <=> [self::chromosomeRank($b), $b]);
 
@@ -585,13 +610,9 @@ final class Data
     /** True when the element layer holds any record for this species. */
     public static function speciesHasElements(string $species): bool
     {
-        foreach (self::elements() as $e) {
-            if ($e['species'] === $species) {
-                return true;
-            }
-        }
+        static $has = [];
 
-        return false;
+        return $has[$species] ??= self::count('elements', [['species', '=', $species]]) > 0;
     }
 
     /**
@@ -604,8 +625,8 @@ final class Data
     public static function confirmedCalibration(): array
     {
         $out = [];
-        foreach (self::origins() as $o) {
-            if ($o['status'] !== 'Confirmed' || !self::speciesIsScored($o['species'])) {
+        foreach (self::each('origins', ['species', 'support_kinds'], [['status', '=', 'Confirmed']]) as $o) {
+            if (!self::speciesIsScored($o['species'])) {
                 continue;
             }
             // The Likely rule (3.0.0-trial.3): an MCM call and an Ok-seq peak.

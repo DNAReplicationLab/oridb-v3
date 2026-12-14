@@ -18,7 +18,7 @@ $unscored = array_values(array_filter(Data::speciesList(),
 $cross = [];
 $v2States = [];
 $v3Tiers = [];
-foreach (Data::origins() as $o) {
+foreach (Data::each('origins', ['species', 'legacy_id', 'v2_status', 'status']) as $o) {
     $v2 = ($o['legacy_id'] ?? '') === '' ? 'not in v2' : (($o['v2_status'] ?? '') !== '' ? $o['v2_status'] : 'not recorded');
     $cross[$o['species']][$v2][$o['status']] = ($cross[$o['species']][$v2][$o['status']] ?? 0) + 1;
     $v2States[$v2] = true;

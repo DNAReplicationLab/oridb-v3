@@ -14,14 +14,15 @@ $tier    = isset($_GET['tier']) && in_array($_GET['tier'], $tiers, true) ? (stri
 // The ARS-negative flag (URL parameter "refuted", kept so old links work) is orthogonal to the tier: a site can be Confirmed and ARS-negative.
 $refuted = in_array($_GET['refuted'] ?? '', ['yes', 'no'], true) ? (string) $_GET['refuted'] : '';
 
-$rows    = Data::sortGenomic(Data::query(species: $species, chromosome: $chromosome ?: null,
-                       tier: $tier ?: null, arsNegative: $refuted ?: null));
+$filter  = Data::originFilter(species: $species, chromosome: $chromosome ?: null,
+                       tier: $tier ?: null, arsNegative: $refuted ?: null);
 $counts  = Data::tierCounts($species);
 $perPage = 100;
+$nRows   = Data::count('origins', $filter);
 $page    = max(1, (int) ($_GET['page'] ?? 1));
-$pages   = max(1, (int) ceil(count($rows) / $perPage));
+$pages   = max(1, (int) ceil($nRows / $perPage));
 $page    = min($page, $pages);
-$slice   = array_slice($rows, ($page - 1) * $perPage, $perPage);
+$slice   = Data::queryPage($filter, $perPage, ($page - 1) * $perPage)['rows'];
 
 $title = 'Browse';
 require ORIDB_APP_DIR . '/header.php';
@@ -82,8 +83,8 @@ require ORIDB_APP_DIR . '/header.php';
   <span class="tag warn">ARS-negative</span> flag is <a href="guide.php#ars-negative">explained in the Guide</a>.
   <em>Direct assay</em> lists the positive ARS assays and 2D gels recorded for an origin.
 </p>
-<p><?= h(n_of(count($rows), 'origin')) ?> match. Showing
-  <?php if ($rows !== []): ?><?= h(bp(($page - 1) * $perPage + 1)) ?>&ndash;<?= h(bp(min(count($rows), $page * $perPage))) ?>,<?php endif; ?>
+<p><?= h(n_of($nRows, 'origin')) ?> match. Showing
+  <?php if ($nRows > 0): ?><?= h(bp(($page - 1) * $perPage + 1)) ?>&ndash;<?= h(bp(min($nRows, $page * $perPage))) ?>,<?php endif; ?>
   page <?= h((string) $page) ?> of <?= h((string) $pages) ?>, in genome order.</p>
 
 <div class="tablewrap">

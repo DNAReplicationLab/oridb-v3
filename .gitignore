@@ -22,3 +22,4 @@ reference/genomes/
 *.tar.gz
 __pycache__/
 *.pyc
+public/data/cache/

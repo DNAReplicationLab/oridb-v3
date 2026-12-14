@@ -16,12 +16,10 @@ $repo = 'https://github.com/DNAReplicationLab/oridb-v3/blob/main/';
 // carry no assay record at all or only a negative one.
 $positive = [];
 $anyRecord = [];
-foreach (Data::origins() as $o) {
-    foreach (Data::evidenceFor($o['accession']) as $e) {
-        $anyRecord[$o['accession']] = true;
-        if (!Data::isNegativeAssay($e)) {
-            $positive[$o['accession']] = true;
-        }
+foreach (Data::each('evidence', ['accession', 'method']) as $e) {
+    $anyRecord[$e['accession']] = true;
+    if (!Data::isNegativeAssay($e)) {
+        $positive[$e['accession']] = true;
     }
 }
 $carried = 0;
@@ -29,9 +27,8 @@ $carriedConfirmed = 0;
 $noRecord = 0;
 $onlyNegative = 0;
 // The OriDB v2 records that no v3 site matches (3.0.0-trial.3), by their v2 tier.
-foreach (Data::origins() as $o) {
-    if (($o['site_basis'] ?? '') !== 'v2_record'
-        || $o['species'] !== 'Saccharomyces cerevisiae') {
+foreach (Data::each('origins', ['accession', 'species', 'site_basis'], [['site_basis', '=', 'v2_record']]) as $o) {
+    if ($o['species'] !== 'Saccharomyces cerevisiae') {
         continue;
     }
     $carried++;
@@ -45,12 +42,14 @@ foreach (Data::origins() as $o) {
 }
 $v2Studies = [];
 $errors = [];
-foreach (Data::origins() as $o) {
-    foreach (Data::v2SourcesFor($o['accession']) as $v) {
-        $v2Studies[$v['study']] = $v + ['species' => $o['species']];
-        if ($v['measured_resolution_bp'] !== '') {
-            $errors[] = (int) $v['measured_resolution_bp'];
-        }
+$speciesOf = [];
+foreach (Data::each('origins', ['accession', 'species']) as $o) {
+    $speciesOf[$o['accession']] = $o['species'];
+}
+foreach (Data::each('v2_sources') as $v) {
+    $v2Studies[$v['study']] = $v + ['species' => $speciesOf[$v['accession']] ?? ''];
+    if ($v['measured_resolution_bp'] !== '') {
+        $errors[] = (int) $v['measured_resolution_bp'];
     }
 }
 $minError = $errors === [] ? 0 : min($errors);

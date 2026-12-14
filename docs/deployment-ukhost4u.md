@@ -92,6 +92,16 @@ If the host will not let the document root point outside `public_html`, use the
 and point the subdomain at `$DEPLOYPATH/public`. Keep `data/` and `src/` out of any
 web-reachable directory either way.
 
+**The SQLite cache (since 3.0.0-trial.3.2).** On the first request after an update the site
+copies the released tables into `public/data/cache/oridb-<key>.sqlite` (about a second) and
+answers from it, with indexes, from then on; the copy is rebuilt whenever a table changes and
+the old one is deleted. It needs PHP's `pdo_sqlite` extension and a `public/data/cache/`
+directory the web server can write (it creates it if `public/data/` is writable). Where
+either is missing the site reads the `.tsv` files as before, with the same pages, so nothing
+breaks; it is only slower and needs more memory as the catalogue grows. To check which is in
+use, look for the `.sqlite` file after visiting a page. `public/data/.htaccess` keeps the
+directory unserved, and `.gitignore` keeps it out of the repository.
+
 ## Troubleshooting
 
 ### "You cannot use the … directory because it already contains files"
