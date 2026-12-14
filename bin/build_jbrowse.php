@@ -17,7 +17,8 @@ declare(strict_types=1);
  *     running in the reader's page has to be told where the .2bit is.
  *   - which tracks to draw. The hub answers that already: its `overview` section is
  *     one reference track per measurement type, drawn by default, so the panel's
- *     default set is taken from there rather than listed here by hand.
+ *     default set is taken from there rather than listed here by hand, less the
+ *     files in PANEL_OFF_BY_DEFAULT (still listed, switched on from the selector).
  *
  * One thing datahub.json does not carry, and the panel needs: how the hub DRAWS each
  * profile - whether its y-axis is fixed at viewLimits or follows the data (autoScale),
@@ -144,6 +145,13 @@ function adapter_for(string $type, string $url): ?array
     }
     return null;   // a type JBrowse has no adapter for is left out rather than guessed at
 }
+
+// Overview files the panel lists but does not draw until the reader switches them on,
+// by their path under the hub's genome directory. The panel opens on one origin a few
+// kilobases wide, where the McGuffee 2013 initiation zones (a median 4,750 bp, set by
+// the 2 kb smoothing rather than by the origin) cover the whole view and say little
+// the fork-direction profile does not; UCSC still draws them in the overview.
+const PANEL_OFF_BY_DEFAULT = ['mcguffee2013/okseq.initiation_sites.bb'];
 
 // OriDB's own features are drawn in the colours the website uses, read from fields
 // of the bigBed itself. These are the display rules written here: the hub carries
@@ -389,7 +397,9 @@ foreach ($hub['genomes'] as $g) {
                         ]];
                     }
                 }
-                if (($isOverview && !$overlay) || ($t['panel_default'] ?? false)) {
+                $offByDefault = in_array(substr((string) $t['url'], strlen($base . $genome . '/')),
+                                         PANEL_OFF_BY_DEFAULT, true);
+                if ((($isOverview && !$overlay) && !$offByDefault) || ($t['panel_default'] ?? false)) {
                     $defaults[] = $byUrl[$t['url']]['trackId'];
                     $priority[$byUrl[$t['url']]['trackId']] = $t['priority'] ?? 99;
                 }

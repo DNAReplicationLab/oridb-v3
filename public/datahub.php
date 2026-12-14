@@ -165,7 +165,8 @@ $rows = static function (array $d): array {
   per kind of measurement. Every other track is in a closed section, opened from UCSC&rsquo;s
   track controls. The genome panel on each origin page draws the same overview, with gene
   annotation added above it, because the panel has no annotation of its own while UCSC
-  supplies its own for both assemblies.
+  supplies its own for both assemblies. A track the table marks &lsquo;no&rsquo; for the
+  origin page is still in the panel&rsquo;s track selector, ready to switch on.
 </p>
 <?php foreach ($hub['genomes'] as $g): ?>
 <?php
