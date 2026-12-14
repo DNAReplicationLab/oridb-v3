@@ -45,7 +45,7 @@ RELEASE_DATE = '2026-12-11'
 # (3.0.0-trial.3.1, curator decisions of 11 Dec 2026; one distance per pairing since
 # 3.0.0-trial.3.2, curator decisions of 14 Dec 2026 on the item 7 analysis). This is the
 # one place these values are set: the build reads them from here, records them in
-# release.json (tiers.site_construction.parameters, with PARAMETER_BASIS), and the
+# release.json (tiers.origin_construction.parameters, with PARAMETER_BASIS), and the
 # Methods page quotes them from there. The registry (reference/datasets.tsv) repeats the
 # rank cut (rank_max) and the Ok-seq reach (support_window_bp) because the support rule
 # reads them per dataset; the inputs stage stops the build if either disagrees with this

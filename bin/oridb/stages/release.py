@@ -23,7 +23,7 @@ from .tier import MATRIX_COLUMNS, meets_likely
 # after the listed ones, so adding one needs no change until it is given a home.
 ORIGIN_COLUMNS = (
     'accession', 'species', 'assembly', 'chromosome', 'start', 'end', 'position',
-    'interval_basis', 'position_basis', 'site_basis', 'name', 'systematic', 'other_names', 'status', 'confirmed_qualifier',
+    'interval_basis', 'position_basis', 'origin_basis', 'name', 'systematic', 'other_names', 'status', 'confirmed_qualifier',
     'flags', 'v2_status', 'ars_negative',
     'ars_negative_fragments', 'evidence', 'legacy_id', 'source_assembly',
     'source_chromosome', 'source_start', 'source_end', 'lift_status',
@@ -42,7 +42,7 @@ TREP_PMID = '24089142'   # Muller et al. 2014
 # stage that raised them. Stages contribute in stage order; the file keeps one order.
 KEY_ORDER = ('release', 'generated', 'description', 'inclusion_rule', 'curated_assays',
              'assemblies', 'species', 'coordinate_convention', 'files', 'v2_sources', 'provenance',
-             'retired_v2_sites', 'known_issues', 'lift', 'acs_motif', 'b2_motif', 'elements',
+             'retired_v2_origins', 'known_issues', 'lift', 'acs_motif', 'b2_motif', 'elements',
              'carried_from_v2', 'v2_associations', 'tiers', 'support_rule',
              'ars_negative_definition', 'per_origin_values', 'retired', 'calls', 'calibration',
              'sgd_comparison')
@@ -183,7 +183,7 @@ def run(ctx) -> None:
                        'accession, the origin it was merged into, or the class "v2 record: '
                        'not supported by v3 data"; S. pombe records are not rebuilt yet.',
         'outcomes': {o: sum(1 for r in ctx.v2_associations if r['outcome'] == o)
-                     for o in ('on a v3 site', 'merged into a v3 site',
+                     for o in ('on a v3 origin', 'merged into a v3 origin',
                                'v2 record: not supported by v3 data', 'withdrawn',
                                'not rebuilt')},
         'needs_curation': sum(1 for r in ctx.v2_associations if r['needs_curation'] == 'yes')}

@@ -61,7 +61,7 @@ interval (curator decisions of 11 December 2026). `start` and `end` in `origins.
 that functional interval; `interval_basis` and `position_basis` say how each row's
 interval and position were set. The parameters are set once, in
 `bin/oridb/release.py` (`SITE_PARAMETERS`), and recorded in `release.json`
-(`tiers.site_construction.parameters`, with what each value rests on). Since
+(`tiers.origin_construction.parameters`, with what each value rests on). Since
 3.0.0-trial.3.2 each pairing of datasets has its own distance (curator decisions of 14
 December 2026, on the item 7 measurements of positional error and chance joins):
 
@@ -332,7 +332,7 @@ reported as a known issue rather than silently corrected.
 
 A cluster of calls spanning at most 1,160 bp, drawn from at least two datasets with at
 least one measuring licensing, none of them within the support limit of a site carried from
-v2, becomes a new site. The current list is in `release.json` under `tiers.novel_sites` and
+v2, becomes a new site. The current list is in `release.json` under `tiers.novel_origins` and
 on the site's Release notes page. Ten were minted in the trial; nine have since been
 **retired** (see below and `public/data/retired.tsv`).
 

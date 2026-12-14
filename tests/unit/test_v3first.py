@@ -34,7 +34,7 @@ def rec(label, start, end, named='', method=POSITIVE, strength='', chrom='chrI',
 
 def built(key, start, end, position, basis='mcm_locus', rank=None, oem=None):
     return dict(site_key=key, species=SC, chromosome='chrI', start=str(start), end=str(end),
-                position=str(position), site_basis=basis, best_rank=rank, accession='',
+                position=str(position), origin_basis=basis, best_rank=rank, accession='',
                 name='', legacy_id='', status='Unassigned', positives=[],
                 okseq_calls=[call('p', position, value=oem)] if oem is not None else [],
                 mcm_calls=[call('m', position, rank=rank)] if rank is not None else [])
@@ -316,13 +316,13 @@ class Negatives(unittest.TestCase):
 class Tiers(unittest.TestCase):
     def test_tier_of(self):
         t = tier.tier_of
-        self.assertEqual(t(dict(status='Confirmed', site_basis='assay_only'), [], True), 'Confirmed')
-        self.assertEqual(t(dict(status='Unassigned', site_basis='mcm_locus'),
+        self.assertEqual(t(dict(status='Confirmed', origin_basis='assay_only'), [], True), 'Confirmed')
+        self.assertEqual(t(dict(status='Unassigned', origin_basis='mcm_locus'),
                            ['licensing', 'firing'], True), 'Likely')
-        self.assertEqual(t(dict(status='Unassigned', site_basis='mcm_locus'), ['licensing'], True), 'Dubious')
-        self.assertEqual(t(dict(status='Unassigned', site_basis='okseq_only'), ['firing'], True), 'Dubious')
-        self.assertEqual(t(dict(status='Unassigned', site_basis='v2_record'), [], True), associate_v2.V2_CLASS)
-        self.assertEqual(t(dict(status='Unassigned', site_basis='v2_record'), [], False), 'Not assessed')
+        self.assertEqual(t(dict(status='Unassigned', origin_basis='mcm_locus'), ['licensing'], True), 'Dubious')
+        self.assertEqual(t(dict(status='Unassigned', origin_basis='okseq_only'), ['firing'], True), 'Dubious')
+        self.assertEqual(t(dict(status='Unassigned', origin_basis='v2_record'), [], True), associate_v2.V2_CLASS)
+        self.assertEqual(t(dict(status='Unassigned', origin_basis='v2_record'), [], False), 'Not assessed')
 
     def test_reuter_never_makes_likely(self):
         self.assertFalse(tier.meets_likely(['licensing', 'licensing']))

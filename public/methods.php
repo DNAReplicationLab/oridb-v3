@@ -27,7 +27,7 @@ $carriedConfirmed = 0;
 $noRecord = 0;
 $onlyNegative = 0;
 // The OriDB v2 records that no v3 site matches (3.0.0-trial.3), by their v2 tier.
-foreach (Data::each('origins', ['accession', 'species', 'site_basis'], [['site_basis', '=', 'v2_record']]) as $o) {
+foreach (Data::each('origins', ['accession', 'species', 'origin_basis'], [['origin_basis', '=', 'v2_record']]) as $o) {
     if ($o['species'] !== 'Saccharomyces cerevisiae') {
         continue;
     }
@@ -139,7 +139,7 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="support-rule">When a call set detects an origin</h2>
 <?php $sr = $release['support_rule'] ?? []; ?>
 <p><?= rule_html((string) ($sr['limit'] ?? '')) ?></p>
-<p><strong>One call, one origin.</strong> <?= rule_html((string) ($sr['one_call_one_site'] ?? '')) ?>
+<p><strong>One call, one origin.</strong> <?= rule_html((string) ($sr['one_call_one_origin'] ?? '')) ?>
   The origin pages show each distance beside its limit, so the decision can be checked.</p>
 <p><?= rule_html((string) ($sr['anchors'] ?? '')) ?></p>
 
@@ -149,7 +149,7 @@ require ORIDB_APP_DIR . '/header.php';
   <li><?= rule_html((string) $step) ?></li>
   <?php endforeach; ?>
 </ol>
-<?php $sp = $release['tiers']['site_construction']['parameters'] ?? []; $spReview = $sp['under_review'] ?? []; ?>
+<?php $sp = $release['tiers']['origin_construction']['parameters'] ?? []; $spReview = $sp['under_review'] ?? []; ?>
 <?php if ($sp !== []): ?>
 <h3 id="parameters">Parameters</h3>
 <p>
@@ -157,7 +157,7 @@ require ORIDB_APP_DIR . '/header.php';
   origin&rsquo;s functional interval, and <span class="mono">position</span> one base within it;
   <span class="mono">interval_basis</span> and <span class="mono">position_basis</span> in
   <span class="mono">origins.tsv</span> say how each was set. The parameters are recorded in
-  <span class="mono">release.json</span> (<span class="mono">tiers.site_construction.parameters</span>)
+  <span class="mono">release.json</span> (<span class="mono">tiers.origin_construction.parameters</span>)
   and quoted here from it. Each pairing of datasets has its own distance. A Foss call joins an
   assay-defined origin by its own distance from the fragment, never through another call, and
   Ok-seq peaks are never merged with each other.
@@ -187,7 +187,7 @@ require ORIDB_APP_DIR . '/header.php';
   several records link to one origin, one keeps it by rule and the others are merged into it, with
   a redirect (both cases carry the <em>needs-curation</em> flag). An origin that no v2 record links
   to has a new accession, frozen when it is first issued:
-  <?= h((string) ($release['tiers']['novel_sites']['n'] ?? 0)) ?> in this release. Every
+  <?= h((string) ($release['tiers']['novel_origins']['n'] ?? 0)) ?> in this release. Every
   accession that disappears is listed, with its reason, in <span class="mono">retired.tsv</span>,
   and every v2 record&rsquo;s fate is in <span class="mono">v2_associations.tsv</span>.
 </p>
@@ -222,7 +222,7 @@ require ORIDB_APP_DIR . '/header.php';
     <tr><td class="num"><?= h(bp((int) $c['rank_max'])) ?></td><td class="num"><?= h(bp((int) $c['assay_defined_origins'])) ?></td>
       <td class="num"><?= h(bp((int) $c['mcm_origins'])) ?></td><td class="num"><?= h(bp((int) $c['okseq_only_origins'])) ?></td>
       <td class="num"><?= h(bp((int) $c['confirmed'])) ?></td><td class="num"><?= h(bp((int) $c['likely'])) ?></td>
-      <td class="num"><?= h(bp((int) $c['dubious'])) ?></td><td class="num"><?= h(bp((int) $c['new_sites_without_a_v2_record'])) ?></td>
+      <td class="num"><?= h(bp((int) $c['dubious'])) ?></td><td class="num"><?= h(bp((int) $c['new_origins_without_a_v2_record'])) ?></td>
       <td class="num"><?= h(bp((int) $c['v2_records_not_supported'])) ?></td></tr>
   <?php endforeach; ?>
   </tbody>

@@ -233,11 +233,11 @@ def run(ctx) -> None:
         'n': len(curated),
         'n_positive': sum(1 for c in curated if c.result == 'positive'),
         'n_negative': sum(1 for c in curated if c.result == 'negative'),
-        'n_attached_to_a_site': sum(1 for c in curated if c.label in attached),
-        'n_negative_without_a_site': sum(1 for c in curated if c.result == 'negative'
+        'n_attached_to_an_origin': sum(1 for c in curated if c.label in attached),
+        'n_negative_without_an_origin': sum(1 for c in curated if c.result == 'negative'
                                          and not c.held and c.label not in attached),
         'held': [c.label for c in held],
-        'sites_confirmed': curated_confirmed,
+        'origins_confirmed': curated_confirmed,
         'strength': {'file': 'reference/' + ASSAY_STRENGTH.name,
                      'values': list(STRENGTHS),
                      'n_v2_records_annotated': len(inputs.assay_strength),
@@ -267,7 +267,7 @@ def run(ctx) -> None:
                                 + f") - {c.note}" for c in held),
             'accessions': []}] if held else []),
     ]
-    n = collections.Counter(s['site_basis'] for s in sc_rows)
+    n = collections.Counter(s['origin_basis'] for s in sc_rows)
     n_assay = sum(1 for s in sc_rows if (s.get('site_key') or '').startswith('A:'))
     print(f"  {len(evidence)} evidence records; {n_assay} assay-defined origin(s), "
           f"{n['assay_only']} with no call; "

@@ -110,7 +110,7 @@ def run(ctx) -> None:
                          'is the assay\'s positional error; the capped half-width is how '
                          'imprecisely OriDB v2 located the origin. See '
                          'docs/history/site-definition-and-support.md.' % SITE_IMPRECISION_CAP_BP,
-            'one_call_one_site': 'A call supplies the nearest origin it supports and no other, '
+            'one_call_one_origin': 'A call supplies the nearest origin it supports and no other, '
                                  'so no value is attributed from a call that belongs to a '
                                  'neighbour. The origin that lost it records which origin holds '
                                  'it, and its page says so rather than reporting no call.',
@@ -148,7 +148,7 @@ def run(ctx) -> None:
                 # Split so that a blank can be read: a call the tier gave to a nearer
                 # site is a different state from no call within tolerance at all, and
                 # an origin page names the site that holds it in the first case.
-                ds: {'held_by_a_nearer_site':
+                ds: {'held_by_a_nearer_origin':
                          sum(1 for m in matrix if m['dataset_id'] == ds and m['held_by']),
                      'no_call_within_tolerance':
                          sum(1 for m in matrix if m['dataset_id'] == ds

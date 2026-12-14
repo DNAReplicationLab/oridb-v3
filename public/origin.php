@@ -174,7 +174,7 @@ foreach ($calls as $c) {
 }
 $posBasis = (string) ($origin['position_basis'] ?? '');
 $ivBasis = (string) ($origin['interval_basis'] ?? '');
-$params = Data::release()['tiers']['site_construction']['parameters'] ?? [];
+$params = Data::release()['tiers']['origin_construction']['parameters'] ?? [];
 $fragmentWord = $ivBasis === '2d_gel_fragment' ? '2D-gel fragment' : 'ARS fragment';
 $bestRank = $mcmBest !== null ? ' (Foss rank ' . h(bp((int) mcm_rank($mcmBest['call']))) . ')' : '';
 $positionedBy = match ($posBasis) {
@@ -456,7 +456,7 @@ if ($scored):
 <?php endif; endforeach; ?>
 <details class="more">
   <summary>How calls are assigned to origins</summary>
-  <p><?= rule_html((string) (Data::release()['support_rule']['one_call_one_site'] ?? '')) ?></p>
+  <p><?= rule_html((string) (Data::release()['support_rule']['one_call_one_origin'] ?? '')) ?></p>
   <p><?= rule_html((string) (Data::release()['support_rule']['limit'] ?? '')) ?>
     <a href="methods.php#support-rule">Methods: the support rule</a>.</p>
   <?php if ($isV2Class): ?>
@@ -763,7 +763,7 @@ if (!$isNew || $v2links !== []) {
     if ($others !== []): ?>
 <ul class="v2links">
   <?php foreach ($others as $v): ?>
-  <li><?php if ($v['outcome'] === 'merged into a v3 site' && $v['accession'] === $accession): ?>v2 record
+  <li><?php if ($v['outcome'] === 'merged into a v3 origin' && $v['accession'] === $accession): ?>v2 record
     <span class="mono"><?= h($v['legacy_id']) ?></span><?= $v['name'] !== '' ? ' (' . h($v['name']) . ')' : '' ?>,
     <?= h($v['v2_status']) ?> in v2, was merged into this origin; its accession
     <a class="mono" href="<?= h(u('origin.php', ['id' => $v['v2_accession']])) ?>"><?= h($v['v2_accession']) ?></a> now leads here.

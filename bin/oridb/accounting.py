@@ -30,7 +30,7 @@ from .registry import load_calls
 from .support import tolerance
 
 COLUMNS = ['dataset_id', 'dataset_status', 'tier_use', 'call', 'chromosome', 'anchor',
-           'assignment', 'site', 'distance_bp']
+           'assignment', 'origin', 'distance_bp']
 ASSIGNMENTS = ('created', 'joined', 'corroborates', 'context', 'unassigned')
 
 
@@ -66,7 +66,7 @@ def build(ctx) -> list[dict[str, str]]:
     sites = [s for s in ctx.sites if s.get('site_key')]
     every = ctx.sites
     idx_sites, idx_all = site_index(sites), site_index(every)
-    book = ctx.notes['site_construction']
+    book = ctx.notes['origin_construction']
     made: dict[tuple[str, str], tuple[str, dict]] = {}
     for s in sites:
         # An assay-defined origin is made by its assays: every call there has joined it.
@@ -76,7 +76,7 @@ def build(ctx) -> list[dict[str, str]]:
         for c in s['mcm_calls']:
             made[(book['licensing']['dataset_id'], c['name'])] = (
                 'created' if c is best else 'joined', s)
-        lead = (s['okseq_value_call'] if s['site_basis'] == 'okseq_only' and by_calls else None)
+        lead = (s['okseq_value_call'] if s['origin_basis'] == 'okseq_only' and by_calls else None)
         for c in s['okseq_calls']:
             made[(book['firing']['dataset_id'], c['name'])] = (
                 'created' if c is lead else 'joined', s)
@@ -99,7 +99,7 @@ def build(ctx) -> list[dict[str, str]]:
                         sys.exit(f"calls.tsv: {d['dataset_id']} call {name} relates to no "
                                  'site; every call of a dataset that builds sites must')
                     how, s = made[key]
-                    row.update(assignment=how, site=s['accession'],
+                    row.update(assignment=how, origin=s['accession'],
                                distance_bp=str(abs(anchor - position(s))))
                 elif d['tier_use'] == 'corroborates':
                     reach = [(abs(anchor - position(s)), s['accession'])
@@ -108,14 +108,14 @@ def build(ctx) -> list[dict[str, str]]:
                                  int(d['support_window_bp']), int(s['start']), int(s['end']))]
                     if reach:
                         dist, acc = min(reach)
-                        row.update(assignment='corroborates', site=acc, distance_bp=str(dist))
+                        row.update(assignment='corroborates', origin=acc, distance_bp=str(dist))
                 elif key in context and by_acc[context[key]].get('site_key'):
                     s = by_acc[context[key]]
-                    row.update(assignment='context', site=s['accession'],
+                    row.update(assignment='context', origin=s['accession'],
                                distance_bp=str(abs(anchor - position(s))))
                 if 'assignment' not in row:
                     s, dist = nearest_row(idx_all, d['species'], chrom, anchor)
-                    row.update(assignment='unassigned', site=s['accession'] if s else '',
+                    row.update(assignment='unassigned', origin=s['accession'] if s else '',
                                distance_bp=str(dist) if s else '')
                 out.append(row)
         if n != sum(len(v) for v in calls.values()):

@@ -64,7 +64,7 @@ STATUS_ORDER = {'Confirmed': 0, 'Likely': 1, 'Dubious': 2}
 def window_of(site: dict, windows: dict[str, int]) -> int:
     """The firing dataset's window for an origin positioned by an Ok-seq peak, the
     licensing dataset's otherwise (a Foss call, or an assay fragment's midpoint)."""
-    if site.get('position_basis', 'okseq_peak' if site['site_basis'] == 'okseq_only' else '') == 'okseq_peak':
+    if site.get('position_basis', 'okseq_peak' if site['origin_basis'] == 'okseq_only' else '') == 'okseq_peak':
         return windows['okseq_only']
     return windows['mcm_locus']
 
@@ -101,10 +101,10 @@ def link_sites(ctx, sites: list[dict]) -> None:
 def rank_key(site: dict) -> tuple:
     """Best-ranked first: MCM loci by best Foss rank, then Ok-seq-only sites by OEM
     (highest first), then assay-only sites; position breaks ties."""
-    order = {'mcm_locus': 0, 'okseq_only': 1, 'assay_only': 2}[site['site_basis']]
-    if site['site_basis'] == 'mcm_locus':
+    order = {'mcm_locus': 0, 'okseq_only': 1, 'assay_only': 2}[site['origin_basis']]
+    if site['origin_basis'] == 'mcm_locus':
         r = site['best_rank']
-    elif site['site_basis'] == 'okseq_only':
+    elif site['origin_basis'] == 'okseq_only':
         r = -max(p['value'] or 0 for p in site['okseq_calls'])
     else:
         r = 0
@@ -253,7 +253,7 @@ def assign_accessions(ctx) -> dict:
         if r['accession'] in links:
             continue
         row = {k: v for k, v in r.items()}
-        row.update(status=V2_CLASS, site_key='', site_basis='v2_record', v2_record=r)
+        row.update(status=V2_CLASS, site_key='', origin_basis='v2_record', v2_record=r)
         unmatched.append(row)
     for key, s in by_key.items():
         s['flags_set'] = s.pop('flag_list', set())
@@ -319,7 +319,7 @@ def study_links(ctx) -> None:
                        'each accession. Assay records are not here - they are in '
                        'evidence.tsv, per record.',
         'n_pairs': len(rows),
-        'n_sites': len({v['accession'] for v in rows}),
+        'n_origins': len({v['accession'] for v in rows}),
         'n_studies': len({v['study'] for v in rows}),
         'resolution': 'v2_declared_resolution_bp is what v2 stated and is unreliable '
                       '(2 bp for Xu 2006, 7,500 bp for Alvino 2007). '
@@ -328,7 +328,7 @@ def study_links(ctx) -> None:
 
 
 def run(ctx) -> None:
-    book = ctx.notes['site_construction']
+    book = ctx.notes['origin_construction']
     ctx.notes['v2_windows'] = {'mcm_locus': int(book['licensing']['support_window_bp']),
                                'okseq_only': int(book['firing']['support_window_bp'])}
     ctx.notes['v2_windows']['assay_only'] = ctx.notes['v2_windows']['mcm_locus']
@@ -356,9 +356,9 @@ def run(ctx) -> None:
 
 
 ASSOCIATION_COLUMNS = ['v2_accession', 'species', 'legacy_id', 'name', 'v2_status',
-                       'chromosome', 'start', 'end', 'outcome', 'accession', 'linked_sites',
+                       'chromosome', 'start', 'end', 'outcome', 'accession', 'linked_origins',
                        'relation', 'needs_curation', 'link', 'distance_bp']
-OUTCOMES = ('on a v3 site', 'merged into a v3 site', V2_CLASS, 'withdrawn', 'not rebuilt')
+OUTCOMES = ('on a v3 origin', 'merged into a v3 origin', V2_CLASS, 'withdrawn', 'not rebuilt')
 
 
 def association_table(ctx) -> list[dict[str, str]]:
@@ -376,9 +376,9 @@ def association_table(ctx) -> list[dict[str, str]]:
         lns = links.get(acc, [])
         sites = sorted({by_key[ln['site_key']]['accession'] for ln in lns})
         if acc in holder:
-            outcome, target = 'on a v3 site', holder[acc]
+            outcome, target = 'on a v3 origin', holder[acc]
         elif acc in merged:
-            outcome, target = 'merged into a v3 site', merged[acc]
+            outcome, target = 'merged into a v3 origin', merged[acc]
         else:
             outcome, target = V2_CLASS, acc
         ln = next((x for x in lns if by_key[x['site_key']]['accession'] == target), None)
@@ -393,7 +393,7 @@ def association_table(ctx) -> list[dict[str, str]]:
         rows.append(dict(
             v2_accession=acc, species=r['species'], legacy_id=r['legacy_id'], name=r['name'],
             v2_status=r['v2_status'], chromosome=r['chromosome'], start=r['start'],
-            end=r['end'], outcome=outcome, accession=target, linked_sites=';'.join(sites),
+            end=r['end'], outcome=outcome, accession=target, linked_origins=';'.join(sites),
             relation=';'.join(rel),
             needs_curation='yes' if (site is not None and NEEDS_CURATION in site.get('flags_set', ()))
             or len(lns) > 1 else 'no',
@@ -403,7 +403,7 @@ def association_table(ctx) -> list[dict[str, str]]:
             v2_accession=r['accession'], species='Saccharomyces cerevisiae' if sp == 'sc'
             else 'Schizosaccharomyces pombe', legacy_id=r['legacy_id'], name='',
             v2_status='', chromosome='', start='', end='', outcome='withdrawn',
-            accession=r['merged_into'], linked_sites='', relation='', needs_curation='no',
+            accession=r['merged_into'], linked_origins='', relation='', needs_curation='no',
             link='', distance_bp=''))
     for s in ctx.sites:
         if s.get('site_key') is None and s['species'] != 'Saccharomyces cerevisiae':
@@ -411,7 +411,7 @@ def association_table(ctx) -> list[dict[str, str]]:
                 v2_accession=s['accession'], species=s['species'], legacy_id=s['legacy_id'],
                 name=s['name'], v2_status=s['v2_status'], chromosome=s['chromosome'],
                 start=s['start'], end=s['end'], outcome='not rebuilt', accession=s['accession'],
-                linked_sites='', relation='', needs_curation='no', link='', distance_bp=''))
+                linked_origins='', relation='', needs_curation='no', link='', distance_bp=''))
     # Withdrawn rows take their name and interval from the v2 extract.
     v2 = {(sp, o['ori_id']): o for sp in ('sc', 'sp') for o in ctx.inputs.v2[f'{sp}_ori']}
     for row in rows:

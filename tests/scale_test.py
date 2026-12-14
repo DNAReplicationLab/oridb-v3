@@ -33,8 +33,8 @@ ACCESSION_COLUMNS = {
     'v2_sources.tsv': ['accession'],
     'elements.tsv': ['origin_accession', 'origin_accessions'],
     'evidence_matrix.tsv': ['accession', 'held_by'],
-    'calls.tsv': ['site', 'origin'],
-    'v2_associations.tsv': ['v2_accession', 'accession', 'linked_sites', 'linked_origins'],
+    'calls.tsv': ['origin'],
+    'v2_associations.tsv': ['v2_accession', 'accession', 'linked_origins'],
 }
 
 

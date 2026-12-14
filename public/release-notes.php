@@ -197,7 +197,7 @@ require ORIDB_APP_DIR . '/header.php';
   <?php $cal = $release['calibration']['sensitivity_on_confirmed'] ?? null; ?>
   <?php if ($cal !== null): ?>
   <li>Calibration: <?= h(bp((int) $cal['meet_likely'])) ?> of the
-      <?= h(bp((int) $cal['n_confirmed_sites'])) ?> Confirmed <em>S.&nbsp;cerevisiae</em> origins
+      <?= h(bp((int) $cal['n_confirmed_origins'])) ?> Confirmed <em>S.&nbsp;cerevisiae</em> origins
       meet the test for Likely (<?= h((string) $cal['pct']) ?>%), so a Dubious origin or an
       unsupported v2 record is not shown to be absent. The rank cut was tuned on Confirmed
       origins. <a href="methods.php#calibration">Calibration</a>.</li>
@@ -205,8 +205,8 @@ require ORIDB_APP_DIR . '/header.php';
   <li>Confirmed origins carry a qualifier (chromosomal activity observed, or plasmid assay only)
       and may carry the flags <em>contested</em>, <em>weak assay only</em> or
       <em>needs-curation</em>; they are never demoted. <a href="guide.php#flags">Labels and flags</a>.</li>
-  <li><?= h(n_of((int) ($release['tiers']['novel_sites']['n'] ?? 0), 'origin')) ?> with no OriDB v2 record:
-      <?php foreach ($release['tiers']['novel_sites']['accessions'] ?? [] as $i => $acc): ?><?= $i > 0 ? ', ' : '' ?><a class="mono" href="<?= h(u('origin.php', ['id' => $acc])) ?>"><?= h($acc) ?></a><?php endforeach; ?>.</li>
+  <li><?= h(n_of((int) ($release['tiers']['novel_origins']['n'] ?? 0), 'origin')) ?> with no OriDB v2 record:
+      <?php foreach ($release['tiers']['novel_origins']['accessions'] ?? [] as $i => $acc): ?><?= $i > 0 ? ', ' : '' ?><a class="mono" href="<?= h(u('origin.php', ['id' => $acc])) ?>"><?= h($acc) ?></a><?php endforeach; ?>.</li>
   <li>ARS assays published since OriDB v2 were curated:
       <?= h(n_of((int) ($release['curated_assays']['n'] ?? 0), 'record')) ?>
       (<?= h(bp((int) ($release['curated_assays']['n_positive'] ?? 0))) ?> positive,

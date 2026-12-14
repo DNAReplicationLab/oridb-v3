@@ -14,7 +14,7 @@ Since 3.0.0-trial.3 the sites are built from genome-wide calls (v3-first, plan P
 records to them, `attach_evidence` places the assays (making assay-only sites) and gives
 every site its accession, and `tier` derives the tier, labels and flags. Every later
 stage takes ctx.sites as given. A row of ctx.sites is a site (it carries `site_key` and
-`position`), an OriDB v2 record that no site matches (site_basis `v2_record`), or an S.
+`position`), an OriDB v2 record that no site matches (origin_basis `v2_record`), or an S.
 pombe v2 site, which Phase 11 rebuilds.
 """
 from __future__ import annotations

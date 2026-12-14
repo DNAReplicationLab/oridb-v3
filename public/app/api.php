@@ -173,3 +173,21 @@ function api_origin_record(array $origin): array
         'links' => ['page' => u('origin.php', ['id' => $acc]), 'self' => u('api/v1/origin.php', ['id' => $acc])],
     ];
 }
+
+/*
+ * The unversioned API (api/origin.php, api/origins.php) keeps the key names of 3.0.0-trial.3.1
+ * for the clients that already use it; api/v1 and the release files use the new names.
+ * Old key => new key, renamed in the release files in 3.0.0-trial.3.2.
+ */
+const API_LEGACY_ORIGIN_KEYS = ['site_basis' => 'origin_basis'];
+
+/** An origins.tsv row with the trial.3.1 key names, in the same order. */
+function legacy_origin_keys(array $origin): array
+{
+    $back = array_flip(API_LEGACY_ORIGIN_KEYS);
+    $out = [];
+    foreach ($origin as $k => $v) {
+        $out[$back[$k] ?? $k] = $v;
+    }
+    return $out;
+}

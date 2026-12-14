@@ -353,7 +353,7 @@ def c11(d):  # ARS-negative raised by any overlapping fragment, not a spanning o
 def c12(d):  # an Ok-seq-only site tiered Likely
     sed(d / 'bin' / 'oridb' / 'stages' / 'tier.py',
         "    return 'Likely' if meets_likely(kinds) else 'Dubious'",
-        "    return 'Likely' if meets_likely(kinds) or row.get('site_basis') == 'okseq_only' else 'Dubious'")
+        "    return 'Likely' if meets_likely(kinds) or row.get('origin_basis') == 'okseq_only' else 'Dubious'")
 
 
 def c04(d):  # an off-by-one in the lift

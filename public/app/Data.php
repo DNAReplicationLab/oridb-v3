@@ -153,7 +153,7 @@ final class Data
     public static function callsFor(string $accession): array
     {
         return array_values(array_filter(
-            self::lookup('calls', 'site', $accession),
+            self::lookup('calls', 'origin', $accession),
             static fn (array $c): bool => $c['assignment'] !== 'unassigned'
         ));
     }
@@ -246,7 +246,7 @@ final class Data
     public static function v2AssociationsFor(string $accession): array
     {
         $own = self::lookup('v2_associations', 'accession', $accession);
-        $linked = self::lookup('v2_associations', 'linked_sites', $accession, 'has');
+        $linked = self::lookup('v2_associations', 'linked_origins', $accession, 'has');
         // File order, each record once: a record can both carry the accession and link it.
         $out = [];
         foreach (array_merge($own, $linked) as $r) {

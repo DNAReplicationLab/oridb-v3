@@ -278,8 +278,8 @@ require ORIDB_APP_DIR . '/header.php';
   <dd>In OriDB, an entry the database catalogues as a replication origin, whatever its tier: a
       position and an interval, with the evidence for it. The interval is the origin&rsquo;s
       functional interval: the smallest positive ARS fragment (or 2D-gel fragment) of an origin
-      its assays define, the MCM calls &plusmn;&nbsp;<?= h(bp((int) (Data::release()['tiers']['site_construction']['parameters']['mcm_half_width_bp'] ?? 0))) ?>&nbsp;bp,
-      or an Ok-seq peak &plusmn;&nbsp;<?= h(bp((int) (Data::release()['tiers']['site_construction']['parameters']['okseq_half_width_bp'] ?? 0))) ?>&nbsp;bp;
+      its assays define, the MCM calls &plusmn;&nbsp;<?= h(bp((int) (Data::release()['tiers']['origin_construction']['parameters']['mcm_half_width_bp'] ?? 0))) ?>&nbsp;bp,
+      or an Ok-seq peak &plusmn;&nbsp;<?= h(bp((int) (Data::release()['tiers']['origin_construction']['parameters']['okseq_half_width_bp'] ?? 0))) ?>&nbsp;bp;
       the position is one base inside it. OriDB uses &ldquo;origin&rdquo; for these
       entries throughout; &ldquo;record&rdquo; for one reported result (an assay, element or OriDB v2
       record); &ldquo;interval&rdquo; and &ldquo;position&rdquo; only for coordinates; and

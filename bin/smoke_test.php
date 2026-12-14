@@ -594,7 +594,7 @@ foreach ($rel['tiers']['datasets'] as $d) {
 }
 $basisOf = [];
 foreach ($origins as $o) {
-    $basisOf[$o['accession']] = $o['site_basis'] ?? '';
+    $basisOf[$o['accession']] = $o['origin_basis'] ?? '';
 }
 foreach ($matrixRows as $m) {
     if ($m['supported'] !== 'yes' || $m['call'] === ''
@@ -833,7 +833,7 @@ foreach ($matrixRows as $mr) {
     // A call that built the site supports it by construction (Phase 10): an Ok-seq
     // peak joins an MCM locus whose interval it reaches, not by distance to the position.
     if ($mr['supported'] === 'yes' && $mr['counts_towards_tier'] === 'yes'
-        && in_array($o['site_basis'] ?? '', ['mcm_locus', 'okseq_only'], true)) {
+        && in_array($o['origin_basis'] ?? '', ['mcm_locus', 'okseq_only'], true)) {
         continue;
     }
     $within = (int) $mr['distance_bp'] <= support_limit($d, $o);
@@ -1142,7 +1142,7 @@ foreach ($rel['tiers']['steps'] as $i => $step) {
         $prose[] = 'methods.php does not print step ' . ($i + 1) . ' of the tier rule';
     }
 }
-foreach (['limit', 'one_call_one_site', 'anchors'] as $k) {
+foreach (['limit', 'one_call_one_origin', 'anchors'] as $k) {
     if (!str_contains($plain($methods), $ruleText($rel['support_rule'][$k]))) {
         $prose[] = "methods.php does not print the support rule ({$k})";
     }

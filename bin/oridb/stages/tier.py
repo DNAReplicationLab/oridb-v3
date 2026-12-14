@@ -71,7 +71,7 @@ def tier_of(row: dict, kinds: list[str], scored: bool) -> str:
         return 'Confirmed'
     if not scored:
         return 'Not assessed'
-    if row.get('site_basis') == 'v2_record':
+    if row.get('origin_basis') == 'v2_record':
         return V2_CLASS
     return 'Likely' if meets_likely(kinds) else 'Dubious'
 
@@ -127,7 +127,7 @@ def resolve_context(matrix, rows, datasets) -> None:
     """A context dataset's call supports the nearest SITE only; a v2-record row shows a
     call within its limit only when no site holds it."""
     context = {d['dataset_id'] for d in datasets if d['tier_use'] == 'context'}
-    v2rows = {r['accession'] for r in rows if r.get('site_basis') == 'v2_record'}
+    v2rows = {r['accession'] for r in rows if r.get('origin_basis') == 'v2_record'}
     on_sites = [m for m in matrix if m['dataset_id'] in context and m['accession'] not in v2rows]
     resolve_shared_calls(on_sites)
     owner = {(m['dataset_id'], m['call']): m['accession'] for m in on_sites if m['supported'] == 'yes'}
@@ -228,9 +228,9 @@ def run(ctx) -> None:
     holders = {d['dataset_id']: {} for d in datasets}
     for o in rows:
         for c in o.get('mcm_calls') or []:
-            holders[ctx.notes['site_construction']['licensing']['dataset_id']][c['name']] = o['accession']
+            holders[ctx.notes['origin_construction']['licensing']['dataset_id']][c['name']] = o['accession']
         for c in o.get('okseq_calls') or []:
-            holders[ctx.notes['site_construction']['firing']['dataset_id']][c['name']] = o['accession']
+            holders[ctx.notes['origin_construction']['firing']['dataset_id']][c['name']] = o['accession']
     matrix = build_matrix(rows, datasets, calls, holders)
     resolve_context(matrix, rows, datasets)
     support = collections.defaultdict(list)
@@ -253,14 +253,14 @@ def run(ctx) -> None:
     n_fragments = len(ctx.ars_negative_fragments)
     fragments_with_a_site = {f"{e['source_table']}:{e['source_id']}" for e in ctx.evidence
                              if e['method'] == 'plasmid (ARS assay, negative)'}
-    basis = collections.Counter((o['site_basis'], o['status']) for o in sc)
-    book = ctx.notes['site_construction']
+    basis = collections.Counter((o['origin_basis'], o['status']) for o in sc)
+    book = ctx.notes['origin_construction']
     cross = ctx.notes['crosswalk']
     rel = ctx.release
     rel['carried_from_v2'] = {
         'n_v2_records': len(ctx.v2_records),
-        'n_on_a_v3_site': len(cross['holder']),
-        'n_merged_into_a_v3_site': sum(1 for r in cross['retired'] if r['merged_into']
+        'n_on_a_v3_origin': len(cross['holder']),
+        'n_merged_into_a_v3_origin': sum(1 for r in cross['retired'] if r['merged_into']
                                        and r['accession'] in {v['accession'] for v in ctx.v2_records}),
         'n_not_supported_by_v3_data': len(cross['unmatched']),
         'what_unmatched_records_rest_on': 'genome-wide studies registered in OriDB v2 '
@@ -361,7 +361,7 @@ def run(ctx) -> None:
                              'together span the origin; a fragment that covers part of the '
                              'origin is shown without the flag',
         'datasets': [{k: d[k] for k in DATASET_KEYS} for d in datasets],
-        'site_construction': {
+        'origin_construction': {
             'licensing_dataset': lic['dataset_id'], 'rank_max': int(lic['rank_max']),
             'merge_bp': book['merge_bp'], 'fragment_reach_bp': book['fragment_reach_bp'],
             'firing_dataset': fir['dataset_id'], 'firing_window_bp': book['window'],
@@ -382,7 +382,7 @@ def run(ctx) -> None:
             'rank_cut_tuned_on': 'Confirmed origins: the rank cut of 500 was chosen against '
                                  'Confirmed origins, so their recovery is partly circular',
         },
-        'site_basis': {
+        'origin_basis': {
             'mcm_locus': 'a Foss 2024 MCM call relates to the origin',
             'okseq_only': 'an Ok-seq peak relates to the origin, and no MCM call',
             'assay_only': 'the origin rests on its assays alone',
@@ -418,7 +418,7 @@ def run(ctx) -> None:
                                 'a positive fragment that holds more than one origin',
             },
         },
-        'novel_sites': {'n': len(new_sites),
+        'novel_origins': {'n': len(new_sites),
                         'rule': 'an origin built from calls or assays that links to no OriDB v2 '
                                 'record; it takes a new accession, frozen at the freeze gate',
                         'accessions': [o['accession'] for o in new_sites]},
@@ -437,7 +437,7 @@ def run(ctx) -> None:
                  'lies within the limit if that distance is within the dataset\'s window '
                  'plus half the width of the origin, the half-width counting for at most %d '
                  'bp.' % SITE_IMPRECISION_CAP_BP,
-        'one_call_one_site': 'Every MCM call and every Ok-seq peak belongs to exactly one '
+        'one_call_one_origin': 'Every MCM call and every Ok-seq peak belongs to exactly one '
                              'origin, the one it created or joined. Another row that lies '
                              'within range records the call as held by that origin. Reuter '
                              'calls corroborate every origin within range and are never '
@@ -445,7 +445,7 @@ def run(ctx) -> None:
         'anchors': 'Distances are measured in the release\'s 1-based coordinates, to the '
                    'call\'s anchor: the BED thickStart for datasets anchored on a peak, and '
                    'the middle of the called interval otherwise.',
-        'site_imprecision_cap_bp': SITE_IMPRECISION_CAP_BP,
+        'origin_imprecision_cap_bp': SITE_IMPRECISION_CAP_BP,
     }
     rel['ars_negative_definition'] = (
         'Cloned fragments spanning this whole origin failed to replicate a plasmid (negative '

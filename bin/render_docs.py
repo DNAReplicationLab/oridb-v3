@@ -67,7 +67,7 @@ def blocks(rel: dict) -> dict[str, str]:
         f"matches, and *S. pombe* origins), {n(rel['files']['evidence.tsv']['rows'])} assay "
         f"records, {n(rel['files']['elements.tsv']['rows'])} elements and "
         f"{n(rel['files']['studies.tsv']['rows'])} cited publications. "
-        f"{n(rel['tiers']['novel_sites']['n'])} origin(s) have no OriDB v2 record; "
+        f"{n(rel['tiers']['novel_origins']['n'])} origin(s) have no OriDB v2 record; "
         f"{n(rel.get('retired', {}).get('n', 0))} accession(s) have been withdrawn "
         '(`retired.tsv`).', '', *rows])
     basis = rel['tiers'].get('counts_by_basis', {})
@@ -88,7 +88,7 @@ def blocks(rel: dict) -> dict[str, str]:
 
     sr = rel['support_rule']
     out['support-rule'] = '\n'.join(f'> {md(sr[k])}' + ('\n>' if k != 'anchors' else '')
-                                    for k in ('limit', 'one_call_one_site', 'anchors'))
+                                    for k in ('limit', 'one_call_one_origin', 'anchors'))
 
     ds = ['| dataset | PMID | measures | tier use | independent of OriDB | window | rank cut |',
           '|---|---|---|---|---|---:|---:|']

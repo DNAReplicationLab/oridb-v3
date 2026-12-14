@@ -54,14 +54,14 @@
         {
           "name": "start",
           "type": "integer",
-          "description": "First base of the origin's functional interval (since 3.0.0-trial.3.1; interval_basis says how it was set): an assay-defined origin's smallest positive ARS fragment, or its smallest positive 2D-gel fragment where it has no ARS record; an MCM origin's first Foss call minus mcm_half_width_bp; an Ok-seq-only origin's first peak minus okseq_half_width_bp; a v2-record row's and an S. pombe origin's v2 interval. The parameters are in release.json tiers.site_construction.parameters.",
+          "description": "First base of the origin's functional interval (since 3.0.0-trial.3.1; interval_basis says how it was set): an assay-defined origin's smallest positive ARS fragment, or its smallest positive 2D-gel fragment where it has no ARS record; an MCM origin's first Foss call minus mcm_half_width_bp; an Ok-seq-only origin's peak minus okseq_half_width_bp; a v2-record row's and an S. pombe origin's v2 interval. The parameters are in release.json tiers.origin_construction.parameters.",
           "unit": "bp, 1-based",
           "blank": null
         },
         {
           "name": "end",
           "type": "integer",
-          "description": "Last base of the origin's functional interval (since 3.0.0-trial.3.1): the fragment's last base, the last Foss call plus mcm_half_width_bp, the last Ok-seq peak plus okseq_half_width_bp, or the v2 interval's end. Before 3.0.0-trial.3.1 an origin built from one MCM call had start = end; none does now.",
+          "description": "Last base of the origin's functional interval (since 3.0.0-trial.3.1): the fragment's last base, the last Foss call plus mcm_half_width_bp, the Ok-seq peak plus okseq_half_width_bp, or the v2 interval's end. Before 3.0.0-trial.3.1 an origin built from one MCM call had start = end; none does now.",
           "unit": "bp, 1-based, inclusive",
           "blank": null
         },
@@ -82,7 +82,7 @@
             "okseq_peak_pm",
             "v2_interval"
           ],
-          "description": "How start and end were set: ars_fragment, the smallest positive plasmid ARS fragment of an assay-defined origin; 2d_gel_fragment, its smallest positive 2D-gel fragment (an origin with 2D gels only); mcm_call_pm, the Foss calls +/- mcm_half_width_bp; okseq_peak_pm, the Ok-seq peaks +/- okseq_half_width_bp; v2_interval, the OriDB v2 interval (a v2-record row, an S. pombe origin).",
+          "description": "How start and end were set: ars_fragment, the smallest positive plasmid ARS fragment of an assay-defined origin; 2d_gel_fragment, its smallest positive 2D-gel fragment (an origin with 2D gels only); mcm_call_pm, the Foss calls +/- mcm_half_width_bp; okseq_peak_pm, the Ok-seq peak +/- okseq_half_width_bp; v2_interval, the OriDB v2 interval (a v2-record row, an S. pombe origin).",
           "blank": null
         },
         {
@@ -98,7 +98,7 @@
           "blank": null
         },
         {
-          "name": "site_basis",
+          "name": "origin_basis",
           "type": "enum",
           "allowed": [
             "mcm_locus",
@@ -106,7 +106,7 @@
             "assay_only",
             "v2_record"
           ],
-          "description": "What the genome-wide data show at the row: mcm_locus, a Foss 2024 MCM call (rank within the cut) relates to the origin; okseq_only, an Ok-seq peak does but no Foss call; assay_only, the origin rests on its assays alone; v2_record, an OriDB v2 record (a v2 record that no origin matches, and every S. pombe origin, which is carried from v2 until Phase 11). An origin with a positive assay is defined by its assays whatever its site_basis (interval_basis ars_fragment or 2d_gel_fragment).",
+          "description": "What the genome-wide data show at the row: mcm_locus, a Foss 2024 MCM call (rank within the cut) relates to the origin; okseq_only, an Ok-seq peak does but no Foss call; assay_only, the origin rests on its assays alone; v2_record, an OriDB v2 record (a v2 record that no origin matches, and every S. pombe origin, which is carried from v2 until Phase 11). An origin with a positive assay is defined by its assays whatever its origin_basis (interval_basis ars_fragment or 2d_gel_fragment). Called site_basis before 3.0.0-trial.3.2.",
           "blank": null
         },
         {
@@ -1173,9 +1173,9 @@
           "blank": null
         },
         {
-          "name": "site",
+          "name": "origin",
           "type": "accession",
-          "description": "The origin it created, joined, corroborates or is context for; for an unassigned call, the nearest row of origins.tsv.",
+          "description": "The origin it created, joined, corroborates or is context for; for an unassigned call, the nearest row of origins.tsv. Called site before 3.0.0-trial.3.2.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": "no origin on that chromosome"
         },
@@ -1260,13 +1260,13 @@
           "name": "outcome",
           "type": "enum",
           "allowed": [
-            "on a v3 site",
-            "merged into a v3 site",
+            "on a v3 origin",
+            "merged into a v3 origin",
             "v2 record: not supported by v3 data",
             "withdrawn",
             "not rebuilt"
           ],
-          "description": "on a v3 site: an origin carries its accession; merged into a v3 site: its accession is retired and redirects to the origin it lies at; v2 record: not supported by v3 data: it links to no origin and keeps its accession as a row of that class; withdrawn: retired in an earlier release; not rebuilt: S. pombe, carried from v2 until Phase 11.",
+          "description": "on a v3 origin: an origin carries its accession; merged into a v3 origin: its accession is retired and redirects to the origin it lies at; v2 record: not supported by v3 data: it links to no origin and keeps its accession as a row of that class; withdrawn: retired in an earlier release; not rebuilt: S. pombe, carried from v2 until Phase 11. The first two said \"site\" before 3.0.0-trial.3.2.",
           "blank": null
         },
         {
@@ -1277,10 +1277,10 @@
           "blank": null
         },
         {
-          "name": "linked_sites",
+          "name": "linked_origins",
           "type": "list",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "description": "Every v3 origin it links to (position inside the v2 interval, or within the support limit of it).",
+          "description": "Every v3 origin it links to (position inside the v2 interval, or within the support limit of it). Called linked_sites before 3.0.0-trial.3.2.",
           "blank": "links to no origin"
         },
         {
@@ -1310,7 +1310,7 @@
           "allowed": [
             "position inside the v2 interval",
             "within tolerance",
-            "named by the assay that made the site"
+            "named by the assays that define the origin"
           ],
           "description": "Why the record links to the origin in `accession`.",
           "blank": "no link to that origin"

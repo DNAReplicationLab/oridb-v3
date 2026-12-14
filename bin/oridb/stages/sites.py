@@ -29,7 +29,7 @@ bin/oridb/release.py's SITE_PARAMETERS: one distance for each pairing of dataset
   5. Every Foss call within the rank cut and every Ok-seq peak relates to exactly one
      origin. The v2 links and the accessions follow in associate_v2 and attach_evidence.
 
-`site_basis` says what the genome-wide data show at an origin: mcm_locus (a Foss call
+`origin_basis` says what the genome-wide data show at an origin: mcm_locus (a Foss call
 relates to it), okseq_only (an Ok-seq peak but no Foss call), assay_only (assays alone),
 v2_record (an OriDB v2 record no origin matches, at its v2 interval).
 
@@ -109,7 +109,7 @@ def v2_rows(inputs, accession, retired, sp: str) -> list[dict]:
             ars_negative_fragments='', evidence='', legacy_id=f"{ori_key}:{o['ori_id']}")
         inputs.lifter.lift_row(row)
         row['position'] = str((int(row['start']) + int(row['end'])) // 2)
-        row['site_basis'] = 'v2_record'
+        row['origin_basis'] = 'v2_record'
         row['interval_basis'] = 'v2_interval'
         row['position_basis'] = 'v2_interval_midpoint'
         row['v2_interval'] = (chrom, start, end)
@@ -332,7 +332,7 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
     for g in assay_groups(positives):
         f = g['fragment']
         sites.append(dict(blank_site(species['species'], species['assembly']),
-                          site_key=f'A:{f.chromosome}:{f.start}:{f.label}', site_basis='',
+                          site_key=f'A:{f.chromosome}:{f.start}:{f.label}', origin_basis='',
                           chromosome=f.chromosome, start=str(f.start), end=str(f.end),
                           interval_basis='ars_fragment' if f.method == assays.POSITIVE
                           else '2d_gel_fragment', positives=list(g['records']),
@@ -364,7 +364,7 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
         lo, hi = clamp(chrom, members[0]['anchor'] - half_mcm, members[-1]['anchor'] + half_mcm,
                        length)
         sites.append(dict(blank_site(species['species'], species['assembly']),
-                          site_key=f"M:{chrom}:{best['anchor']}", site_basis='mcm_locus',
+                          site_key=f"M:{chrom}:{best['anchor']}", origin_basis='mcm_locus',
                           chromosome=chrom, start=str(lo), end=str(hi),
                           position=str(best['anchor']), interval_basis='mcm_call_pm',
                           position_basis='mcm_call', mcm_calls=members, okseq_calls=[],
@@ -398,7 +398,7 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
         best = max(group, key=lambda p: (p['value'] or 0, -p['anchor']))
         chrom = group[0]['chromosome']
         sites.append(dict(blank_site(species['species'], species['assembly']),
-                          site_key=f"K:{chrom}:{best['anchor']}", site_basis='okseq_only',
+                          site_key=f"K:{chrom}:{best['anchor']}", origin_basis='okseq_only',
                           chromosome=chrom, start=str(min(p['interval'][0] for p in group)),
                           end=str(max(p['interval'][1] for p in group)),
                           position=str(best['anchor']), interval_basis='okseq_peak_pm',
@@ -408,7 +408,7 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
         c = CHR_NUM[s['chromosome']]
         if s['site_key'].startswith('A:'):
             # What the genome-wide data show at an assay-defined origin.
-            s['site_basis'] = ('mcm_locus' if s['mcm_calls'] else
+            s['origin_basis'] = ('mcm_locus' if s['mcm_calls'] else
                                'okseq_only' if s['okseq_calls'] else 'assay_only')
             s['systematic'] = systematic(c, int(s['start']), int(s['end']))
         else:
@@ -480,10 +480,10 @@ def run(ctx) -> None:
     pombe = v2_rows(inputs, accession, retired, 'sp')
     sc = next(s for s in inputs.species if s['code'] == 'sc')
     built, book = call_built(ctx, sc, positives)
-    ctx.notes['site_construction'] = book
+    ctx.notes['origin_construction'] = book
     ctx.sites = built + pombe
     ctx.retired = retired_accessions(inputs)
-    ctx.release['retired_v2_sites'] = [
+    ctx.release['retired_v2_origins'] = [
         {k: r[k] for k in ('accession', 'legacy_id', 'retired_in', 'reason', 'merged_into')}
         for _, r in sorted(retired.items())]
     made = collections.Counter(s['site_key'][0] for s in built)

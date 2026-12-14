@@ -339,7 +339,7 @@ final class SqliteStore implements Store
         'origins' => [['accession'], ['species', 'status'], ['species', 'chromosome']],
         'evidence' => [['accession'], ['pmid']],
         'evidence_matrix' => [['accession']],
-        'calls' => [['site']],
+        'calls' => [['origin']],
         'v2_sources' => [['accession'], ['pmid']],
         'v2_associations' => [['accession'], ['v2_accession']],
         'elements' => [['species'], ['accession']],
@@ -494,7 +494,7 @@ final class SqliteStore implements Store
         $link = $db->prepare('INSERT INTO _links (tbl, col, value, row) VALUES (?, ?, ?, ?)');
         $listCols = [];
         foreach ($header as $i => $c) {
-            if (in_array($c, ['origin_accessions', 'linked_sites', 'flags', 'support_kinds'], true)) {
+            if (in_array($c, ['origin_accessions', 'linked_origins', 'flags', 'support_kinds'], true)) {
                 $listCols[$i] = $c;
             }
         }

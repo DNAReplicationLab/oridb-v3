@@ -266,7 +266,7 @@ function term_definitions(): array
     $foss = dataset_by_id('foss2024_mcm') ?? [];
     $okseq = dataset_by_id('mcguffee2013_okseq') ?? [];
     $rankMax = (string) ($foss['rank_max'] ?? '');
-    $params = $rel['tiers']['site_construction']['parameters'] ?? [];
+    $params = $rel['tiers']['origin_construction']['parameters'] ?? [];
     $okReach = (int) ($params['okseq_reach_bp'] ?? ($okseq['support_window_bp'] ?? 0));
     $okHalf = (int) ($params['okseq_half_width_bp'] ?? 0);
     $mcmHalf = (int) ($params['mcm_half_width_bp'] ?? 0);

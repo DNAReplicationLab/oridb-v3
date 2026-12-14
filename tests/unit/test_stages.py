@@ -124,19 +124,19 @@ class Accounting(unittest.TestCase):
         mcm = dataset('mcm', calls_file='x')
         reuter = dataset('reuter', tier_use='corroborates', calls_file='y')
         A = dict(site('A', 1000, 1400), site_key='M:chrI:1200', position='1200',
-                 site_basis='mcm_locus',
+                 origin_basis='mcm_locus',
                  mcm_calls=[dict(name='c1', anchor=1200, rank=3), dict(name='c2', anchor=1400, rank=9)],
                  okseq_calls=[], okseq_value_call=None)
         B = dict(site('B', 5000, 5000), site_key='M:chrI:5000', position='5000',
-                 site_basis='mcm_locus', mcm_calls=[dict(name='c3', anchor=5000, rank=1)],
+                 origin_basis='mcm_locus', mcm_calls=[dict(name='c3', anchor=5000, rank=1)],
                  okseq_calls=[], okseq_value_call=None)
         ctx = ctx_for([A, B], [mcm, reuter], {})
-        ctx.notes = {'site_construction': {'licensing': mcm, 'firing': dataset('ok', measures='firing')}}
+        ctx.notes = {'origin_construction': {'licensing': mcm, 'firing': dataset('ok', measures='firing')}}
         calls = {'mcm': {'chrI': [(1200, 'c1'), (1400, 'c2'), (5000, 'c3')]},
                  'reuter': {'chrI': [(1250, 'r1'), (9000, 'r2')]}}
         with mock.patch.object(accounting, 'load_calls', side_effect=lambda d: calls[d['dataset_id']]):
             rows = accounting.build(ctx)
-        self.assertEqual([(r['call'], r['assignment'], r['site']) for r in rows],
+        self.assertEqual([(r['call'], r['assignment'], r['origin']) for r in rows],
                          [('c1', 'created', 'A'), ('c2', 'joined', 'A'), ('c3', 'created', 'B'),
                           ('r1', 'corroborates', 'A'), ('r2', 'unassigned', 'B')])
         self.assertEqual(rows[4]['distance_bp'], '4000')
@@ -144,7 +144,7 @@ class Accounting(unittest.TestCase):
     def test_a_counting_call_with_no_site_stops_the_build(self):
         mcm = dataset('mcm', calls_file='x')
         ctx = ctx_for([], [mcm], {})
-        ctx.notes = {'site_construction': {'licensing': mcm, 'firing': dataset('ok', measures='firing')}}
+        ctx.notes = {'origin_construction': {'licensing': mcm, 'firing': dataset('ok', measures='firing')}}
         with mock.patch.object(accounting, 'load_calls', return_value={'chrI': [(10, 'c1')]}):
             with self.assertRaises(SystemExit):
                 accounting.build(ctx)

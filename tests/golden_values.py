@@ -58,7 +58,7 @@ PINNED_ORIGINS = (
     'ODB-SC-0421', 'ODB-SC-0505', 'ODB-SC-0506', 'ODB-SC-0651', 'ODB-SC-0831',
     'ODB-SC-0837', 'ODB-SP-0001', 'ODB-SP-0014', 'ODB-SP-0329', 'ODB-SP-0443')
 PINNED_COLUMNS = (
-    'chromosome', 'start', 'end', 'position', 'site_basis', 'name', 'status',
+    'chromosome', 'start', 'end', 'position', 'origin_basis', 'name', 'status',
     'confirmed_qualifier', 'flags', 'ars_negative', 'n_support',
     'support_kinds', 'okseq_activity_oem', 'okseq_call', 'okseq_distance_bp',
     'median_replication_time_composite_min', 'replication_time_call',
@@ -176,7 +176,7 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
         if m['supported'] == 'yes':
             k = (m['dataset_id'], m['call'])
             if tier_use.get(m['dataset_id']) != 'corroborates' and \
-                    origins.get(m['accession'], {}).get('site_basis') != 'v2_record':
+                    origins.get(m['accession'], {}).get('origin_basis') != 'v2_record':
                 check(k not in holder, f'invariant: {k} supports {holder.get(k)} and {m["accession"]}')
                 holder[k] = m['accession']
             check(m['held_by'] == '', f"invariant: {m['accession']} supported and held_by set")
@@ -200,14 +200,14 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
         check(o['confirmed_qualifier'] == '', f'invariant: {a} is not Confirmed but qualified')
         if o['species'] not in datasets_species:
             want = 'Not assessed'
-        elif o['site_basis'] == 'v2_record':
+        elif o['origin_basis'] == 'v2_record':
             want = 'v2 record: not supported by v3 data'
         elif 'licensing' in kinds and 'firing' in kinds:
             want = 'Likely'
         else:
             want = 'Dubious'
         check(o['status'] == want, f"invariant: {a} is {o['status']}, its support gives {want}")
-        if o['species'] in datasets_species and o['site_basis'] != 'v2_record':
+        if o['species'] in datasets_species and o['origin_basis'] != 'v2_record':
             check(len(kinds) >= 1, f'invariant: site {a} has no assay and no call of its own')
 
     # ARS-negative (3.0.0-trial.3): the flag is raised exactly when the negative
@@ -235,7 +235,7 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
     # smallest positive ARS fragment (or 2D-gel fragment, with no ARS record), an MCM
     # origin's is its calls +/- mcm_half_width_bp and an Ok-seq-only origin's its peaks
     # +/- okseq_half_width_bp; position_basis agrees with the interval.
-    params = rel['tiers']['site_construction']['parameters']
+    params = rel['tiers']['origin_construction']['parameters']
     pos_ev = collections.defaultdict(list)
     for ev_row in t['evidence']:
         if ev_row['result'] == 'positive':
@@ -244,7 +244,7 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
     if (data / 'calls.tsv').exists():
         for c in read_tsv(data / 'calls.tsv'):
             if c['tier_use'] == 'counts':
-                calls_at[(c['site'], c['dataset_id'])].append(int(c['anchor']))
+                calls_at[(c['origin'], c['dataset_id'])].append(int(c['anchor']))
     for a, o in origins.items():
         s, e, p = int(o['start']), int(o['end']), int(o['position'])
         check(s <= p <= e, f'invariant: {a} position {p} lies outside {s}-{e}')
@@ -279,7 +279,7 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
             check(bool(pk) and s == max(1, min(pk) - h) and e <= max(pk) + h and pb == 'okseq_peak'
                   and p in pk, f'invariant: {a} interval {s}-{e} is not its peaks +/- {h} bp')
         else:
-            check(ib == 'v2_interval' and pb == 'v2_interval_midpoint' and o['site_basis'] == 'v2_record',
+            check(ib == 'v2_interval' and pb == 'v2_interval_midpoint' and o['origin_basis'] == 'v2_record',
                   f'invariant: {a} has interval_basis {ib}, position_basis {pb}')
 
     # Every call relates to a site; every v2 record is accounted for once.
@@ -289,8 +289,8 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
         check(max(keys.values(), default=1) == 1, 'invariant: a call appears twice in calls.tsv')
         for c in calls:
             if c['tier_use'] == 'counts':
-                check(c['assignment'] in ('created', 'joined') and c['site'] in origins,
-                      f"invariant: counting call {c['call']} is {c['assignment']} at {c['site']!r}")
+                check(c['assignment'] in ('created', 'joined') and c['origin'] in origins,
+                      f"invariant: counting call {c['call']} is {c['assignment']} at {c['origin']!r}")
         for ds, n in rel['calls']['counts'].items():
             check(sum(n.values()) == sum(1 for c in calls if c['dataset_id'] == ds),
                   f'invariant: release.json calls.counts {ds} differs from calls.tsv')
@@ -301,7 +301,7 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
         for r in assoc:
             check(r['accession'] in origins or r['accession'] in retired,
                   f"invariant: v2 record {r['v2_accession']} resolves to unknown {r['accession']}")
-            if r['outcome'] == 'merged into a v3 site':
+            if r['outcome'] == 'merged into a v3 origin':
                 check(r['v2_accession'] in retired,
                       f"invariant: merged v2 record {r['v2_accession']} has no tombstone")
 
@@ -525,7 +525,7 @@ def api_v1(data: Path, t: dict[str, list[dict[str, str]]]) -> None:
         n_ev = sum(1 for e in t['evidence'] if e['accession'] == acc)
         n_ds = sum(1 for m in t['evidence_matrix'] if m['accession'] == acc)
         n_v2 = sum(1 for v in t['v2_sources'] if v['accession'] == acc)
-        n_calls = sum(1 for c in t['calls'] if c['site'] == acc and c['assignment'] != 'unassigned')
+        n_calls = sum(1 for c in t['calls'] if c['origin'] == acc and c['assignment'] != 'unassigned')
         n_el = sum(1 for e in t['elements'] if acc in e['origin_accessions'].split(';'))
         for key, want in (('evidence', n_ev), ('dataset_support', n_ds), ('v2_sources', n_v2),
                           ('calls', n_calls), ('elements', n_el)):

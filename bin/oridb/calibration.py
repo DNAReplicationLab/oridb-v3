@@ -54,14 +54,14 @@ def sensitivity(ctx, meets_likely) -> dict:
             extra[m['accession']].append('licensing')
     met = [s for s in sc if meets_likely(own.get(s['accession'], []))]
     met_c = [s for s in sc if meets_likely(own.get(s['accession'], []) + extra[s['accession']])]
-    by_basis = collections.Counter(s['site_basis'] for s in sc)
-    by_basis_met = collections.Counter(s['site_basis'] for s in met)
+    by_basis = collections.Counter(s['origin_basis'] for s in sc)
+    by_basis_met = collections.Counter(s['origin_basis'] for s in met)
     n = len(sc)
     return {
         'species': 'Saccharomyces cerevisiae',
-        'n_confirmed_sites': n,
+        'n_confirmed_origins': n,
         'meet_likely': len(met), 'pct': round(100 * len(met) / n, 1) if n else None,
-        'by_site_basis': {b: {'confirmed': by_basis[b], 'meet_likely': by_basis_met[b]}
+        'by_origin_basis': {b: {'confirmed': by_basis[b], 'meet_likely': by_basis_met[b]}
                           for b in sorted(by_basis)},
         'with_corroborating_licensing_counted': {
             'datasets': sorted(corro), 'meet_likely': len(met_c),
@@ -119,7 +119,7 @@ def random_rate(ctx, meets_likely) -> dict:
         'rate_pct': round(100 * hits / n, 2) if n else None,
         'expected_by_chance': round(hits / n * len(records), 1) if n else None,
         'observed_meeting_the_rule': observed,
-        'observed_on_a_likely_site': on_likely,
+        'observed_on_a_likely_origin': on_likely,
         'method': 'as the code review of 30 Nov 2026 (0.31%) and the Phase 5 calibration '
                   '(0.36%); see CHANGELOG 3.0.0-trial.3 for why those two differ',
     }
@@ -134,7 +134,7 @@ def _summary(ctx) -> dict:
             'okseq_only_origins': made['K'],
             'confirmed': tiers['Confirmed'], 'likely': tiers['Likely'],
             'dubious': tiers['Dubious'],
-            'new_sites_without_a_v2_record': sum(1 for s in sc if s.get('site_key')
+            'new_origins_without_a_v2_record': sum(1 for s in sc if s.get('site_key')
                                                  and not s['legacy_id']),
             'v2_records_not_supported': len(cross['unmatched']),
             'v2_records_merged': sum(1 for r in cross['retired'] if r['merged_into']
@@ -144,7 +144,7 @@ def _summary(ctx) -> dict:
 def sweep(ctx) -> dict:
     """Re-run the stages that build and tier sites with the licensing rank cut changed."""
     from .stages import Context, run_stages
-    lic = ctx.notes['site_construction']['licensing']
+    lic = ctx.notes['origin_construction']['licensing']
     rows = []
     for cut in RANK_CUTS:
         variant = copy.copy(ctx.inputs)
