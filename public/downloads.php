@@ -5,7 +5,7 @@ require_once __DIR__ . '/app/bootstrap.php';
 $release = Data::release();
 $speciesList = Data::speciesList();
 $matrixSpecies = matrix_species();
-$refutedSpecies = refuted_species();
+$arsNegativeSpecies = ars_negative_species();
 
 /** A download link labelled with the file name it saves as. */
 $link = static function (array $query): string {
@@ -64,7 +64,7 @@ require ORIDB_APP_DIR . '/header.php';
     <?php if (Data::speciesHasElements($sp)): ?>
     <tr><td><?= $link(['format' => 'elements', 'species' => $sp]) ?></td>
         <td>A, B2 and B3 elements, BED6. The name is the accession with the class appended
-          (<span class="mono">ODB-EL-0187_A</span>); score 1000 for a confirmed element, 500 for a
+          (<span class="mono">ODB-EL-0187_A</span>); score 1000 for an experimentally defined element, 500 for a
           predicted one. Records with no position in the assembly are omitted.</td></tr>
     <?php endif; ?>
     <tr><td><?= $link(['format' => 'tsv', 'species' => $sp]) ?></td>
@@ -78,8 +78,8 @@ require ORIDB_APP_DIR . '/header.php';
           distance and whether it detects the origin. The tiers are computed from this and the
           assay records.</td></tr>
     <?php endif; ?>
-    <?php if ($refutedSpecies === $sp): ?>
-    <tr><td><?= $link(['format' => 'refuted']) ?></td>
+    <?php if ($arsNegativeSpecies === $sp): ?>
+    <tr><td><?= $link(['format' => 'ars_negative']) ?></td>
         <td>Every cloned fragment that failed an ARS assay, including those that overlap no origin.</td></tr>
     <?php endif; ?>
   </tbody>
@@ -87,7 +87,7 @@ require ORIDB_APP_DIR . '/header.php';
 </div>
 <?php if ($matrixSpecies !== $sp && !Data::speciesIsScored($sp)): ?>
   <p>No genome-wide call set is yet scored for <em><?= h($abbrev) ?></em>, so there is no evidence
-    matrix for it<?= $refutedSpecies !== $sp ? ', and no ARS-negative fragment is recorded for it' : '' ?>.</p>
+    matrix for it<?= $arsNegativeSpecies !== $sp ? ', and no ARS-negative fragment is recorded for it' : '' ?>.</p>
 <?php endif; ?>
 <?php endforeach; ?>
 

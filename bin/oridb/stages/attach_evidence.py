@@ -31,7 +31,7 @@ from ..v2 import no_null, unescape
 from . import associate_v2
 from .inputs import ASSAY_STRENGTH, CURATED_ASSAYS
 
-PARTIAL = 'a fragment overlapping part of this site failed'
+PARTIAL = 'a fragment overlapping part of this origin failed'
 WHOLE = 'no autonomous replication'
 
 
@@ -177,16 +177,16 @@ def run(ctx) -> None:
 
     # Every fragment that was cloned and failed to support replication, whether or not
     # it lies at a site: assay results about an interval, published as such.
-    refuted = []
+    negative_fragments = []
     for r in sorted(negatives, key=lambda r: (r.v2_chr, r.v2_start)):
         if r.held:
             continue
-        refuted.append(dict(fragment_id=r.label, assembly='sacCer1',
+        negative_fragments.append(dict(fragment_id=r.label, assembly='sacCer1',
                             chromosome=seqname('sc', r.v2_chr), start=str(r.v2_start),
                             end=str(r.v2_end), name=r.name if r.source_table == 'sc_cloned_no_ori' else '',
                             other_names=r.extra.get('other_names', ''),
                             result='no autonomous replication', pmid=r.pmid))
-    for row in refuted:
+    for row in negative_fragments:
         lifter.lift_row(row)
     # A record the chain cannot map reaches no site, so it is not in `evidence`: it is
     # checked here all the same, and stops the build unless reference/lift_exceptions.tsv
@@ -197,8 +197,8 @@ def run(ctx) -> None:
                    for r in positives if not r.mapped and not r.held]
     lift.check([('origins.tsv', [s for s in ctx.sites if s.get('lift_status') != 'not-required'
                                   or s.get('site_key') is None]),
-                ('evidence.tsv', evidence + unplaceable), ('refuted_fragments.tsv', refuted)])
-    ctx.evidence, ctx.refuted = evidence, refuted
+                ('evidence.tsv', evidence + unplaceable), ('ars_negative_fragments.tsv', negative_fragments)])
+    ctx.evidence, ctx.ars_negative_fragments = evidence, negative_fragments
     ctx.retired = sorted(ctx.retired + cross['retired'], key=lambda r: r['accession'])
     ctx.release['retired'] = {
         'file': 'retired.tsv',
@@ -206,7 +206,7 @@ def run(ctx) -> None:
         'n_this_release': len(cross['retired']),
         'description': 'Accessions published and since withdrawn. An accession is never '
                        'reused; its page answers 410 Gone with the reason, and links to '
-                       'the site it was merged into where there is one.',
+                       'the origin it was merged into where there is one.',
     }
     from .sites import check_retired, unfrozen
     check_retired(ctx.retired, ctx.sites)
@@ -247,11 +247,11 @@ def run(ctx) -> None:
         {'text': ', '.join(f"sc_cloned_no_ori:{r['id']} ({r['chr']}:{r['start']}-{r['end']}, "
                            f"{int(r['end']) - int(r['start']) + 1} bp)" for r in oversized)
                  + ' is too wide to be a cloned fragment - the other 224 records have a '
-                   'median width of 4,685 bp - so it is excluded from the refuted layer. '
+                   'median width of 4,685 bp - so it is excluded from the ARS-negative fragments. '
                    'Left in, it would mark every origin on that chromosome as '
                    'ARS-negative. It needs correction or withdrawal at source.',
          'accessions': []},
-        {'text': 'Sites that carry the accession of an OriDB v2 record that was not '
+        {'text': 'Origins that carry the accession of an OriDB v2 record that was not '
                  'Confirmed in v2, and that a positive assay record now confirms: '
                  + ', '.join(promoted) + '. Each needs curator review against the source '
                  'publication.',

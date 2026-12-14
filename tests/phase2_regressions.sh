@@ -253,7 +253,7 @@ EOF
 import json, sys
 rel = json.load(open(sys.argv[1]))
 tables = {n: {'md5': rel['files'][n]['md5'], 'rows': rel['files'][n]['rows']}
-          for n in ('origins.tsv', 'elements.tsv', 'refuted_fragments.tsv')}
+          for n in ('origins.tsv', 'elements.tsv', 'ars_negative_fragments.tsv')}
 tables['origins.tsv']['md5'] = '0' * 32
 json.dump({'source': {'tables': tables}}, open(sys.argv[2], 'w'))
 EOF

@@ -49,7 +49,7 @@ MANIFEST = OUT / 'manifest.json'
 
 # Every v2 table the pipeline reads, and the columns to keep ('*' = all of them).
 TABLES: dict[str, tuple[str, ...] | str] = {
-    # the v2 evidence (bin/oridb/stages/): origins, the assays that confirm them, the fragments that refute them
+    # the v2 evidence (bin/oridb/stages/): origins, the assays that confirm them, the fragments that failed an ARS assay
     'sc_ori': '*',
     'sp_ori': '*',
     'sc_cloned_ori': '*',

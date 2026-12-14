@@ -63,20 +63,20 @@ TIER_SHADE = {'Confirmed': 1000, 'Likely': 700, 'Dubious': 500,
 # Element colour follows the origin-page figure (public/app/elements_view.php)
 # exactly, so a track and a figure cannot disagree. The hue carries the SIDE of
 # the origin - A in blue, every B element in brown, whether B2 or B3 - and the
-# shade carries the evidence: dark for a confirmed element, pale for a predicted
+# shade carries the evidence: dark for an experimentally defined element, pale for a predicted
 # one. Giving each class its own hue made a B3 read as a near-A, which is the
 # confusion worth avoiding; the class itself is in the feature name
 # (ACCESSION_CLASS, as in the site's elements BED export) and in elementClass.
-# The score is the export's too: 1000 confirmed, 500 predicted, so a browser that
+# The score is the export's too: 1000 experimentally defined, 500 predicted, so a browser that
 # shades by score rather than itemRgb still separates the two.
 ELEMENT_RGB = {
-    ('A', 'confirmed'): '21,70,127',     # #15467f
+    ('A', 'experimentally_defined'): '21,70,127',     # #15467f
     ('A', 'predicted'): '183,208,232',   # #b7d0e8
-    ('B', 'confirmed'): '138,74,18',     # #8a4a12
+    ('B', 'experimentally_defined'): '138,74,18',     # #8a4a12
     ('B', 'predicted'): '240,206,164',   # #f0cea4
 }
-ELEMENT_SHADE = {'confirmed': 1000, 'predicted': 500}
-REFUTED_RGB = '178,34,34'
+ELEMENT_SHADE = {'experimentally_defined': 1000, 'predicted': 500}
+ARS_NEGATIVE_RGB = '178,34,34'
 
 ORIGINS_AS = """table oridbOrigins
 "OriDB %(release)s replication origins"
@@ -106,21 +106,21 @@ ELEMENTS_AS = """table oridbElements
     uint    chromStart;   "Start, 0-based"
     uint    chromEnd;     "End, exclusive"
     string  name;         "OriDB element accession with its class appended, as in the BED export"
-    uint    score;        "1000 for a confirmed element, 500 for a predicted one"
+    uint    score;        "1000 for an experimentally defined element, 500 for a predicted one"
     char[1] strand;       "Strand the element matches on"
     uint    thickStart;   "Same as chromStart"
     uint    thickEnd;     "Same as chromEnd"
-    uint    reserved;     "Colour, as itemRgb: blue A, brown B; dark confirmed, pale predicted"
+    uint    reserved;     "Colour, as itemRgb: blue A, brown B; dark experimentally defined, pale predicted"
     string  accession;    "OriDB element accession"
     string  elementClass; "A, B2 or B3"
-    string  evidence;     "confirmed or predicted"
+    string  evidence;     "experimentally_defined or predicted"
     string  origin;       "Accession of the origin this element belongs to"
     string  studyPmid;    "PubMed ID of the study that defined it"
-    string  motifScore;   "Motif score as a percentage, or '.' where not scored"
+    string  motifScore;   "Motif score in bits, or '.' where not scored"
     )
 """
 
-REFUTED_AS = """table oridbRefuted
+ARS_NEGATIVE_AS = """table oridbArsNegative
 "OriDB %(release)s fragments that failed an ARS assay"
     (
     string  chrom;        "Reference sequence"
@@ -190,7 +190,6 @@ def elements_rows(data_dir, assembly):
         if e['assembly'] != assembly or e['start'] == '':
             continue   # an element that could not be placed has no position to draw
         start, end = int(e['start']) - 1, int(e['end'])
-        pct = e.get('motif_score_pct', '')
         side = 'A' if e['element_class'] == 'A' else 'B'
         if e['element_type'] not in ELEMENT_SHADE or not e['element_class'].startswith(('A', 'B')):
             sys.exit(f"{e['accession']}: unknown class or type "
@@ -202,37 +201,37 @@ def elements_rows(data_dir, assembly):
             e['strand'] if e['strand'] in ('+', '-') else '.',
             start, end, rgb_to_int(rgb),
             e['accession'], e['element_class'], e['element_type'],
-            dash(e['origin_accession']), dash(e['study_pmid']), dash(pct),
+            dash(e['origin_accession']), dash(e['study_pmid']), dash(e['motif_score']),
         ])
     return rows, ELEMENTS_AS, 'bed9+6'
 
 
-def refuted_rows(data_dir, assembly):
+def ars_negative_rows(data_dir, assembly):
     rows = []
-    for r in read_tsv(os.path.join(data_dir, 'refuted_fragments.tsv')):
+    for r in read_tsv(os.path.join(data_dir, 'ars_negative_fragments.tsv')):
         if r['assembly'] != assembly or r['start'] == '':
             continue
         start, end = int(r['start']) - 1, int(r['end'])
         rows.append([
             r['chromosome'], start, end, r['fragment_id'], 0, '.', start, end,
-            rgb_to_int(REFUTED_RGB),
+            rgb_to_int(ARS_NEGATIVE_RGB),
             dash(r['result']), dash(r['pmid']), dash(r['name']), dash(r['other_names']),
         ])
-    return rows, REFUTED_AS, 'bed9+4'
+    return rows, ARS_NEGATIVE_AS, 'bed9+4'
 
 
 BUILDERS = {
     'origins': origins_rows,
     'elements': elements_rows,
-    'refuted_fragments': refuted_rows,
+    'ars_negative_fragments': ars_negative_rows,
 }
 
 # The release tables each track is read from, and the fields indexed for search. An
 # element's name carries its class (ODB-EL-0187_A), so its bare accession is indexed
 # as well: a reader typing ODB-EL-0187 into the browser's position box still finds it.
 SOURCES = {'origins': 'origins.tsv', 'elements': 'elements.tsv',
-           'refuted_fragments': 'refuted_fragments.tsv'}
-INDEX = {'origins': 'name', 'elements': 'name,accession', 'refuted_fragments': 'name'}
+           'ars_negative_fragments': 'ars_negative_fragments.tsv'}
+INDEX = {'origins': 'name', 'elements': 'name,accession', 'ars_negative_fragments': 'name'}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -391,7 +390,8 @@ def main():
         'assembly': a.assembly,
         'measurement': 'curated origin records, not a measurement',
         'scale': 'intervals; origins scored and coloured by evidence tier, '
-                 'elements by side (A blue, B brown) and evidence (dark confirmed, pale predicted)',
+                 'elements by side (A blue, B brown) and evidence (dark experimentally defined, '
+                 'pale predicted)',
         'source': {
             'repository': 'https://github.com/DNAReplicationLab/oridb-v3',
             'release': release['release'],

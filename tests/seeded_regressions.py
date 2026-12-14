@@ -41,7 +41,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv', 'retired.tsv',
+TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'ars_negative_fragments.tsv', 'retired.tsv',
           'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv', 'calls.tsv',
           'v2_associations.tsv')
 
@@ -281,7 +281,7 @@ def d18(d):  # release.json's tier counts edited, tables untouched
 
 
 def d19(d):  # ten ARS-negative fragments dropped
-    edit(d, 'refuted_fragments.tsv', lambda rows: rows[10:])
+    edit(d, 'ars_negative_fragments.tsv', lambda rows: rows[10:])
 
 
 def d20(d):  # a cited study dropped

@@ -166,8 +166,8 @@ const TIER_COLOUR_JEXL = "jexl:get(feature,'tier')=='Confirmed'?'#1a7f4b'"
 // Elements by side and evidence, from `elementClass` and `evidence`: A blue and every
 // B element (B2, B3) brown, dark where confirmed and pale where predicted.
 const ELEMENT_COLOUR_JEXL = "jexl:get(feature,'elementClass')=='A'"
-    . "?(get(feature,'evidence')=='confirmed'?'#15467f':'#b7d0e8')"
-    . ":(get(feature,'evidence')=='confirmed'?'#8a4a12':'#f0cea4')";
+    . "?(get(feature,'evidence')=='experimentally_defined'?'#15467f':'#b7d0e8')"
+    . ":(get(feature,'evidence')=='experimentally_defined'?'#8a4a12':'#f0cea4')";
 // The pale fills of predicted elements need an edge to be seen on white; the figure
 // draws the same edge, in the side's dark colour.
 const ELEMENT_EDGE_JEXL = "jexl:get(feature,'elementClass')=='A'?'#15467f':'#8a4a12'";

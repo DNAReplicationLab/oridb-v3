@@ -99,16 +99,24 @@ def metadata(ctx) -> dict:
     rel.update({
         'release': rel_writer.RELEASE,
         'generated': rel_writer.release_date(),
-        'description': 'OriDB v3.0: S. cerevisiae origins built from genome-wide calls (MCM '
-                       'ChEC and Ok-seq) and from assay records, with every OriDB v2 record '
-                       'linked to the site it matches or kept with its accession; S. pombe '
-                       'origins carried from OriDB v2.',
-        'inclusion_rule': 'A S. cerevisiae site is made by an MCM locus (Foss 2024, rank '
-                          '<= 500), an Ok-seq peak that reaches no MCM locus, or a positive '
-                          'assay record that reaches no such site. It is Confirmed if a '
-                          'positive ARS (plasmid) assay or 2D gel record is attached to it '
-                          '(one record supports one site). See release.json tiers and '
-                          'docs/tier-rebuild.md.',
+        'description': 'OriDB v3.0: S. cerevisiae origins defined first by their assays '
+                       '(positive plasmid ARS assays and 2D gels), then by genome-wide calls '
+                       '(MCM ChEC and Ok-seq), each with a functional interval, and every '
+                       'OriDB v2 record linked to the origin it matches or kept with its '
+                       'accession; S. pombe origins carried from OriDB v2.',
+        'inclusion_rule': 'A S. cerevisiae origin is defined first by its positive assays: '
+                          'the positive plasmid ARS assays and 2D gels that name one OriDB v2 '
+                          'record are one origin, whose interval is its smallest positive '
+                          'fragment. An MCM call (Foss 2024, rank <= %(foss_rank_max)s) joins '
+                          'the nearest such origin within %(merge_distance_bp)s bp of its '
+                          'fragment; the other calls make MCM origins (calls merged by single '
+                          'linkage at %(merge_distance_bp)s bp, interval the calls +/- '
+                          '%(mcm_half_width_bp)s bp); an Ok-seq peak joins the origin its '
+                          'interval (peak +/- %(okseq_half_width_bp)s bp) overlaps, or makes '
+                          'an Ok-seq-only origin. An origin is Confirmed if a positive assay '
+                          'record defines it (one record supports one origin). See '
+                          'release.json tiers and docs/tier-rebuild.md.'
+                          % {k: f'{v:,}' for k, v in rel_writer.SITE_PARAMETERS.items()},
         'assemblies': {
             'ASM294v2': {'species': 'Schizosaccharomyces pombe', 'ucsc_db': 'GCA_000002945.3',
                          'sequence_naming': 'PomBase roman (I, II, III)',
@@ -150,7 +158,7 @@ def metadata(ctx) -> dict:
 def run(ctx) -> None:
     ctx.studies = citations(ctx)
     lifted = [('origins.tsv', ctx.sites), ('evidence.tsv', ctx.evidence),
-              ('refuted_fragments.tsv', ctx.refuted)]
+              ('ars_negative_fragments.tsv', ctx.ars_negative_fragments)]
     block, issue = lift.summary(lifted, ctx.inputs.lifter.verify)
     ctx.release['lift'] = block
     ctx.issues['lift'] = [issue]
@@ -162,16 +170,17 @@ def run(ctx) -> None:
         tally[r['dataset_id']][r['assignment']] += 1
     ctx.release['calls'] = {
         'file': 'calls.tsv',
-        'description': 'One row per registered call: the site it created or joined, the '
-                       'site it corroborates or is context for, or, for datasets that do '
-                       'not build sites, unassigned with the nearest row. Every call of a '
-                       'dataset that builds sites relates to a site.',
+        'description': 'One row per registered call: the origin it created or joined, the '
+                       'origin it corroborates or is context for, or, for datasets that do '
+                       'not build origins, unassigned with the nearest row. Every call of a '
+                       'dataset that builds origins relates to an origin. (The column that '
+                       'names the origin is called site.)',
         'assignments': list(accounting.ASSIGNMENTS),
         'counts': tally}
     ctx.release['v2_associations'] = {
         'file': 'v2_associations.tsv',
-        'description': 'Every OriDB v2 origin record once: the v3 site that carries its '
-                       'accession, the site it was merged into, or the class "v2 record: '
+        'description': 'Every OriDB v2 origin record once: the v3 origin that carries its '
+                       'accession, the origin it was merged into, or the class "v2 record: '
                        'not supported by v3 data"; S. pombe records are not rebuilt yet.',
         'outcomes': {o: sum(1 for r in ctx.v2_associations if r['outcome'] == o)
                      for o in ('on a v3 site', 'merged into a v3 site',
@@ -189,7 +198,7 @@ def run(ctx) -> None:
     write_tsv(BUILD / 'origins.tsv', list(ORIGIN_COLUMNS), origins)
     write_tsv(BUILD / 'evidence.tsv', list(ctx.evidence[0]), ctx.evidence)
     write_tsv(BUILD / 'studies.tsv', list(ctx.studies[0]), ctx.studies)
-    write_tsv(BUILD / 'refuted_fragments.tsv', list(ctx.refuted[0]), ctx.refuted)
+    write_tsv(BUILD / 'ars_negative_fragments.tsv', list(ctx.ars_negative_fragments[0]), ctx.ars_negative_fragments)
     write_tsv(BUILD / 'retired.tsv', RETIRED_COLUMNS, ctx.retired)
     write_tsv(BUILD / 'v2_sources.tsv', list(ctx.v2_sources[0]), ctx.v2_sources)
     write_tsv(BUILD / 'elements.tsv', ctx.notes['element_header'], ctx.elements)

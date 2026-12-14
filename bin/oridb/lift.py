@@ -1,7 +1,7 @@
 """Lift S. cerevisiae coordinates from sacCer1 to sacCer3, with a sequence check.
 
 OriDB v2 records are sacCer1. Every released cerevisiae interval (origins, assay
-records and refuted fragments) is lifted with the UCSC chain committed in reference/,
+records and ARS-negative fragments) is lifted with the UCSC chain committed in reference/,
 and with both FASTA directories supplied the sacCer1 interval is compared base for base
 with the sacCer3 interval it maps to. The outcome is recorded per row in `lift_status`:
 
@@ -46,7 +46,7 @@ CHAIN_SOURCE = ('https://hgdownload.soe.ucsc.edu/goldenPath/sacCer1/liftOver/'
                 'sacCer1ToSacCer3.over.chain.gz')
 # Records allowed to come out of the lift `unmapped`, keyed by file and record:
 # origins.tsv by accession, evidence.tsv by source_table:source_id and
-# refuted_fragments.tsv by fragment_id. See reference/README.md.
+# ars_negative_fragments.tsv by fragment_id. See reference/README.md.
 EXCEPTIONS = REFERENCE / 'lift_exceptions.tsv'
 LIFT_COLUMNS = ('source_assembly', 'source_chromosome', 'source_start', 'source_end',
                 'lift_status')
@@ -240,7 +240,7 @@ def summary(tables: list[tuple[str, list[dict[str, str]]]], verified: bool) -> t
                 'sequence that was revised. Intervals whose length changed are worth a '
                 f'curator review. {len(origins_hit)} origins are affected, through their own '
                 f'interval or an assay record, and so are {len(fragments_hit)} records in '
-                'refuted_fragments.tsv, listed under fragments. The origins are:',
+                'ars_negative_fragments.tsv, listed under fragments. The origins are:',
         'accessions': origins_hit,
         'fragments': fragments_hit,
     }

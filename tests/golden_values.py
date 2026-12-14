@@ -346,8 +346,8 @@ def stable(data: Path, t: dict[str, list[dict[str, str]]], rel: dict) -> None:
     for name, meta in rel['files'].items():
         check(meta['rows'] == len(t[name[:-4]]) if name[:-4] in t else True,
               f'invariant: release.json says {name} has {meta["rows"]} rows')
-    check(rel['tiers']['refuted']['n_fragments'] == len(t['refuted_fragments']),
-          'invariant: release.json tiers.refuted.n_fragments differs from refuted_fragments.tsv')
+    check(rel['tiers']['ars_negative']['n_fragments'] == len(t['ars_negative_fragments']),
+          'invariant: release.json tiers.ars_negative.n_fragments differs from ars_negative_fragments.tsv')
     check(rel['v2_sources']['n_pairs'] == len(t['v2_sources']),
           'invariant: release.json v2_sources.n_pairs differs from v2_sources.tsv')
     cited = {e['pmid'] for e in t['evidence'] if e['pmid']} | {
@@ -381,7 +381,7 @@ def pinned_snapshot(t: dict[str, list[dict[str, str]]], rel: dict) -> dict:
             linked[acc].append(e['accession'])
     snap = {'release': rel['release'], 'tier_counts': rel['tiers']['counts'],
             'n_origins': len(t['origins']), 'n_evidence': len(t['evidence']),
-            'n_elements': len(t['elements']), 'n_refuted_fragments': len(t['refuted_fragments']),
+            'n_elements': len(t['elements']), 'n_ars_negative_fragments': len(t['ars_negative_fragments']),
             'n_studies': len(t['studies']), 'n_v2_sources': len(t['v2_sources']),
             'n_matrix_rows': len(t['evidence_matrix']),
             'n_calls': len(t['calls']) if 'calls' in t else None,
@@ -400,7 +400,7 @@ def pinned(t: dict[str, list[dict[str, str]]], rel: dict) -> None:
     check(golden['release'] == have['release'],
           f"pinned: tests/golden/release_pinned.json describes {golden['release']}, the "
           f"release is {have['release']}: review the pinned values for this release")
-    for k in ('tier_counts', 'n_origins', 'n_evidence', 'n_elements', 'n_refuted_fragments',
+    for k in ('tier_counts', 'n_origins', 'n_evidence', 'n_elements', 'n_ars_negative_fragments',
               'n_studies', 'n_v2_sources', 'n_matrix_rows', 'n_calls', 'n_v2_associations'):
         check(golden[k] == have[k], f'pinned: {k} is {have[k]}, pinned {golden[k]}')
     for a, g in golden['origins'].items():
@@ -549,7 +549,7 @@ def main() -> None:
     data = args.data_dir
     rel = json.loads((data / 'release.json').read_text())
     t = {n[:-4]: read_tsv(data / n) for n in ('origins.tsv', 'evidence.tsv', 'elements.tsv',
-                                              'evidence_matrix.tsv', 'refuted_fragments.tsv',
+                                              'evidence_matrix.tsv', 'ars_negative_fragments.tsv',
                                               'studies.tsv', 'v2_sources.tsv', 'calls.tsv',
                                               'v2_associations.tsv')
          if (data / n).exists()}

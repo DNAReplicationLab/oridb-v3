@@ -12,7 +12,7 @@
   },
   "tables": {
     "origins.tsv": {
-      "description": "One row per S. cerevisiae site, per OriDB v2 record that no site matches (the class \"v2 record: not supported by v3 data\"), and per S. pombe site: where it is, how it was built, its tier and the evidence behind it, and the per-origin values.",
+      "description": "One row per S. cerevisiae origin, per OriDB v2 record that no origin matches (the class \"v2 record: not supported by v3 data\"), and per S. pombe origin: where it is, how it was built, its tier and the evidence behind it, and the per-origin values.",
       "key": [
         "accession"
       ],
@@ -20,7 +20,7 @@
         {
           "name": "accession",
           "type": "accession",
-          "description": "The site’s stable accession; never reused (withdrawn accessions are in retired.tsv).",
+          "description": "The origin’s stable accession; never reused (withdrawn accessions are in retired.tsv).",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": null
         },
@@ -54,7 +54,7 @@
         {
           "name": "start",
           "type": "integer",
-          "description": "First base of the origin's functional interval (since 3.0.0-trial.3.1; interval_basis says how it was set): an assay-defined origin's smallest positive ARS fragment, or its smallest positive 2D-gel fragment where it has no ARS record; an MCM origin's first Foss call minus mcm_half_width_bp; an Ok-seq-only origin's first peak minus okseq_half_width_bp; a v2-record row's and an S. pombe site's v2 interval. The parameters are in release.json tiers.site_construction.parameters.",
+          "description": "First base of the origin's functional interval (since 3.0.0-trial.3.1; interval_basis says how it was set): an assay-defined origin's smallest positive ARS fragment, or its smallest positive 2D-gel fragment where it has no ARS record; an MCM origin's first Foss call minus mcm_half_width_bp; an Ok-seq-only origin's first peak minus okseq_half_width_bp; a v2-record row's and an S. pombe origin's v2 interval. The parameters are in release.json tiers.site_construction.parameters.",
           "unit": "bp, 1-based",
           "blank": null
         },
@@ -69,7 +69,7 @@
           "name": "position",
           "type": "integer",
           "unit": "bp, 1-based",
-          "description": "The origin's point position (position_basis says which): for an assay-defined origin its best-ranked Foss call if that call lies inside the interval, otherwise the interval's midpoint; for an MCM origin its best-ranked Foss call; for an Ok-seq-only origin the peak with the highest efficiency; for a v2-record row and an S. pombe site, the midpoint of the interval. Distances in the evidence matrix and calls.tsv are measured from it.",
+          "description": "The origin's point position (position_basis says which): for an assay-defined origin its best-ranked Foss call if that call lies inside the interval, otherwise the interval's midpoint; for an MCM origin its best-ranked Foss call; for an Ok-seq-only origin the peak with the highest efficiency; for a v2-record row and an S. pombe origin, the midpoint of the interval. Distances in the evidence matrix and calls.tsv are measured from it.",
           "blank": null
         },
         {
@@ -82,7 +82,7 @@
             "okseq_peak_pm",
             "v2_interval"
           ],
-          "description": "How start and end were set: ars_fragment, the smallest positive plasmid ARS fragment of an assay-defined origin; 2d_gel_fragment, its smallest positive 2D-gel fragment (an origin with 2D gels only); mcm_call_pm, the Foss calls +/- mcm_half_width_bp; okseq_peak_pm, the Ok-seq peaks +/- okseq_half_width_bp; v2_interval, the OriDB v2 interval (a v2-record row, an S. pombe site).",
+          "description": "How start and end were set: ars_fragment, the smallest positive plasmid ARS fragment of an assay-defined origin; 2d_gel_fragment, its smallest positive 2D-gel fragment (an origin with 2D gels only); mcm_call_pm, the Foss calls +/- mcm_half_width_bp; okseq_peak_pm, the Ok-seq peaks +/- okseq_half_width_bp; v2_interval, the OriDB v2 interval (a v2-record row, an S. pombe origin).",
           "blank": null
         },
         {
@@ -106,7 +106,7 @@
             "assay_only",
             "v2_record"
           ],
-          "description": "What the genome-wide data show at the row: mcm_locus, a Foss 2024 MCM call (rank within the cut) relates to the origin; okseq_only, an Ok-seq peak does but no Foss call; assay_only, the origin rests on its assays alone; v2_record, an OriDB v2 record (a v2 record that no origin matches, and every S. pombe site, which is carried from v2 until Phase 11). An origin with a positive assay is defined by its assays whatever its site_basis (interval_basis ars_fragment or 2d_gel_fragment).",
+          "description": "What the genome-wide data show at the row: mcm_locus, a Foss 2024 MCM call (rank within the cut) relates to the origin; okseq_only, an Ok-seq peak does but no Foss call; assay_only, the origin rests on its assays alone; v2_record, an OriDB v2 record (a v2 record that no origin matches, and every S. pombe origin, which is carried from v2 until Phase 11). An origin with a positive assay is defined by its assays whatever its site_basis (interval_basis ars_fragment or 2d_gel_fragment).",
           "blank": null
         },
         {
@@ -120,7 +120,7 @@
           "type": "text",
           "description": "OriDB’s systematic name: chromosome numeral and midpoint in kb on the v2 assembly; not recomputed after the lift.",
           "pattern": "^[IVX]+-\\d+$",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "other_names",
@@ -149,7 +149,7 @@
             "chromosomal activity observed",
             "plasmid assay only"
           ],
-          "description": "For a Confirmed site: whether its activity was seen in the chromosome (an assigned Ok-seq peak or a 2D gel) or only on a plasmid (ARS assay).",
+          "description": "For a Confirmed origin: whether its activity was seen in the chromosome (an assigned Ok-seq peak or a 2D gel) or only on a plasmid (ARS assay).",
           "blank": "not Confirmed"
         },
         {
@@ -177,7 +177,7 @@
         {
           "name": "ars_negative",
           "type": "enum",
-          "description": "Whether a negative ARS assay flags the site: see release.json ars_negative_definition.",
+          "description": "Whether a negative ARS assay flags the origin: see release.json ars_negative_definition.",
           "allowed": [
             "yes",
             "no"
@@ -189,12 +189,12 @@
           "type": "list",
           "description": "The negative fragments that raise the flag, as source_table:source_id.",
           "pattern": "^[A-Za-z0-9_]+:[A-Za-z0-9_.]+$",
-          "blank": "the site is not flagged"
+          "blank": "the origin is not flagged"
         },
         {
           "name": "evidence",
           "type": "list",
-          "description": "Kinds of direct experimental evidence at the site.",
+          "description": "Kinds of direct experimental evidence at the origin.",
           "allowed": [
             "plasmid (ARS assay)",
             "2D gel electrophoresis"
@@ -204,40 +204,40 @@
         {
           "name": "legacy_id",
           "type": "text",
-          "description": "The OriDB v2 record behind the site, as table:id.",
+          "description": "The OriDB v2 record behind the origin, as table:id.",
           "pattern": "^s[cp]_ori:\\d+$",
           "blank": "no OriDB v2 record behind the row"
         },
         {
           "name": "source_assembly",
           "type": "enum",
-          "description": "The assembly the site was published on.",
+          "description": "The assembly the origin was published on.",
           "allowed": [
             "sacCer1",
             "ASM294v2"
           ],
-          "blank": "a site with no v2 record: it was never on another assembly"
+          "blank": "an origin with no v2 record: it was never on another assembly"
         },
         {
           "name": "source_chromosome",
           "type": "text",
           "description": "Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16).",
           "pattern": "^(chr\\d{1,2}|I|II|III)$",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "source_start",
           "type": "integer",
           "description": "Start on the source assembly.",
           "unit": "bp, 1-based",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "source_end",
           "type": "integer",
           "description": "End on the source assembly.",
           "unit": "bp, 1-based, inclusive",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "lift_status",
@@ -257,7 +257,7 @@
         {
           "name": "okseq_activity_oem",
           "type": "decimal",
-          "description": "Origin efficiency (OEM) of the Ok-seq initiation zone assigned to the site: the fraction of cells in which it fires (raw, uncorrected).",
+          "description": "Origin efficiency (OEM) of the Ok-seq initiation zone assigned to the origin: the fraction of cells in which it fires (raw, uncorrected).",
           "unit": "fraction of cells, 0 to 1",
           "blank": "no Ok-seq call assigned: not detected firing, which is not a measured zero"
         },
@@ -270,14 +270,14 @@
         {
           "name": "okseq_distance_bp",
           "type": "integer",
-          "description": "Distance from the site midpoint to the zone’s derivative peak.",
+          "description": "Distance from the origin midpoint to the zone’s derivative peak.",
           "unit": "bp",
           "blank": "no Ok-seq call assigned"
         },
         {
           "name": "median_replication_time_composite_min",
           "type": "decimal",
-          "description": "Median replication time at the timing peak assigned to the site. Not a firing time: a composite of this origin firing and forks from neighbours.",
+          "description": "Median replication time at the timing peak assigned to the origin. Not a firing time: a composite of this origin firing and forks from neighbours.",
           "unit": "minutes after release from alpha-factor arrest",
           "blank": "no timing peak assigned, which is not a time of zero"
         },
@@ -290,14 +290,14 @@
         {
           "name": "replication_time_distance_bp",
           "type": "integer",
-          "description": "Distance from the site midpoint to the timing peak’s midpoint.",
+          "description": "Distance from the origin midpoint to the timing peak’s midpoint.",
           "unit": "bp",
           "blank": "no timing peak assigned"
         },
         {
           "name": "n_support",
           "type": "integer",
-          "description": "How many of the datasets that build sites (MCM ChEC, Ok-seq) support the row with their own call.",
+          "description": "How many of the datasets that build origins (MCM ChEC, Ok-seq) support the row with their own call.",
           "unit": "datasets",
           "blank": null
         },
@@ -309,7 +309,7 @@
             "licensing",
             "firing"
           ],
-          "blank": "no dataset that builds sites supports the row"
+          "blank": "no dataset that builds origins supports the row"
         },
         {
           "name": "okseq_activity_rank",
@@ -354,7 +354,7 @@
       ]
     },
     "evidence.tsv": {
-      "description": "One row per assay record per site it is attached to: the direct experimental evidence.",
+      "description": "One row per assay record per origin it is attached to: the direct experimental evidence.",
       "key": [
         "accession",
         "source_table",
@@ -364,7 +364,7 @@
         {
           "name": "accession",
           "type": "accession",
-          "description": "The site the record is attached to.",
+          "description": "The origin the record is attached to.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": null
         },
@@ -456,28 +456,28 @@
             "sacCer1",
             "ASM294v2"
           ],
-          "blank": "a site with no v2 record: it was never on another assembly"
+          "blank": "an origin with no v2 record: it was never on another assembly"
         },
         {
           "name": "source_chromosome",
           "type": "text",
           "description": "Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16).",
           "pattern": "^(chr\\d{1,2}|I|II|III)$",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "source_start",
           "type": "integer",
           "description": "Start on the source assembly.",
           "unit": "bp, 1-based",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "source_end",
           "type": "integer",
           "description": "End on the source assembly.",
           "unit": "bp, 1-based, inclusive",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "lift_status",
@@ -549,8 +549,8 @@
         }
       ]
     },
-    "refuted_fragments.tsv": {
-      "description": "Every cloned fragment that did not replicate a plasmid (a negative ARS assay), whether or not it contains a site.",
+    "ars_negative_fragments.tsv": {
+      "description": "Every cloned fragment that did not replicate a plasmid (a negative ARS assay), whether or not it contains an origin.",
       "key": [
         "fragment_id"
       ],
@@ -628,28 +628,28 @@
             "sacCer1",
             "ASM294v2"
           ],
-          "blank": "a site with no v2 record: it was never on another assembly"
+          "blank": "an origin with no v2 record: it was never on another assembly"
         },
         {
           "name": "source_chromosome",
           "type": "text",
           "description": "Sequence name on the source assembly (sacCer1 names chromosomes chr1..chr16).",
           "pattern": "^(chr\\d{1,2}|I|II|III)$",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "source_start",
           "type": "integer",
           "description": "Start on the source assembly.",
           "unit": "bp, 1-based",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "source_end",
           "type": "integer",
           "description": "End on the source assembly.",
           "unit": "bp, 1-based, inclusive",
-          "blank": "a site with no v2 record"
+          "blank": "an origin with no v2 record"
         },
         {
           "name": "lift_status",
@@ -697,14 +697,14 @@
         {
           "name": "merged_into",
           "type": "accession",
-          "description": "The site it was merged into.",
+          "description": "The origin it was merged into.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": "withdrawn, not merged"
         }
       ]
     },
     "v2_sources.tsv": {
-      "description": "The genome-wide studies OriDB v2 registered, linked to the sites whose v2 interval their calls overlap (recomputed: v2 did not record the link).",
+      "description": "The genome-wide studies OriDB v2 registered, linked to the origins whose v2 interval their calls overlap (recomputed: v2 did not record the link).",
       "key": [
         "accession",
         "study"
@@ -713,7 +713,7 @@
         {
           "name": "accession",
           "type": "accession",
-          "description": "The site.",
+          "description": "The origin.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": null
         },
@@ -740,7 +740,7 @@
         {
           "name": "n_calls",
           "type": "integer",
-          "description": "How many of the study’s calls overlap the site.",
+          "description": "How many of the study’s calls overlap the origin.",
           "unit": "calls",
           "blank": null
         },
@@ -850,9 +850,9 @@
         {
           "name": "element_type",
           "type": "enum",
-          "description": "How well it is supported.",
+          "description": "The evidence for it: experimentally_defined (mapped by mutation or footprinting in a published study; called \"confirmed\" before 3.0.0-trial.3.2) or predicted (a motif match).",
           "allowed": [
-            "confirmed",
+            "experimentally_defined",
             "predicted"
           ],
           "blank": null
@@ -869,19 +869,19 @@
           "type": "accession",
           "description": "The row the element is primarily linked to: one whose linkage interval contains it before one it overlaps, then the nearest position.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "blank": "in no site"
+          "blank": "in no origin"
         },
         {
           "name": "origin_accessions",
           "type": "list",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "description": "Every row the element is linked to: an element may link to more than one origin. A site built from calls links elements within 500 bp of its position, and any row links elements in its own interval and in the interval of the OriDB v2 record whose accession it carries.",
+          "description": "Every row the element is linked to: an element may link to more than one origin. An origin built from calls links elements within 500 bp of its position, and any row links elements in its own interval and in the interval of the OriDB v2 record whose accession it carries.",
           "blank": "not linked"
         },
         {
           "name": "relation",
           "type": "enum",
-          "description": "How it relates to that site.",
+          "description": "How it relates to that origin.",
           "allowed": [
             "contained",
             "overlapping",
@@ -1014,13 +1014,6 @@
           "blank": "not scored"
         },
         {
-          "name": "motif_score_pct",
-          "type": "integer",
-          "description": "That score between the matrix’s worst and best.",
-          "unit": "percent",
-          "blank": "not scored"
-        },
-        {
           "name": "motif_window",
           "type": "text",
           "description": "The 33 bp window the score is read from, on the element’s strand.",
@@ -1030,7 +1023,7 @@
       ]
     },
     "evidence_matrix.tsv": {
-      "description": "One row per site per registered dataset of its species: whether the dataset’s nearest call supports the site.",
+      "description": "One row per origin per registered dataset of its species: whether the dataset’s nearest call supports the origin.",
       "key": [
         "accession",
         "dataset_id"
@@ -1039,7 +1032,7 @@
         {
           "name": "accession",
           "type": "accession",
-          "description": "The site.",
+          "description": "The origin.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
           "blank": null
         },
@@ -1075,7 +1068,7 @@
         {
           "name": "supported",
           "type": "enum",
-          "description": "Whether the call supports the site: within the support limit, and the site is the nearest one the call reaches.",
+          "description": "Whether the call supports the origin: within the support limit, and the origin is the nearest one the call reaches.",
           "allowed": [
             "yes",
             "no"
@@ -1091,16 +1084,16 @@
         {
           "name": "distance_bp",
           "type": "integer",
-          "description": "From the site midpoint to the call’s anchor.",
+          "description": "From the origin midpoint to the call’s anchor.",
           "unit": "bp",
           "blank": null
         },
         {
           "name": "held_by",
           "type": "accession",
-          "description": "The nearer site the call supports instead.",
+          "description": "The nearer origin the call supports instead.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "blank": "the call is not held by another site"
+          "blank": "the call is not held by another origin"
         },
         {
           "name": "study_pmid",
@@ -1112,7 +1105,7 @@
       ]
     },
     "calls.tsv": {
-      "description": "One row per registered call: the site it created or joined, the site it corroborates or is context for, or (for a dataset that does not build sites) unassigned, with the nearest row. Every MCM call and Ok-seq peak relates to a site.",
+      "description": "One row per registered call: the origin it created or joined, the origin it corroborates or is context for, or (for a dataset that does not build origins) unassigned, with the nearest row. Every MCM call and Ok-seq peak relates to an origin.",
       "key": [
         "dataset_id",
         "call"
@@ -1169,7 +1162,7 @@
         {
           "name": "assignment",
           "type": "enum",
-          "description": "created: the call created the site named (the best-ranked MCM call of a locus; the peak that positions an Ok-seq-only site); joined: it joined that site; corroborates: a corroborating dataset’s call within the support limit of that site, its nearest; context: a context dataset’s call assigned to that site; unassigned: a corroborating or context call that reaches no site.",
+          "description": "created: the call created the origin named (the best-ranked MCM call of a locus; the peak that positions an Ok-seq-only origin); joined: it joined that origin; corroborates: a corroborating dataset’s call within the support limit of that origin, its nearest; context: a context dataset’s call assigned to that origin; unassigned: a corroborating or context call that reaches no origin.",
           "allowed": [
             "created",
             "joined",
@@ -1182,16 +1175,16 @@
         {
           "name": "site",
           "type": "accession",
-          "description": "The site it created, joined, corroborates or is context for; for an unassigned call, the nearest row of origins.tsv.",
+          "description": "The origin it created, joined, corroborates or is context for; for an unassigned call, the nearest row of origins.tsv.",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "blank": "no site on that chromosome"
+          "blank": "no origin on that chromosome"
         },
         {
           "name": "distance_bp",
           "type": "integer",
-          "description": "From the call’s anchor to that site’s position.",
+          "description": "From the call’s anchor to that origin’s position.",
           "unit": "bp",
-          "blank": "no site on that chromosome"
+          "blank": "no origin on that chromosome"
         }
       ]
     },
@@ -1273,22 +1266,22 @@
             "withdrawn",
             "not rebuilt"
           ],
-          "description": "on a v3 site: a site carries its accession; merged into a v3 site: its accession is retired and redirects to the site it lies at; v2 record: not supported by v3 data: it links to no site and keeps its accession as a row of that class; withdrawn: retired in an earlier release; not rebuilt: S. pombe, carried from v2 until Phase 11.",
+          "description": "on a v3 site: an origin carries its accession; merged into a v3 site: its accession is retired and redirects to the origin it lies at; v2 record: not supported by v3 data: it links to no origin and keeps its accession as a row of that class; withdrawn: retired in an earlier release; not rebuilt: S. pombe, carried from v2 until Phase 11.",
           "blank": null
         },
         {
           "name": "accession",
           "type": "accession",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "description": "Where its accession resolves now: the site that carries it, the site it was merged into, or itself.",
+          "description": "Where its accession resolves now: the origin that carries it, the origin it was merged into, or itself.",
           "blank": null
         },
         {
           "name": "linked_sites",
           "type": "list",
           "pattern": "^ODB-S[CP]-\\d{4}$",
-          "description": "Every v3 site it links to (position inside the v2 interval, or within the support limit of it).",
-          "blank": "links to no site"
+          "description": "Every v3 origin it links to (position inside the v2 interval, or within the support limit of it).",
+          "blank": "links to no origin"
         },
         {
           "name": "relation",
@@ -1298,8 +1291,8 @@
             "one-to-many",
             "many-to-one"
           ],
-          "description": "one-to-many: it links to several sites; many-to-one: a site it links to links several records.",
-          "blank": "links to no site"
+          "description": "one-to-many: it links to several origins; many-to-one: an origin it links to links several records.",
+          "blank": "links to no origin"
         },
         {
           "name": "needs_curation",
@@ -1319,15 +1312,15 @@
             "within tolerance",
             "named by the assay that made the site"
           ],
-          "description": "Why the record links to the site in `accession`.",
-          "blank": "no link to that site"
+          "description": "Why the record links to the origin in `accession`.",
+          "blank": "no link to that origin"
         },
         {
           "name": "distance_bp",
           "type": "integer",
           "unit": "bp",
-          "description": "From that site’s position to the v2 midpoint.",
-          "blank": "no link to that site"
+          "description": "From that origin’s position to the v2 midpoint.",
+          "blank": "no link to that origin"
         }
       ]
     }

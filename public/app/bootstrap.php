@@ -234,10 +234,14 @@ function export_request(array $query): array
         case 'json':
             return ['ok' => true, 'format' => 'json', 'species' => $species, 'filename' => $name('origins', 'json')];
         case 'matrix':
+        case 'ars_negative':
         case 'refuted':
             // Served as stored. Both files hold one species in this release; the file
-            // name says which, read from the records rather than assumed.
-            $sp = $format === 'matrix' ? matrix_species() : refuted_species();
+            // name says which, read from the records rather than assumed. 'refuted' is the
+            // name this format had until 3.0.0-trial.3.2 (site review R016), still answered
+            // so that old links work.
+            $format = $format === 'refuted' ? 'ars_negative' : $format;
+            $sp = $format === 'matrix' ? matrix_species() : ars_negative_species();
             $content = $format === 'matrix' ? 'evidence-matrix' : 'ars-negative-fragments';
 
             return ['ok' => true, 'format' => $format, 'species' => null,
@@ -251,7 +255,7 @@ function export_request(array $query): array
 
             return ['ok' => true, 'format' => 'file', 'file' => $file, 'filename' => 'oridb-' . $stamp . '-' . $file];
         default:
-            return ['ok' => false, 'error' => 'Unknown format. Use bed, elements, tsv, json, matrix, refuted or file.'];
+            return ['ok' => false, 'error' => 'Unknown format. Use bed, elements, tsv, json, matrix, ars_negative or file.'];
     }
 }
 
@@ -278,10 +282,10 @@ function matrix_species(): ?string
 }
 
 /** The single species of the ARS-negative fragment file, or null if it holds several. */
-function refuted_species(): ?string
+function ars_negative_species(): ?string
 {
     $seen = [];
-    foreach (Data::groupCount('refuted_fragments', ['assembly']) as $g) {
+    foreach (Data::groupCount('ars_negative_fragments', ['assembly']) as $g) {
         $seen[(string) species_of_assembly((string) $g['assembly'])] = true;
     }
 

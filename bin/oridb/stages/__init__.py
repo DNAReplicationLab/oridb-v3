@@ -40,7 +40,7 @@ class Context:
     v2_records: list[dict[str, Any]] = field(default_factory=list)
     v2_sources: list[dict[str, str]] = field(default_factory=list)
     evidence: list[dict[str, str]] = field(default_factory=list)
-    refuted: list[dict[str, str]] = field(default_factory=list)
+    ars_negative_fragments: list[dict[str, str]] = field(default_factory=list)
     retired: list[dict[str, str]] = field(default_factory=list)
     matrix: list[dict[str, str]] = field(default_factory=list)
     calls_table: list[dict[str, str]] = field(default_factory=list)

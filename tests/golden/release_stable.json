@@ -161,7 +161,7 @@
    "strand": "-",
    "sequence": "TTTTATGTTTT",
    "element_class": "A",
-   "element_type": "confirmed"
+   "element_type": "experimentally_defined"
   },
   {
    "accession": "ODB-EL-0099",
@@ -171,7 +171,7 @@
    "strand": "+",
    "sequence": "TTTTATGTTTT",
    "element_class": "A",
-   "element_type": "confirmed"
+   "element_type": "experimentally_defined"
   },
   {
    "accession": "ODB-EL-1658",
@@ -181,7 +181,7 @@
    "strand": "-",
    "sequence": "AAAACAAGAATTTATCAAAGAAA",
    "element_class": "B2",
-   "element_type": "confirmed"
+   "element_type": "experimentally_defined"
   },
   {
    "accession": "ODB-EL-1659",
@@ -191,7 +191,7 @@
    "strand": "-",
    "sequence": "TATATATATATGCTAAAAG",
    "element_class": "B2",
-   "element_type": "confirmed"
+   "element_type": "experimentally_defined"
   },
   {
    "accession": "ODB-EL-1664",
@@ -201,7 +201,7 @@
    "strand": "+",
    "sequence": "AATTTCGTCAAAAATGCT",
    "element_class": "B3",
-   "element_type": "confirmed"
+   "element_type": "experimentally_defined"
   }
  ],
  "published_accessions": [

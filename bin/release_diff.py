@@ -24,7 +24,7 @@ KEYS = {
     'origins.tsv': ('accession',),
     'evidence.tsv': ('accession', 'source_table', 'source_id', 'method'),
     'studies.tsv': ('pmid',),
-    'refuted_fragments.tsv': ('fragment_id',),
+    'ars_negative_fragments.tsv': ('fragment_id',),
     'retired.tsv': ('accession',),
     'v2_sources.tsv': ('accession', 'study'),
     'elements.tsv': ('accession',),

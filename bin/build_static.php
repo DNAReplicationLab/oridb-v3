@@ -140,7 +140,7 @@ foreach (Data::speciesList() as $species) {
     $queries[] = ['format' => 'json', 'species' => $species];
 }
 $queries[] = ['format' => 'matrix'];
-$queries[] = ['format' => 'refuted'];
+$queries[] = ['format' => 'ars_negative'];
 $queries[] = ['format' => 'tsv'];
 $queries[] = ['format' => 'json'];
 foreach (array_keys(Data::release()['files']) as $file) {

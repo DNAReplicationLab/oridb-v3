@@ -387,9 +387,10 @@ if ($acs !== null):
   computed when the page is drawn. No such share is given for B2 elements, because no experimentally
   defined B2 element is scored. The score measures match to the motif and nothing else: a
   high-scoring predicted element has not been shown to do anything, and an experimentally defined
-  element with a weak score is still experimentally defined. (The release file
-  <span class="mono">elements.tsv</span> still carries <span class="mono">motif_score_pct</span>, the
-  position of the score within the range the matrix can reach; pages no longer show it.) B2 elements are scored against the B2
+  element with a weak score is still experimentally defined. (Until 3.0.0-trial.3.2 the release file
+  <span class="mono">elements.tsv</span> also carried <span class="mono">motif_score_pct</span>, the
+  position of the score within the range the matrix can reach; it was dropped because it read as a
+  measure of match quality.) B2 elements are scored against the B2
   matrix, so a B2 score and an A score are not comparable with each other.
   <a href="https://github.com/DNAReplicationLab/oridb-v3/blob/main/docs/acs-motif.md">How the ACS
   matrix was derived</a>.

@@ -250,7 +250,7 @@ def run(ctx) -> None:
     ctx.matrix = matrix
     sc = [o for o in rows if o['species'] in scored]
     new_sites = [o for o in sc if o.get('site_key') and not o['legacy_id']]
-    n_fragments = len(ctx.refuted)
+    n_fragments = len(ctx.ars_negative_fragments)
     fragments_with_a_site = {f"{e['source_table']}:{e['source_id']}" for e in ctx.evidence
                              if e['method'] == 'plasmid (ARS assay, negative)'}
     basis = collections.Counter((o['site_basis'], o['status']) for o in sc)
@@ -273,43 +273,54 @@ def run(ctx) -> None:
     }
     lic, fir = book['licensing'], book['firing']
     P = book['parameters']
+    # How many Confirmed origins would fail the Likely test: stated from the data, so the
+    # sentence cannot disagree with the calibration printed beside it (it once said "one
+    # in three" beside 38%).
+    confirmed = [o for o in sc if o['status'] == 'Confirmed']
+    n_fail = sum(1 for o in confirmed if not meets_likely(o['support_kinds'].split(';')))
+    in_species = (' ' + ' and '.join(sorted({o['species'] for o in confirmed}))
+                  if len({o['species'] for o in confirmed}) == 1 else '')
+    likely_test_failures = ('%d of the %d Confirmed%s origins (%d%%)'
+                            % (n_fail, len(confirmed), in_species.replace('Saccharomyces ', 'S. ')
+                               .replace('Schizosaccharomyces ', 'S. '),
+                               round(100 * n_fail / len(confirmed)) if confirmed else 0))
     rel['tiers'] = {
         'rule': {
             'Confirmed': 'a positive ARS (plasmid) assay or 2D gel record defines this '
                          'origin: one record supports one origin',
-            'Likely': 'no attached assay; the site has a licensing call (MCM, Foss 2024 rank '
+            'Likely': 'no attached assay; the origin has a licensing call (MCM, Foss 2024 rank '
                       '<= %s) and an assigned firing call (an Ok-seq peak)' % lic['rank_max'],
             'Dubious': 'no attached assay; one dataset only: MCM calls with no Ok-seq '
                        'peak, or an Ok-seq peak with no MCM call',
-            V2_CLASS: 'an OriDB v2 record that links to no v3 site; a class, not a tier',
+            V2_CLASS: 'an OriDB v2 record that links to no v3 origin; a class, not a tier',
             'Not assessed': 'no dataset in the registry covers this species yet',
         },
         # The prose every page and document prints, kept beside the rule it describes
         # so the two cannot drift apart (code review D1, D2).
         'definitions': {
-            'Confirmed': 'An individual experiment is recorded for this site: a cloned '
+            'Confirmed': 'An individual experiment is recorded for this origin: a cloned '
                          'fragment let a plasmid replicate in yeast (an [ARS assay]'
                          '(guide.php#g-ars)), or a [2D gel](guide.php#g-2d-gel) examined '
                          'replication intermediates at the chromosomal locus. Each assay '
-                         'record supports one site.',
-            'Likely': 'No such experiment, but both genome-wide datasets that build sites '
+                         'record supports one origin.',
+            'Likely': 'No such experiment, but both genome-wide datasets that build origins '
                       'detect it: [MCM loading (licensing)](guide.php#g-licensing) and '
                       'Ok-seq initiation (firing).',
             'Dubious': 'No such experiment, and only one of the two genome-wide datasets '
-                       'detects this site: MCM loading without firing, or firing without '
+                       'detects this origin: MCM loading without firing, or firing without '
                        'an MCM call. This describes the evidence, not the origin: a '
                        'dormant origin is licensed and rarely fires.',
-            V2_CLASS: 'An OriDB v2 record that no v3 site matches. It keeps its accession '
+            V2_CLASS: 'An OriDB v2 record that no v3 origin matches. It keeps its accession '
                       'so that links and citations still resolve; its v2 tier is shown as '
                       'history. This is not a tier and not a claim that no origin is '
-                      'there: one Confirmed origin in three would not meet the test for '
+                      'there: ' + likely_test_failures + ' would not meet the test for '
                       'Likely either.',
             'Not assessed': 'No genome-wide dataset has yet been scored against origins of '
                             'this species, so the tiers cannot be applied.',
         },
         'confirmed_caveat': 'An ARS assay shows that the cloned fragment *can* act as an '
                             'origin; it does not show that the origin fires in its normal '
-                            'chromosomal context. A Confirmed site is labelled "chromosomal '
+                            'chromosomal context. A Confirmed origin is labelled "chromosomal '
                             'activity observed" where an Ok-seq peak or a 2D gel shows it '
                             'firing in the chromosome, and "plasmid assay only" otherwise.',
         'steps': [
@@ -342,13 +353,13 @@ def run(ctx) -> None:
             'interval or within the support limit of it, and keep their accession there; a '
             'v2 record that positive assays name keeps it on the origin those assays define. '
             'A v2 record that links to no origin is kept, with its accession, as "%s".' % V2_CLASS,
-            'S. pombe has no registered dataset yet: its sites are **Not assessed** unless '
+            'S. pombe has no registered dataset yet: its origins are **Not assessed** unless '
             'Confirmed.',
         ],
-        'refutation': 'a negative ARS assay is carried as the ars_negative flag, never as a '
-                      'tier, and only when one negative fragment or several together span '
-                      'the site; a fragment that covers part of the site is shown without '
-                      'the flag',
+        'ars_negative_rule': 'a negative ARS assay is carried as the ars_negative flag, never '
+                             'as a tier, and only when one negative fragment or several '
+                             'together span the origin; a fragment that covers part of the '
+                             'origin is shown without the flag',
         'datasets': [{k: d[k] for k in DATASET_KEYS} for d in datasets],
         'site_construction': {
             'licensing_dataset': lic['dataset_id'], 'rank_max': int(lic['rank_max']),
@@ -376,7 +387,7 @@ def run(ctx) -> None:
             'n_cannot_link_splits': len(book['constrained_splits']),
             'n_assay_defined': book['n_assay_defined'],
             'n_mcm_calls_joined_to_assay_defined': book['n_calls_joined_to_assays'],
-            'rank_cut_tuned_on': 'Confirmed sites: the rank cut of 500 was chosen against '
+            'rank_cut_tuned_on': 'Confirmed origins: the rank cut of 500 was chosen against '
                                  'Confirmed origins, so their recovery is partly circular',
         },
         'site_basis': {
@@ -409,35 +420,35 @@ def run(ctx) -> None:
             'flags': {
                 'contested': 'a positive ARS assay whose identical fragment was re-tested '
                              'negative',
-                'weak assay only': 'every positive record at the site is a very weak ARS '
+                'weak assay only': 'every positive record at the origin is a very weak ARS '
                                    'assay',
                 NEEDS_CURATION: 'a one-to-many or many-to-one link to OriDB v2 records, or '
-                                'a positive fragment that holds more than one site',
+                                'a positive fragment that holds more than one origin',
             },
         },
         'novel_sites': {'n': len(new_sites),
-                        'rule': 'a site built from calls or assays that links to no OriDB v2 '
+                        'rule': 'an origin built from calls or assays that links to no OriDB v2 '
                                 'record; it takes a new accession, frozen at the freeze gate',
                         'accessions': [o['accession'] for o in new_sites]},
         'counts': {f'{sp} | {st}': n for (sp, st), n in sorted(counts.items())},
         'counts_by_basis': {f'{b} | {st}': n for (b, st), n in sorted(basis.items())},
-        'refuted': {
+        'ars_negative': {
             'n_fragments': n_fragments,
-            'n_fragments_without_a_site': n_fragments - len(fragments_with_a_site),
-            'n_sites_flagged': sum(1 for o in rows if o.get('ars_negative') == 'yes'),
+            'n_fragments_without_an_origin': n_fragments - len(fragments_with_a_site),
+            'n_origins_flagged': sum(1 for o in rows if o.get('ars_negative') == 'yes'),
         },
     }
     rel['support_rule'] = {
-        'limit': 'Where a dataset does not build sites, or for a row its calls did not '
+        'limit': 'Where a dataset does not build origins, or for a row its calls did not '
                  'build, the build finds the dataset\'s nearest call and measures the '
-                 'distance from the site\'s position to the call\'s anchor point. The call '
+                 'distance from the origin\'s position to the call\'s anchor point. The call '
                  'lies within the limit if that distance is within the dataset\'s window '
-                 'plus half the width of the site, the half-width counting for at most %d '
+                 'plus half the width of the origin, the half-width counting for at most %d '
                  'bp.' % SITE_IMPRECISION_CAP_BP,
         'one_call_one_site': 'Every MCM call and every Ok-seq peak belongs to exactly one '
-                             'site, the one it created or joined. Another row that lies '
-                             'within range records the call as held by that site. Reuter '
-                             'calls corroborate every site within range and are never '
+                             'origin, the one it created or joined. Another row that lies '
+                             'within range records the call as held by that origin. Reuter '
+                             'calls corroborate every origin within range and are never '
                              'counted.',
         'anchors': 'Distances are measured in the release\'s 1-based coordinates, to the '
                    'call\'s anchor: the BED thickStart for datasets anchored on a peak, and '
@@ -445,10 +456,10 @@ def run(ctx) -> None:
         'site_imprecision_cap_bp': SITE_IMPRECISION_CAP_BP,
     }
     rel['ars_negative_definition'] = (
-        'Cloned fragments spanning this whole site failed to replicate a plasmid (negative '
+        'Cloned fragments spanning this whole origin failed to replicate a plasmid (negative '
         'ARS assays, one fragment or several together). The flag describes the fragments '
-        'that were tested and is separate from the tier, so a site can be Confirmed and '
-        'flagged at once. A fragment that covers only part of a site is shown without the '
+        'that were tested and is separate from the tier, so an origin can be Confirmed and '
+        'flagged at once. A fragment that covers only part of an origin is shown without the '
         'flag.')
     issue, block = sgd_comparison(rows)
     ctx.issues['sgd'] = [issue]

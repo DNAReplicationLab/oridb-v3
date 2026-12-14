@@ -19,10 +19,10 @@ $release  = Data::release();
 // The evidence matrix, the ARS-negative fragments and the release files are served
 // as they are stored: they are already flat tables, and reshaping would lose the
 // column names and the checksum. Read in chunks, never whole (code review A2).
-if ($format === 'matrix' || $format === 'refuted' || $format === 'file') {
+if ($format === 'matrix' || $format === 'ars_negative' || $format === 'file') {
     $file = match ($format) {
         'matrix' => 'evidence_matrix.tsv',
-        'refuted' => 'refuted_fragments.tsv',
+        'ars_negative' => 'ars_negative_fragments.tsv',
         default => (string) $req['file'],
     };
     header(str_ends_with($file, '.json') ? 'Content-Type: application/json; charset=utf-8'
@@ -107,7 +107,7 @@ if ($format === 'elements') {
     // Column 4 is the accession with the class appended, so a browser labels the
     // feature with what it is; the score carries the evidence, so confirmed and
     // predicted elements shade apart under useScore.
-    $elementShade = ['confirmed' => 1000, 'predicted' => 500];
+    $elementShade = ['experimentally_defined' => 1000, 'predicted' => 500];
     $placed = [];
     foreach (Data::each('elements', ['accession', 'chromosome', 'start', 'end', 'strand', 'element_class', 'element_type'],
                         [['species', '=', (string) $species], ['start', '!=', '']]) as $e) {
@@ -117,7 +117,7 @@ if ($format === 'elements') {
         => [Data::chromosomeRank($a['chromosome']), (int) $a['start']] <=> [Data::chromosomeRank($b['chromosome']), (int) $b['start']]);
     $byClass = [];
     foreach ($placed as $e) {
-        $key = $e['element_class'] . ' ' . $e['element_type'];
+        $key = $e['element_class'] . ' ' . str_replace('_', ' ', $e['element_type']);
         $byClass[$key] = ($byClass[$key] ?? 0) + 1;
     }
     ksort($byClass);
@@ -129,8 +129,9 @@ if ($format === 'elements') {
         . Data::elementAssembly() . "\n";
     echo '# ' . implode(', ', $breakdown) . "\n";
     echo "# BED6, 0-based start, end not included. Column 4 is the element accession with its class\n";
-    echo "# appended; column 5 is 1000 for a confirmed element and 500 for a predicted one. Records\n";
-    echo "# with no position in this assembly are omitted; all fields are in elements.tsv.\n";
+    echo "# appended; column 5 is 1000 for an experimentally defined element and 500 for a predicted\n";
+    echo "# one. Records with no position in this assembly are omitted; all fields are in\n";
+    echo "# elements.tsv.\n";
     echo 'track name="OriDB origin elements" description="OriDB ' . $release['release']
        . ' origin elements" visibility=2 useScore=1' . "\n";
     foreach ($placed as $e) {

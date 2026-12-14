@@ -43,7 +43,7 @@ foreach (Data::speciesList() as $sp) {
     }
     $cases[] = ['api/origins.php', ['species' => $sp]];
 }
-foreach (['tsv', 'json', 'matrix', 'refuted'] as $f) {
+foreach (['tsv', 'json', 'matrix', 'ars_negative', 'refuted'] as $f) {
     $cases[] = ['export.php', ['format' => $f]];
 }
 $cases[] = ['search.php', ['q' => 'ARS1']];

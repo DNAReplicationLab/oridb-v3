@@ -11,7 +11,7 @@
  "n_origins": 1677,
  "n_evidence": 799,
  "n_elements": 1667,
- "n_refuted_fragments": 296,
+ "n_ars_negative_fragments": 296,
  "n_studies": 66,
  "n_v2_sources": 3918,
  "n_matrix_rows": 5616,

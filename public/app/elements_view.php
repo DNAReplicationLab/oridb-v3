@@ -205,7 +205,7 @@ function motif_panel(array $motif, array $elements, int $colw, int $padl, string
           <td class="sc"></td>
         </tr>
         <?php foreach ($elements as $e):
-            $confirmed = $e['element_type'] === 'confirmed';
+            $confirmed = $e['element_type'] === 'experimentally_defined';
             $window = (string) $e['motif_window'];
             $mismatches = 0;
             for ($c = 1; $c <= $width; $c++) {
@@ -351,7 +351,7 @@ function element_overview_svg(array $origin, array $elements, string $domId): st
     $outside = 0;
     foreach ($placed as $e) {
         $class = (string) ($e['element_class'] ?? 'A');
-        $type = $e['element_type'] === 'confirmed' ? 'confirmed' : 'predicted';
+        $type = $e['element_type'] === 'experimentally_defined' ? 'confirmed' : 'predicted';
         $counts[$class][$type] = ($counts[$class][$type] ?? 0) + 1;
         $laneTotals[element_lane($class)]++;
         if ((int) $e['start'] < $oStart || (int) $e['end'] > $oEnd) {
@@ -440,7 +440,7 @@ function element_overview_svg(array $origin, array $elements, string $domId): st
                 $e = $m['e'];
                 $class = $m['class'];
                 $colour = element_colours($class);
-                $type = $e['element_type'] === 'confirmed' ? 'confirmed' : 'predicted';
+                $type = $e['element_type'] === 'experimentally_defined' ? 'confirmed' : 'predicted';
                 $w = $m['x2'] - $m['x1'];
                 $tip = $e['accession'] . ': ' . $class . ' element, ' . element_basis($type) . ', '
                      . $e['chromosome'] . ':' . bp($e['start']) . '-' . bp($e['end'])

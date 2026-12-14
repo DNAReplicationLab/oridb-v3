@@ -634,7 +634,7 @@ function origin_caveats(array $origin, array $evidence): array
  * A motif score as a reader can use it (review R026): the score in bits, and, for an
  * A element, the share of the experimentally defined A elements that score lower. A
  * score below 0 bits is no better than the genome background and is said so in
- * words. The range percentage the build stores (motif_score_pct) is not shown.
+ * words. (The range percentage, motif_score_pct, was dropped from elements.tsv in 3.0.0-trial.3.2.)
  */
 function motif_score_text(array $e): string
 {
@@ -650,7 +650,7 @@ function motif_score_text(array $e): string
     if ($ref === null) {
         $ref = [];
         foreach (Data::each('elements', ['element_class', 'motif_score'],
-                            [['element_type', '=', 'confirmed'], ['motif_score', '!=', '']]) as $x) {
+                            [['element_type', '=', 'experimentally_defined'], ['motif_score', '!=', '']]) as $x) {
             $ref[$x['element_class']][] = (float) $x['motif_score'];
         }
     }
@@ -667,7 +667,7 @@ function motif_score_text(array $e): string
 /** The basis of an element record in words: "experimentally defined" or "predicted" (R031). */
 function element_basis(string $type): string
 {
-    return $type === 'confirmed' ? 'experimentally defined' : ($type === '' ? 'not recorded' : $type);
+    return $type === 'experimentally_defined' ? 'experimentally defined' : ($type === '' ? 'not recorded' : $type);
 }
 
 /**

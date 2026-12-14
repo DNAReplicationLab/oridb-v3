@@ -350,10 +350,10 @@ if ($wrongAssembly !== [] || $noLift > 0) {
     echo "ok    every origin is on the current assembly, with a lift status\n";
 }
 
-// The refuted fragments were published on sacCer1 for one release because the
+// The ARS-negative fragments were published on sacCer1 for one release because the
 // lift step did not know about the file. Coordinates without an assembly are
 // worse than no coordinates.
-$fragments = $readTsv('refuted_fragments.tsv');
+$fragments = $readTsv('ars_negative_fragments.tsv');
 $wrongFragments = [];
 foreach ($fragments as $f) {
     if (($f['assembly'] ?? '') !== 'sacCer3') {
@@ -361,11 +361,11 @@ foreach ($fragments as $f) {
     }
 }
 if ($fragments !== [] && $wrongFragments !== []) {
-    echo 'FAIL  refuted_fragments.tsv is on ' . implode(', ', array_keys($wrongFragments))
+    echo 'FAIL  ars_negative_fragments.tsv is on ' . implode(', ', array_keys($wrongFragments))
        . ", not the current assembly\n";
     $failures++;
 } else {
-    printf("ok    %d refuted fragment(s) on the current assembly\n", count($fragments));
+    printf("ok    %d ARS-negative fragment(s) on the current assembly\n", count($fragments));
 }
 
 // Evidence records: direct evidence must show in the tier, an assay strength is
@@ -421,7 +421,7 @@ if ($unconfirmed !== []) {
     echo "ok    every site with a positive ARS assay or a 2D gel is Confirmed\n";
 }
 if ($orphanNegative !== []) {
-    echo 'FAIL  negative assay(s) absent from refuted_fragments.tsv: '
+    echo 'FAIL  negative assay(s) absent from ars_negative_fragments.tsv: '
        . implode(', ', array_keys($orphanNegative)) . "\n";
     $failures++;
 } else {

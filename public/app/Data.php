@@ -290,9 +290,9 @@ final class Data
     }
 
     /** @return list<array<string,string>> every fragment cloned that did not replicate */
-    public static function refutedFragments(): array
+    public static function arsNegativeFragments(): array
     {
-        return self::table('refuted_fragments');
+        return self::table('ars_negative_fragments');
     }
 
     /** @return array<string,int> site count per tier, in tier order */

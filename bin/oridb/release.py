@@ -79,7 +79,7 @@ def release_date() -> str:
 # The released tables. A build that does not produce every one of them, or produces
 # anything else, has gone wrong: the build directory starts empty, so a step that
 # was skipped shows up here as a missing file rather than as last build's copy.
-TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'refuted_fragments.tsv', 'retired.tsv',
+TABLES = ('origins.tsv', 'evidence.tsv', 'studies.tsv', 'ars_negative_fragments.tsv', 'retired.tsv',
           'v2_sources.tsv', 'elements.tsv', 'evidence_matrix.tsv', 'calls.tsv',
           'v2_associations.tsv')
 # Inputs: every committed file the build reads. Documentation is not an input.
@@ -170,7 +170,7 @@ def data_sources(release: dict) -> list[dict[str, object]]:
              'sc_2D_gel': '2D gel records (S. cerevisiae)', 'sp_2D_gel': '2D gel records (S. pombe)',
              'local_pubmed': 'citation records', 'sc_ori_studies': 'registry of genome-wide studies',
              'sp_ori_studies': 'registry of genome-wide studies',
-             'sc_confirmed_ACS': 'confirmed A elements'}
+             'sc_confirmed_ACS': 'experimentally defined A elements'}
     study_pmid = {}
     for name in ('sc_ori_studies', 'sp_ori_studies'):
         path = ROOT / 'reference' / 'v2' / manifest['tables'][name]['file']
@@ -189,7 +189,7 @@ def data_sources(release: dict) -> list[dict[str, object]]:
                     ('ars_assay_strength.tsv', 'assay strength for v2 records'),
                     ('assay_citations.tsv', 'citations for v2 assay records stored without one'),
                     ('retired_v2_sites.tsv', 'v2 origins withdrawn, and merged into'),
-                    ('origin_accessions.tsv', 'accessions of sites with no v2 record'),
+                    ('origin_accessions.tsv', 'accessions of origins with no v2 record'),
                     ('retirement_releases.tsv', 'the release that first withdrew each '
                                                 'accession the build retires by rule'),
                     ('reuter2024_A_elements.tsv', 'predicted A elements'),
@@ -240,6 +240,13 @@ def write_release(release: dict, build: Path = BUILD) -> None:
     release['files'] = {name: {'md5': hashlib.md5((build / name).read_bytes()).hexdigest(),
                                **digest(build / name), 'rows': rows(build / name)}
                         for name in TABLES}
+    # The data dictionary travels with the data: the website checks every row it serves
+    # against it, renders it on Downloads and types the API's values from it
+    # (public/app/Store.php, downloads.php, api/v1/). Copied from schema/released_tables.json,
+    # which bin/validate_schema.py then checks this build against (bin/build_all.sh).
+    schema = json.loads((ROOT / 'schema' / 'released_tables.json').read_text(encoding='utf-8'))
+    release['schema'] = {'source': 'schema/released_tables.json', 'description': schema['description'],
+                         'types': schema['types'], 'tables': schema['tables']}
     release['data_sources'] = data_sources(release)
     release['inputs'] = inputs()
     release['site_files'] = site_files(build.parent / 'assets')

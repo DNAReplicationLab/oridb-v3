@@ -63,11 +63,11 @@ def blocks(rel: dict) -> dict[str, str]:
         rows.append(f'| {t} | ' + ' | '.join(n(counts.get(f'{s} | {t}', 0)) for s in species) + ' |')
     out['counts'] = '\n'.join([
         f"Release `{rel['release']}`, generated {rel['generated']}: "
-        f"{n(len(origins))} rows in `origins.tsv` (sites, OriDB v2 records that no site "
-        f"matches, and *S. pombe* sites), {n(rel['files']['evidence.tsv']['rows'])} assay "
+        f"{n(len(origins))} rows in `origins.tsv` (origins, OriDB v2 records that no origin "
+        f"matches, and *S. pombe* origins), {n(rel['files']['evidence.tsv']['rows'])} assay "
         f"records, {n(rel['files']['elements.tsv']['rows'])} elements and "
         f"{n(rel['files']['studies.tsv']['rows'])} cited publications. "
-        f"{n(rel['tiers']['novel_sites']['n'])} site(s) have no OriDB v2 record; "
+        f"{n(rel['tiers']['novel_sites']['n'])} origin(s) have no OriDB v2 record; "
         f"{n(rel.get('retired', {}).get('n', 0))} accession(s) have been withdrawn "
         '(`retired.tsv`).', '', *rows])
     basis = rel['tiers'].get('counts_by_basis', {})
@@ -96,15 +96,15 @@ def blocks(rel: dict) -> dict[str, str]:
         ds.append(f"| `{d['dataset_id']}` | {d['study_pmid']} | {d['measures']} | "
                   f"{d['tier_use']} | {d['independent_of_oridb']} | "
                   f"{n(int(d['support_window_bp']))} bp | {d['rank_max'] or '-'} |")
-    ds += ['', '`counts`: counts towards the tier and may create a site. `corroborates`: shown '
-               'beside a site, never counted, never creates or promotes one. `context`: '
+    ds += ['', '`counts`: counts towards the tier and may create an origin. `corroborates`: shown '
+               'beside an origin, never counted, never creates or promotes one. `context`: '
                'recorded in the evidence matrix, excluded from the tier.']
     out['datasets'] = '\n'.join(ds)
 
     matrix = read_tsv('evidence_matrix.tsv')
     sup = collections.Counter(m['dataset_id'] for m in matrix if m['supported'] == 'yes')
     held = collections.Counter(m['dataset_id'] for m in matrix if m['held_by'])
-    sc = ['| dataset | rows supported | calls held by another site |', '|---|---:|---:|']
+    sc = ['| dataset | rows supported | calls held by another origin |', '|---|---:|---:|']
     for d in rel['tiers']['datasets']:
         sc.append(f"| `{d['dataset_id']}` | {n(sup[d['dataset_id']])} | {n(held[d['dataset_id']])} |")
     out['support-counts'] = '\n'.join(sc)
@@ -124,7 +124,7 @@ def blocks(rel: dict) -> dict[str, str]:
     out['data-sources'] = '\n'.join(src)
 
     els = [e for e in read_tsv('elements.tsv') if e['element_class'] == 'A']
-    groups = [('confirmed', [e for e in els if e['element_type'] == 'confirmed'])]
+    groups = [('experimentally defined', [e for e in els if e['element_type'] == 'experimentally_defined'])]
     for t in sorted({e['source_table'] for e in els if e['element_type'] == 'predicted'}):
         groups.append((f'predicted, {t}', [e for e in els if e['element_type'] == 'predicted'
                                            and e['source_table'] == t]))
@@ -132,8 +132,7 @@ def blocks(rel: dict) -> dict[str, str]:
     sc_rows = ['| A elements | n | scored | median score |', '|---|---:|---:|---:|']
     for label, g in groups:
         scored = [e for e in g if e['motif_score']]
-        med = (f"{statistics.median(float(e['motif_score']) for e in scored):.2f} bits "
-               f"({statistics.median(int(e['motif_score_pct']) for e in scored):.0f}%)"
+        med = (f"{statistics.median(float(e['motif_score']) for e in scored):.2f} bits"
                if scored else '-')
         sc_rows.append(f'| {label} | {n(len(g))} | {n(len(scored))} | {med} |')
     unscored = sum(1 for e in els if not e['motif_score'])

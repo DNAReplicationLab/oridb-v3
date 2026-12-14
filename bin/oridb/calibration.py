@@ -115,7 +115,7 @@ def random_rate(ctx, meets_likely) -> dict:
         'population': 'OriDB v2 records that v2 did not call Confirmed',
         'n_records': len(records), 'placements': n, 'per_record': PLACEMENTS, 'seed': SEED,
         'datasets': [d['dataset_id'] for d in counting],
-        'calls_excluded': 'calls held by a Confirmed site',
+        'calls_excluded': 'calls held by a Confirmed origin',
         'rate_pct': round(100 * hits / n, 2) if n else None,
         'expected_by_chance': round(hits / n * len(records), 1) if n else None,
         'observed_meeting_the_rule': observed,
@@ -155,13 +155,13 @@ def sweep(ctx) -> dict:
         run_stages(sub, SWEEP_STAGES, quiet=True)
         rows.append({'rank_max': cut, **_summary(sub)})
     return {'dataset': lic['dataset_id'], 'shipped_rank_max': int(lic['rank_max']),
-            'applies_to': 'site creation and support (one cut)', 'cuts': rows}
+            'applies_to': 'origin creation and support (one cut)', 'cuts': rows}
 
 
 def calibrate(ctx, release_id: str, meets_likely) -> dict:
     return {'release': release_id,
             'rule': 'Likely: an MCM call (Foss 2024, rank within the cut) and an assigned '
-                    'Ok-seq peak at a site with no attached assay (release.json tiers.steps).',
+                    'Ok-seq peak at an origin with no attached assay (release.json tiers.steps).',
             'sensitivity_on_confirmed': sensitivity(ctx, meets_likely),
             'random_placement': random_rate(ctx, meets_likely),
             'threshold_sweep': sweep(ctx),

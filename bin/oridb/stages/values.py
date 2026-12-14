@@ -105,18 +105,18 @@ def run(ctx) -> None:
                         'measured in reference/calls/study_resolution.csv: the derivative peak for an '
                         'Ok-seq initiation zone, and the midpoint of the 1-minute band for a '
                         'timing peak.',
-            'tolerance': 'The dataset\'s support window plus the site\'s own half-width, '
+            'tolerance': 'The dataset\'s support window plus the origin\'s own half-width, '
                          'capped at %d bp - the same tolerance() the tier uses. The window '
                          'is the assay\'s positional error; the capped half-width is how '
-                         'imprecisely OriDB v2 located the site. See '
+                         'imprecisely OriDB v2 located the origin. See '
                          'docs/history/site-definition-and-support.md.' % SITE_IMPRECISION_CAP_BP,
-            'one_call_one_site': 'A call supplies the nearest site it supports and no other, '
+            'one_call_one_site': 'A call supplies the nearest origin it supports and no other, '
                                  'so no value is attributed from a call that belongs to a '
-                                 'neighbour. The site that lost it records which site holds '
+                                 'neighbour. The origin that lost it records which origin holds '
                                  'it, and its page says so rather than reporting no call.',
             'why_not_a_stricter_rule': 'The value layer used to apply its own test - '
                                        'mutually nearest, within a flat per-assay cap - on '
-                                       'the argument that attributing a number to a site is '
+                                       'the argument that attributing a number to an origin is '
                                        'a stronger claim than saying a dataset supports it. '
                                        'That is true, but two rules produced two answers on '
                                        'one page and disagreed by 1 bp on every distance. '

@@ -2,6 +2,18 @@
 declare(strict_types=1);
 require_once __DIR__ . '/app/bootstrap.php';
 
+// Until 3.0.0-trial.3.2 the ARS-negative filter was the parameter "refuted" (site review
+// R016). An old link is answered with a permanent redirect to the same view.
+if (isset($_GET['refuted']) && !defined('ORIDB_STATIC')) {
+    $query = [];
+    foreach ($_GET as $k => $v) {
+        $query[$k === 'refuted' ? 'ars_negative' : $k] = $v;
+    }
+    http_response_code(301);
+    header('Location: ' . u('browse.php', $query));
+    exit;
+}
+
 $speciesList = Data::speciesList();
 $species = isset($_GET['species']) && in_array($_GET['species'], $speciesList, true)
     ? (string) $_GET['species']
@@ -11,11 +23,11 @@ $chromosome = isset($_GET['chr']) && in_array($_GET['chr'], $chromosomes, true) 
 
 $tiers   = array_keys(Data::tierCounts($species));
 $tier    = isset($_GET['tier']) && in_array($_GET['tier'], $tiers, true) ? (string) $_GET['tier'] : '';
-// The ARS-negative flag (URL parameter "refuted", kept so old links work) is orthogonal to the tier: a site can be Confirmed and ARS-negative.
-$refuted = in_array($_GET['refuted'] ?? '', ['yes', 'no'], true) ? (string) $_GET['refuted'] : '';
+// The ARS-negative flag is orthogonal to the tier: an origin can be Confirmed and ARS-negative.
+$arsNegative = in_array($_GET['ars_negative'] ?? '', ['yes', 'no'], true) ? (string) $_GET['ars_negative'] : '';
 
 $filter  = Data::originFilter(species: $species, chromosome: $chromosome ?: null,
-                       tier: $tier ?: null, arsNegative: $refuted ?: null);
+                       tier: $tier ?: null, arsNegative: $arsNegative ?: null);
 $counts  = Data::tierCounts($species);
 $perPage = 100;
 $nRows   = Data::count('origins', $filter);
@@ -65,11 +77,11 @@ require ORIDB_APP_DIR . '/header.php';
     </select>
   </div>
   <div>
-    <label for="refuted">ARS-negative flag</label>
-    <select name="refuted" id="refuted">
+    <label for="ars_negative">ARS-negative flag</label>
+    <select name="ars_negative" id="ars_negative">
       <option value="">either</option>
-      <option value="yes"<?= $refuted === 'yes' ? ' selected' : '' ?>>flagged ARS-negative</option>
-      <option value="no"<?= $refuted === 'no' ? ' selected' : '' ?>>not flagged</option>
+      <option value="yes"<?= $arsNegative === 'yes' ? ' selected' : '' ?>>flagged ARS-negative</option>
+      <option value="no"<?= $arsNegative === 'no' ? ' selected' : '' ?>>not flagged</option>
     </select>
   </div>
   <button type="submit">Apply</button>
@@ -115,10 +127,10 @@ require ORIDB_APP_DIR . '/header.php';
 
 <div class="pager">
   <?php if ($page > 1): ?>
-    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'refuted' => $refuted, 'page' => $page - 1])) ?>">&larr; Previous</a>
+    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'ars_negative' => $arsNegative, 'page' => $page - 1])) ?>">&larr; Previous</a>
   <?php endif; ?>
   <?php if ($page < $pages): ?>
-    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'refuted' => $refuted, 'page' => $page + 1])) ?>">Next &rarr;</a>
+    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'ars_negative' => $arsNegative, 'page' => $page + 1])) ?>">Next &rarr;</a>
   <?php endif; ?>
 </div>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

@@ -635,7 +635,7 @@ if ($elements !== []) {
   <thead><tr><th scope="col">Class</th><th scope="col">Locus</th><th scope="col">Basis</th><th scope="col">Records and studies</th></tr></thead>
   <tbody>
   <?php foreach ($loci as $l):
-      $defined = array_filter($l['records'], static fn (array $e): bool => $e['element_type'] === 'confirmed'); ?>
+      $defined = array_filter($l['records'], static fn (array $e): bool => $e['element_type'] === 'experimentally_defined'); ?>
     <tr<?= $defined !== [] ? ' class="conf"' : '' ?>>
       <th scope="row"><?= h($l['class']) ?></th>
       <td class="mono"><?= h($l['chromosome']) ?>:<?= h(bp($l['start'])) ?>&ndash;<?= h(bp($l['end'])) ?></td>
@@ -699,7 +699,7 @@ if ($elements !== []) {
                <th scope="col">Class</th><th scope="col">Basis</th><th scope="col">Sequence</th><th scope="col">Study</th><th scope="col">Placement</th></tr></thead>
     <tbody>
     <?php foreach ($elements as $e): ?>
-      <tr<?= $e['element_type'] === 'confirmed' ? ' class="conf"' : '' ?>>
+      <tr<?= $e['element_type'] === 'experimentally_defined' ? ' class="conf"' : '' ?>>
         <th scope="row" class="mono"><?= h($e['accession']) ?></th>
         <td class="mono"><?= $e['start'] !== '' ? h($e['chromosome']) . ':' . h(bp($e['start'])) . '&ndash;' . h(bp($e['end'])) : empty_mark('not recorded') ?></td>
         <td class="num"><?= h($e['length']) ?>&nbsp;bp</td>

@@ -43,12 +43,20 @@ from ..coords import CHR_NUM, ROMAN
 from ..genome import load_fasta_dir, rc
 from ..paths import ASSETS_OUT, ROOT
 
+# The evidence class of an element is experimentally defined or predicted (site review
+# R031; released as these values since 3.0.0-trial.3.2, which renamed "confirmed" so
+# that the word belongs to the origin tier alone). Input tables may still say
+# "confirmed"; it is read as DEFINED.
+DEFINED = 'experimentally_defined'
+PREDICTED = 'predicted'
+ELEMENT_TYPE_IN = {'confirmed': DEFINED, DEFINED: DEFINED, PREDICTED: PREDICTED}
+
 # element table -> (evidence class, study-level PubMed ID, source assembly per the v2 audit)
 # sc_confirmed_ACS is the exception: it cites a study PER RECORD, in its own
 # pubmed_id column, across 18 different papers. Those citations are used in
 # preference to any table-level one.
 TABLES = {
-    'sc_confirmed_ACS':     ('confirmed', '',         'sacCer1'),
+    'sc_confirmed_ACS':     (DEFINED, '',         'sacCer1'),
     'Nieduszynski2006_ACS': ('predicted', '16847347', 'sacCer1'),
     'Eaton2010_ACS':        ('predicted', '20351051', 'sacCer1'),
     'Xu2006_ACS':           ('predicted', '17067396', 'sacCer2'),
@@ -272,10 +280,9 @@ def run(ctx) -> None:
                 records.append({
                     'sequence': seq,
                     # Keep the agreed vocabulary: element_type is evidence
-                    # (confirmed | predicted); the class lives in element_class.
-                    'element_type': ((row.get('element_type') or '').strip()
-                                     if (row.get('element_type') or '').strip()
-                                     in ('confirmed', 'predicted') else 'predicted'),
+                    # (experimentally defined | predicted); the class lives in element_class.
+                    'element_type': ELEMENT_TYPE_IN.get((row.get('element_type') or '').strip(),
+                                                        PREDICTED),
                     'element_class': cls,
                     'study_pmid': REUTER_PMID,
                     'source_table': 'Reuter2024_' + cls,
@@ -310,9 +317,8 @@ def run(ctx) -> None:
                     continue
                 records.append({
                     'sequence': seq,
-                    'element_type': ((row.get('element_type') or '').strip()
-                                     if (row.get('element_type') or '').strip()
-                                     in ('confirmed', 'predicted') else 'confirmed'),
+                    'element_type': ELEMENT_TYPE_IN.get((row.get('element_type') or '').strip(),
+                                                        DEFINED),
                     'element_class': (row.get('element_class') or '').strip(),
                     'study_pmid': (row.get('study_pmid') or '').strip(),
                     'source_table': LIT_B_TABLE,
@@ -490,10 +496,10 @@ def run(ctx) -> None:
 
     # ---- derive the matrix from the well-anchored confirmed elements ----------
     train = [r for r in placed
-             if r['element_class'] == 'A' and r['element_type'] == 'confirmed'
+             if r['element_class'] == 'A' and r['element_type'] == DEFINED
              and r['motif_window']]
     excluded = [r['accession'] for r in placed + unplaced
-                if r['element_class'] == 'A' and r['element_type'] == 'confirmed'
+                if r['element_class'] == 'A' and r['element_type'] == DEFINED
                 and not r['motif_window']]
     bases = 'ACGT'
     background = {b: 0.0 for b in bases}
@@ -530,17 +536,13 @@ def run(ctx) -> None:
         return 'n'
     consensus = ''.join(consensus_letter(f) for f in freqs)
 
-    best = sum(max(w.values()) for w in weights)
-    worst = sum(min(w.values()) for w in weights)
     for r in placed + unplaced:
         r['motif_score'] = ''
-        r['motif_score_pct'] = ''
         if r['element_class'] != 'A':
             continue
         if r['motif_window']:
             sc = sum(weights[i][b] for i, b in enumerate(r['motif_window']))
             r['motif_score'] = f'{sc:.2f}'
-            r['motif_score_pct'] = str(int(round(100 * (sc - worst) / (best - worst))))
 
     write_logo(ASSETS_OUT / 'acs_logo.svg', freqs, info, bases)
 
@@ -560,14 +562,13 @@ def run(ctx) -> None:
         b2_weights.append({b: math.log2(f[b] / background[b]) for b in bases})
         b2_info.append(sum(f[b] * math.log2(f[b] / background[b]) for b in bases))
     b2_consensus = ''.join(consensus_letter(f) for f in b2_freqs)
-    b2_best = sum(max(w.values()) for w in b2_weights)
-    b2_worst = sum(min(w.values()) for w in b2_weights)
     for r in placed + unplaced:
         if r['element_class'] != 'B2' or not r['motif_window']:
             continue
         sc = sum(b2_weights[i][base] for i, base in enumerate(r['motif_window']))
+        # The score's place in the matrix's range (motif_score_pct) is no longer
+        # released: it misread as match quality (site review R026).
         r['motif_score'] = f'{sc:.2f}'
-        r['motif_score_pct'] = str(int(round(100 * (sc - b2_worst) / (b2_best - b2_worst))))
     if b2:
         write_logo(ASSETS_OUT / 'b2_logo.svg', b2_freqs, b2_info, bases)
 
@@ -578,7 +579,7 @@ def run(ctx) -> None:
               'source_chromosome', 'source_start', 'source_end', 'source_strand',
               'source_name', 'score', 'source_offset', 'acs_offset', 'core_index',
               'published_start', 'published_end',
-              'core_match', 'motif_score', 'motif_score_pct', 'motif_window']
+              'core_match', 'motif_score', 'motif_window']
     ctx.elements = placed + unplaced
     ctx.notes['element_header'] = header
     # Every study the element layer cites needs a citation record; the release
@@ -592,7 +593,7 @@ def run(ctx) -> None:
         'window': f'-{MOTIF_UP} to +{MOTIF_UP + MOTIF_CORE - 1 + MOTIF_DOWN - MOTIF_UP}',
         'core_columns': [MOTIF_UP + 1, MOTIF_UP + MOTIF_CORE],
         'consensus': consensus,
-        'derivation': 'Position weight matrix built from the experimentally confirmed A '
+        'derivation': 'Position weight matrix built from the experimentally defined A '
                       'elements, extended into sacCer3 either side of the 11 bp core. The '
                       'window was chosen by information content, not assumed: it runs from '
                       '3 bp upstream of the core to 19 bp downstream, and includes the WTW '
