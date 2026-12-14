@@ -23,8 +23,14 @@ jobs:
           php-version: ${{ matrix.php }}
       - name: Lint
         run: find public bin -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Smoke test
-        run: php bin/smoke_test.php
+      - name: Smoke test (the SQLite store, which the website uses where it can)
+        run: ORIDB_STORE=sqlite php bin/smoke_test.php
+      - name: Smoke test (the flat-file store, the fallback)
+        run: ORIDB_STORE=tsv php bin/smoke_test.php
+      - name: Both stores give the same website (code review A3)
+        run: php tests/store_equivalence.php
+      - name: Every request stays under 128 MB on a tenfold synthetic release (code review A2)
+        run: python3 tests/scale_test.py --store sqlite
       - name: Verify release.json checksums (tables, inputs, site files)
         run: php bin/refresh_release_checksums.php --check
 
@@ -60,8 +66,10 @@ jobs:
         run: pyflakes bin tests
       - name: Stored ranks match stored values
         run: python3 bin/build_origin_ranks.py --check
-      - name: Golden values, committed release
+      - name: Golden values, committed release (pages, exports and API v1)
         run: python3 tests/golden_values.py --pages
+      - name: Golden values, with the flat-file store
+        run: ORIDB_STORE=tsv python3 tests/golden_values.py --pages
       - name: README and docs match release.json
         run: python3 bin/render_docs.py --check
       - name: A changed table needs a new release identifier; every accession resolves
