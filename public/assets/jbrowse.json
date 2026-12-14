@@ -108,7 +108,7 @@
                     "sacCer3"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.3.1 records on sacCer3"
+                    "OriDB 3.0.0-trial.3.2 records on sacCer3"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
@@ -131,12 +131,12 @@
                 "type": "FeatureTrack",
                 "trackId": "sacCer3-ov_elements",
                 "name": "Elements (OriDB)",
-                "description": "OriDB v3 origin elements: A in blue, B2 and B3 in brown; dark confirmed, pale predicted",
+                "description": "OriDB v3 origin elements: A in blue, B2 and B3 in brown; dark experimentally defined, pale predicted",
                 "assemblyNames": [
                     "sacCer3"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.3.1 records on sacCer3"
+                    "OriDB 3.0.0-trial.3.2 records on sacCer3"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
@@ -151,7 +151,7 @@
                         "height": 120,
                         "renderer": {
                             "type": "SvgFeatureRenderer",
-                            "color1": "jexl:get(feature,'elementClass')=='A'?(get(feature,'evidence')=='confirmed'?'#15467f':'#b7d0e8'):(get(feature,'evidence')=='confirmed'?'#8a4a12':'#f0cea4')",
+                            "color1": "jexl:get(feature,'elementClass')=='A'?(get(feature,'evidence')=='experimentally_defined'?'#15467f':'#b7d0e8'):(get(feature,'evidence')=='experimentally_defined'?'#8a4a12':'#f0cea4')",
                             "outline": "jexl:get(feature,'elementClass')=='A'?'#15467f':'#8a4a12'",
                             "displayMode": "compact",
                             "showLabels": false
@@ -161,19 +161,19 @@
             },
             {
                 "type": "FeatureTrack",
-                "trackId": "sacCer3-oridb_v3_refuted",
+                "trackId": "sacCer3-oridb_v3_ars_negative",
                 "name": "ARS-neg (OriDB)",
-                "description": "Fragments that were cloned and did not support autonomous replication; a flag on the sites inside them, never a tier",
+                "description": "Fragments that were cloned and did not support autonomous replication; a flag on the origins inside them, never a tier",
                 "assemblyNames": [
                     "sacCer3"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.3.1 records on sacCer3"
+                    "OriDB 3.0.0-trial.3.2 records on sacCer3"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
                     "bigBedLocation": {
-                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/refuted_fragments.bb"
+                        "uri": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/oridb_v3/ars_negative_fragments.bb"
                     }
                 }
             },
@@ -1673,7 +1673,7 @@
                     "ASM294v2"
                 ],
                 "category": [
-                    "OriDB 3.0.0-trial.3.1 records on ASM294v2"
+                    "OriDB 3.0.0-trial.3.2 records on ASM294v2"
                 ],
                 "adapter": {
                     "type": "BigBedAdapter",
