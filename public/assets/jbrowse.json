@@ -808,7 +808,7 @@
                 "type": "FeatureTrack",
                 "trackId": "sacCer3-ov_init",
                 "name": "IZ (McGuffee)",
-                "description": "Initiation zones called from the Okazaki-fragment initiation signal (McGuffee et al. 2013), shaded by efficiency (OEM)",
+                "description": "Initiation zones from the Okazaki-fragment initiation signal (McGuffee et al. 2013): the call is the peak; zone width (median 4.75 kb) is set by smoothing; shaded by efficiency (OEM)",
                 "assemblyNames": [
                     "sacCer3"
                 ],

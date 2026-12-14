@@ -682,7 +682,7 @@
                                 {
                                     "track": "ov_init",
                                     "shortLabel": "IZ (McGuffee)",
-                                    "longLabel": "Initiation zones called from the Okazaki-fragment initiation signal (McGuffee et al. 2013), shaded by efficiency (OEM)",
+                                    "longLabel": "Initiation zones from the Okazaki-fragment initiation signal (McGuffee et al. 2013): the call is the peak; zone width (median 4.75 kb) is set by smoothing; shaded by efficiency (OEM)",
                                     "type": "bigBed 8 +",
                                     "file": "okseq.initiation_sites.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.initiation_sites.bb",
@@ -819,7 +819,7 @@
                                 {
                                     "track": "mcguffee2013_init_sites",
                                     "shortLabel": "IZ (McGuffee)",
-                                    "longLabel": "Initiation zones called from Okazaki fragment directionality (McGuffee et al. 2013, re-analysed by OriDB); score = 1000 x OEM",
+                                    "longLabel": "Initiation zones from Okazaki fragment directionality (McGuffee et al. 2013, re-analysed by OriDB): the call is the peak; zone width (median 4.75 kb) is set by smoothing; score = 1000 x OEM",
                                     "type": "bigBed 8 +",
                                     "file": "okseq.initiation_sites.bb",
                                     "url": "https://dnareplicationlab.github.io/oridb-data-hub/sacCer3/mcguffee2013/okseq.initiation_sites.bb",
