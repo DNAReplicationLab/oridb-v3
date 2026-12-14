@@ -703,6 +703,29 @@ function element_loci(array $elements): array
  * a prediction from sequence. The two "derived" readings are the site review's
  * (R025, with reference/calls/study_resolution.csv for Crabbe 2010).
  */
+/**
+ * The method of an OriDB v2 genome-wide mapping study, in a few words, from v2's own
+ * description of it (Studies, review R102). A description this does not recognise is
+ * shown as v2 gave it.
+ */
+function v2_method_label(string $study, string $description): string
+{
+    $d = strtolower($description);
+    $what = match (true) {
+        str_contains($d, 'at-rich') => 'A+T-rich islands (sequence prediction)',
+        str_contains($d, 'immunoprecipitation') && str_contains($d, 'orc') && str_contains($d, 'mcm') => 'ORC and MCM ChIP-chip',
+        str_contains($d, 'immunoprecipitation') && str_contains($d, 'orc') => 'ORC ChIP-chip',
+        str_contains($d, 'immunoprecipitation') && str_contains($d, 'mcm') => 'MCM ChIP-chip',
+        str_contains($d, 'brdu') => 'BrdU incorporation in HU (ChIP-chip)',
+        str_contains($d, 'single stranded') => 'ssDNA in HU (microarray)',
+        str_contains($d, 'copy number') && str_contains($d, 'hu') => 'copy number in HU (microarray)',
+        str_contains($d, 'early replicating') || str_contains($d, 'copy number') => 'replication timing (microarray)',
+        default => rtrim(str_replace('`', '', $description), '.'),
+    };
+
+    return $what . ' (OriDB v2 mapping)';
+}
+
 function v2_study_kind(string $study): string
 {
     return [
