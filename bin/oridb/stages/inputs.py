@@ -65,8 +65,9 @@ class Inputs:
 
 def check_parameters(datasets: list[dict[str, str]]) -> None:
     """The registry repeats two of the site-construction parameters, which are set in
-    bin/oridb/release.py (SITE_PARAMETERS): the licensing dataset's rank cut and the
-    firing dataset's window. Stop if they disagree, so that there is one value."""
+    bin/oridb/release.py (SITE_PARAMETERS): the licensing dataset's rank cut
+    (foss_rank_max) and the firing dataset's window, which is the Ok-seq reach
+    (okseq_reach_bp). Stop if they disagree, so that there is one value."""
     P = SITE_PARAMETERS
     for d in datasets:
         if d['species'] != 'Saccharomyces cerevisiae' or d['tier_use'] != 'counts':
@@ -75,10 +76,10 @@ def check_parameters(datasets: list[dict[str, str]]) -> None:
             raise SystemExit(f"reference/datasets.tsv: {d['dataset_id']} rank_max "
                              f"{d['rank_max']}, but SITE_PARAMETERS foss_rank_max is "
                              f"{P['foss_rank_max']} (bin/oridb/release.py)")
-        if d['role'] == 'firing' and int(d['support_window_bp']) != P['okseq_half_width_bp']:
+        if d['role'] == 'firing' and int(d['support_window_bp']) != P['okseq_reach_bp']:
             raise SystemExit(f"reference/datasets.tsv: {d['dataset_id']} support_window_bp "
                              f"{d['support_window_bp']}, but SITE_PARAMETERS "
-                             f"okseq_half_width_bp is {P['okseq_half_width_bp']} "
+                             f"okseq_reach_bp is {P['okseq_reach_bp']} "
                              '(bin/oridb/release.py)')
 
 

@@ -42,27 +42,64 @@ RELEASE_DATE = '2026-12-11'
 
 
 # How S. cerevisiae origins are built from the assays and the genome-wide calls
-# (3.0.0-trial.3.1; curator decisions of 11 Dec 2026). This is the one place these
-# values are set: the build reads them from here, records them in release.json
-# (tiers.site_construction.parameters), and the Methods page quotes them from there.
-# The registry (reference/datasets.tsv) repeats the rank cut (rank_max) and the Ok-seq
-# window (support_window_bp) because the support rule reads them per dataset; the
-# inputs stage stops the build if either disagrees with this table.
+# (3.0.0-trial.3.1, curator decisions of 11 Dec 2026; one distance per pairing since
+# 3.0.0-trial.3.2, curator decisions of 14 Dec 2026 on the item 7 analysis). This is the
+# one place these values are set: the build reads them from here, records them in
+# release.json (tiers.site_construction.parameters, with PARAMETER_BASIS), and the
+# Methods page quotes them from there. The registry (reference/datasets.tsv) repeats the
+# rank cut (rank_max) and the Ok-seq reach (support_window_bp) because the support rule
+# reads them per dataset; the inputs stage stops the build if either disagrees with this
+# table.
 SITE_PARAMETERS = {
     # Foss 2024 MCM ChEC calls used: rank 1 (strongest) to this rank.
     'foss_rank_max': 500,
     # A Foss call's functional interval is the call +/- this many bp: the 75th
     # percentile of the call's distance from the ACS centre (86 bp), rounded.
     'mcm_half_width_bp': 90,
-    # An Ok-seq peak's functional interval is the peak +/- this many bp, the Ok-seq
-    # positional error. Under review: measured against the ACS, the 75th percentile is
-    # about 480 bp and the 90th about 780-920 bp.
-    'okseq_half_width_bp': 1160,
-    # Single linkage: Foss calls at most this far apart are one origin, and a Foss call
-    # at most this far from an assay-defined origin's fragment joins it. Under review.
-    'merge_distance_bp': 1160,
+    # Foss call to Foss call: single linkage among the calls that join no assay-defined
+    # origin. Calls inside one positive ARS fragment lie 480-1,039 bp apart; calls at two
+    # distinct Confirmed origins lie at least 1,228 bp apart. 1,160 bp falls in the gap.
+    'foss_merge_bp': 1160,
+    # Foss call to an assay-defined origin: a call joins the NEAREST such origin when it
+    # lies within this many bp of the origin's fragment (0 inside), by its own distance
+    # only (no chaining through another call). Calls lie closer to a fragment than chance
+    # places them only up to about 750 bp.
+    'foss_fragment_reach_bp': 750,
+    # Ok-seq peak to origin: a peak joins the NEAREST origin whose interval lies within
+    # this many bp of it, about the 95th percentile of the peak-to-ACS distance (822-977
+    # bp). Also the Ok-seq dataset's support_window_bp in reference/datasets.tsv.
+    'okseq_reach_bp': 1000,
+    # An Ok-seq-only origin's interval is its peak +/- this many bp: the 75th percentile of
+    # the peak-to-ACS distance (452-463 bp), rounded. Ok-seq peaks are never merged with
+    # each other: one peak, one Ok-seq-only origin (no two peaks lie closer than 5 kb, and
+    # the build stops if two such intervals would overlap).
+    'okseq_half_width_bp': 500,
 }
-UNDER_REVIEW = ('okseq_half_width_bp', 'merge_distance_bp')
+# What each value rests on, recorded beside it in release.json.
+PARAMETER_BASIS = {
+    'foss_rank_max': 'Foss 2024 MCM calls used, by rank (1 = strongest); the cut was chosen '
+                     'against Confirmed origins',
+    'mcm_half_width_bp': "a Foss call's interval is the call +/- this: the 75th percentile of "
+                         "the call's distance from the ACS centre (86 bp), rounded",
+    'foss_merge_bp': 'Foss call to Foss call, single linkage among calls that join no '
+                     'assay-defined origin: calls within one positive ARS fragment lie '
+                     '480-1,039 bp apart, and calls at two distinct Confirmed origins at '
+                     'least 1,228 bp apart',
+    'foss_fragment_reach_bp': "Foss call to an assay-defined origin: a call joins the nearest "
+                              "such origin when it lies within this of the origin's fragment "
+                              '(0 inside), by its own distance, never through another call; '
+                              'beyond about 750 bp calls lie no closer to fragments than '
+                              'chance places them',
+    'okseq_reach_bp': 'Ok-seq peak to origin: a peak joins the nearest origin whose interval '
+                      'lies within this of it; about the 95th percentile of the peak-to-ACS '
+                      'distance (822-977 bp). Also the Ok-seq support window and v2-link '
+                      'window',
+    'okseq_half_width_bp': "an Ok-seq-only origin's interval is its peak +/- this: the 75th "
+                           'percentile of the peak-to-ACS distance (452-463 bp), rounded. Ok-seq '
+                           'peaks are never merged with each other',
+}
+# Parameters still under review (none since 3.0.0-trial.3.2).
+UNDER_REVIEW: tuple[str, ...] = ()
 
 
 def release_date() -> str:

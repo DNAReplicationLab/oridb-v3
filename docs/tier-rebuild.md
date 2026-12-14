@@ -61,17 +61,27 @@ interval (curator decisions of 11 December 2026). `start` and `end` in `origins.
 that functional interval; `interval_basis` and `position_basis` say how each row's
 interval and position were set. The parameters are set once, in
 `bin/oridb/release.py` (`SITE_PARAMETERS`), and recorded in `release.json`
-(`tiers.site_construction.parameters`); the merge distance and the Ok-seq half-width are
-under review.
+(`tiers.site_construction.parameters`, with what each value rests on). Since
+3.0.0-trial.3.2 each pairing of datasets has its own distance (curator decisions of 14
+December 2026, on the item 7 measurements of positional error and chance joins):
+
+| pairing | parameter | value | basis |
+|---|---|---:|---|
+| Foss call to Foss call (single linkage, calls that join no assay-defined origin) | `foss_merge_bp` | 1,160 bp | calls within one positive ARS fragment lie 480-1,039 bp apart; calls at two distinct Confirmed origins at least 1,228 bp apart |
+| Foss call to an assay-defined origin's fragment | `foss_fragment_reach_bp` | 750 bp | beyond about 750 bp, calls lie no closer to fragments than chance places them; no chaining, nearest origin only |
+| Ok-seq peak to an origin's interval | `okseq_reach_bp` | 1,000 bp | about the 95th percentile of the peak-to-ACS distance (822-977 bp); also the Ok-seq `support_window_bp` and v2-link window |
+| Ok-seq-only origin interval | `okseq_half_width_bp` | +/- 500 bp | the 75th percentile of the peak-to-ACS distance (452-463 bp) |
+| Ok-seq peak to Ok-seq peak | none | - | peaks lie at least 5 kb apart; the build stops if two Ok-seq-only intervals would overlap |
+| Foss call interval | `mcm_half_width_bp` | +/- 90 bp | the 75th percentile of the call-to-ACS distance (86 bp) |
 
 | step | rule | where |
 |---|---|---|
 | assay-defined origins | Positive plasmid ARS assays (v2 `sc_cloned_ori`, and Liachko et al. 2013 Table S3, `Liachko2013_S3`: manual assays of single fragments, not ARS-seq) and positive 2D gels, at every strength grade. The records that name one v2 record are one origin (by the record's `name`, a curated row's `site`, or, for a record with no name, the v2 record it overlaps most). Interval: the smallest positive ARS fragment, or the smallest 2D-gel fragment where there is no ARS record. Position: the best-ranked Foss call if it lies inside the fragment, otherwise the fragment's midpoint. High-throughput ARS-seq never defines an origin. | `sites` (`assay_groups`, `defining_fragment`) |
-| MCM calls | Foss 2024 calls of rank <= `foss_rank_max` (500). A call joins the nearest assay-defined origin within `merge_distance_bp` (1,160 bp) of its fragment (0 inside) or of a call that has joined it; the fragment stays the interval. The other calls merge by single linkage at `merge_distance_bp` into MCM origins: interval first call - `mcm_half_width_bp` (90 bp) to last call + 90 bp; position the best-ranked call. A call never joins two assay-defined origins. | `sites` (`join_assay_origins`, `mcm_loci`) |
-| Ok-seq | Each McGuffee 2013 peak joins the nearest origin whose interval overlaps peak +/- `okseq_half_width_bp` (1,160 bp): 1,250 bp from a lone Foss call, 1,160 bp from a fragment edge. Otherwise it makes an Ok-seq-only origin (peak +/- 1,160 bp), and overlapping ones are one origin. Exclusive for display as well as tiers. | `sites` (`assign_peaks`, `okseq_only`) |
-| v2 records | A v2 record links to an origin whose position lies inside the v2 interval or within tolerance (500 bp, or 1,160 bp for an origin positioned by an Ok-seq peak, plus min(half-width, 500 bp)), and to the origin its own positive assays define. | `associate_v2` |
+| MCM calls | Foss 2024 calls of rank <= `foss_rank_max` (500). A call joins the nearest assay-defined origin within `foss_fragment_reach_bp` (750 bp) of its fragment (0 inside), by its own distance only (no chaining through another call); the fragment stays the interval. The other calls merge by single linkage at `foss_merge_bp` (1,160 bp) into MCM origins: interval first call - `mcm_half_width_bp` (90 bp) to last call + 90 bp; position the best-ranked call. A call never joins two assay-defined origins. | `sites` (`join_assay_origins`, `mcm_loci`) |
+| Ok-seq | Each McGuffee 2013 peak joins the nearest origin whose interval lies within `okseq_reach_bp` (1,000 bp) of it: 1,090 bp from a lone Foss call, 1,000 bp from a fragment edge. Otherwise it makes an Ok-seq-only origin of its own (peak +/- `okseq_half_width_bp`, 500 bp); peaks are never merged with each other. Exclusive for display as well as tiers. | `sites` (`assign_peaks`, `okseq_only`) |
+| v2 records | A v2 record links to an origin whose position lies inside the v2 interval or within tolerance (500 bp, or 1,000 bp, the Ok-seq reach, for an origin positioned by an Ok-seq peak, plus min(half-width, 500 bp)), and to the origin its own positive assays define. | `associate_v2` |
 | accessions | A v2 record keeps its accession on the origin its own assays define, else on its best-ranked origin; many-to-one: one record keeps it (the one a positive assay at the origin names; then position inside; then v2 status; then distance) and the others are merged into it. An origin with no v2 record takes a new accession, frozen by `bin/freeze_accessions.py`; a frozen accession that no origin claims any more is merged into the origin that holds its call, or withdrawn. | `associate_v2.assign_accessions` |
-| ARS-negative | Only when one negative fragment, or several together, span the row's interval (`union_covers`): the fragment, the calls +/- 90 bp, the peak +/- 1,160 bp, or the v2 interval; a partial negative is shown without the flag. | `attach_evidence` |
+| ARS-negative | Only when one negative fragment, or several together, span the row's interval (`union_covers`): the fragment, the calls +/- 90 bp, the peak +/- 500 bp, or the v2 interval; a partial negative is shown without the flag. | `attach_evidence` |
 | tiers | Confirmed: a positive assay defines the origin. Likely: an MCM call and an assigned Ok-seq peak. Dubious: one of them. v2 record: not supported by v3 data: a class for unmatched v2 records. | `tier` |
 | labels | Confirmed sites: "chromosomal activity observed" (assigned Ok-seq peak or 2D gel) or "plasmid assay only"; flags "contested" (positive ARS fragment re-tested negative on the identical fragment), "weak assay only" (every positive record very weak), "needs-curation". Never demoted. | `tier` |
 | Reuter | Both Reuter 2024 sets corroborate only: shown at every row within 500 bp + capped half-width, never counted, never create or promote a site. | registry `tier_use` |
@@ -179,9 +189,11 @@ rather than every site it falls near, which stops one observation counting twice
 
 The windows themselves do not all come from the same place, and it matters which:
 
-- `mcguffee2013_okseq` (1,160 bp) and `muller2014_trep` (5,520 bp) are the **measured p75
-  positional error** of that assay against the confirmed origins, from
-  `reference/calls/study_resolution.csv`.
+- `muller2014_trep` (5,520 bp) is the **measured p75 positional error** of that assay
+  against the confirmed origins, from `reference/calls/study_resolution.csv`.
+  `mcguffee2013_okseq` was too (1,160 bp) until 3.0.0-trial.3.2; it is now the Ok-seq
+  reach, `okseq_reach_bp` (1,000 bp, about the 95th percentile of the peak-to-ACS
+  distance), so that a peak supports and links at the distance at which it joins.
 - `foss2024_mcm` (500 bp) is **not** its measured p75, which is 130 bp. That figure was
   measured against curated confirmed-origin intervals; the sites being tested here include
   v2 records whose coordinates are a good deal less precise — 15 confirmed origins have no

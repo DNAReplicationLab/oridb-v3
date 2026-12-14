@@ -200,7 +200,7 @@ if (!$isV2Class && $width > 1) {
         'ars_fragment' => 'the smallest positive ARS fragment',
         '2d_gel_fragment' => 'the smallest positive 2D-gel fragment (no ARS assay is recorded)',
         'mcm_call_pm' => 'the MCM calls &plusmn;&nbsp;' . h(bp((int) ($params['mcm_half_width_bp'] ?? 0))) . '&nbsp;bp',
-        'okseq_peak_pm' => 'the peak &plusmn;&nbsp;' . h(bp((int) ($params['okseq_half_width_bp'] ?? 0))) . '&nbsp;bp, the Ok-seq positional error',
+        'okseq_peak_pm' => 'the peak &plusmn;&nbsp;' . h(bp((int) ($params['okseq_half_width_bp'] ?? 0))) . '&nbsp;bp (the 75th percentile of the peak-to-ACS distance)',
         default => 'as OriDB v2 recorded it',
     };
     $cards[] = ['', 'Interval', '<span class="mono">' . h($origin['chromosome']) . ':' . h(bp($origin['start'])) . '&ndash;'

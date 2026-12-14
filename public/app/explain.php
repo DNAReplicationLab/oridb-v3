@@ -267,7 +267,8 @@ function term_definitions(): array
     $okseq = dataset_by_id('mcguffee2013_okseq') ?? [];
     $rankMax = (string) ($foss['rank_max'] ?? '');
     $params = $rel['tiers']['site_construction']['parameters'] ?? [];
-    $okWindow = (int) ($params['okseq_half_width_bp'] ?? ($okseq['support_window_bp'] ?? 0));
+    $okReach = (int) ($params['okseq_reach_bp'] ?? ($okseq['support_window_bp'] ?? 0));
+    $okHalf = (int) ($params['okseq_half_width_bp'] ?? 0);
     $mcmHalf = (int) ($params['mcm_half_width_bp'] ?? 0);
     $flag = static fn (string $f): string => h(ucfirst((string) ($flags[$f] ?? $f))) . '.';
     $trepUnits = (string) ($rel['per_origin_values']['columns']['median_replication_time_composite_min']['units']
@@ -290,8 +291,8 @@ function term_definitions(): array
         'okseq' => ['Ok-seq peak (McGuffee et al. 2013)',
             'An initiation zone from Okazaki-fragment sequencing: evidence that an origin fires here '
             . 'in the chromosome. Each peak belongs to one origin: the nearest origin whose interval '
-            . 'the peak &plusmn;&nbsp;' . h(bp($okWindow)) . '&nbsp;bp overlaps, otherwise an '
-            . 'Ok-seq-only origin at the peak.', 'g-okseq-peak'],
+            . 'lies within ' . h(bp($okReach)) . '&nbsp;bp of the peak, otherwise an Ok-seq-only '
+            . 'origin of its own, the peak &plusmn;&nbsp;' . h(bp($okHalf)) . '&nbsp;bp.', 'g-okseq-peak'],
         'oem' => ['Ok-seq OEM (raw)',
             'Origin efficiency metric from Ok-seq: the difference in Okazaki-fragment strand bias '
             . 'between the two sides of the origin, from 0 to 1. Higher means the origin fires in '

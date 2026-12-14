@@ -1,10 +1,11 @@
 """Unit tests for the v3-first rules (Phase 10 brief, section 1, and the 3.0.0-trial.3.1
 brief, section 1): one test per rule.
 
-cannot-link, nearest-only Ok-seq assignment, interval overlap, Ok-seq-only merging, the
-v2 link, accessions (one-to-many, many-to-one), assay-defined origins (smallest
-fragment, ARS over call, the +/- parameters, joining a fragment within the merge
-distance, nearest-only joining, Ok-seq interval overlap), union-covered negatives,
+cannot-link, nearest-only Ok-seq assignment, the Ok-seq reach, one peak per Ok-seq-only
+origin, the v2 link, accessions (one-to-many, many-to-one), assay-defined origins
+(smallest fragment, ARS over call, the +/- parameters, joining a fragment within
+foss_fragment_reach_bp with no chaining, nearest-only joining, the Ok-seq reach and
+half-width apart), one distance per pairing (3.0.0-trial.3.2), union-covered negatives,
 tiers, and the Confirmed labels and flags.
 """
 import collections
@@ -65,21 +66,27 @@ class OkseqAssignment(unittest.TestCase):
         out = sites.assign_peaks([call('p', 1400)], loci, 1160)
         self.assertEqual(out['p']['site_key'], 'L1')
 
-    def test_interval_overlap_not_distance_to_position(self):
+    def test_reach_is_to_the_interval_not_the_position(self):
         # The peak is 1,500 bp from the locus position but 900 bp from its interval.
         loci = [locus('L1', 1000, 2600, 1000)]
-        self.assertIn('p', sites.assign_peaks([call('p', 3500)], loci, 1160))
-        self.assertNotIn('q', sites.assign_peaks([call('q', 3800)], loci, 1160))
+        self.assertIn('p', sites.assign_peaks([call('p', 3500)], loci, 1000))
+        self.assertIn('q', sites.assign_peaks([call('q', 3600)], loci, 1000))     # 1,000 bp
+        self.assertNotIn('r', sites.assign_peaks([call('r', 3601)], loci, 1000))  # 1,001 bp
 
-    def test_peaks_with_overlapping_intervals_are_one_okseq_only_site(self):
-        groups = sites.okseq_only([call('p', 5000), call('q', 7000), call('r', 20000)], 1160,
+    def test_each_okseq_only_peak_is_its_own_origin(self):
+        # okseq_okseq_merge none: peaks are never merged, whatever their distance.
+        groups = sites.okseq_only([call('p', 5000), call('q', 6001), call('r', 20000)], 500,
                                   {'chrI': 230218})
-        self.assertEqual([[p['name'] for p in g] for g in groups], [['p', 'q'], ['r']])
-        self.assertEqual(groups[0][0]['interval'], (3840, 6160))
+        self.assertEqual([[p['name'] for p in g] for g in groups], [['p'], ['q'], ['r']])
+        self.assertEqual(groups[0][0]['interval'], (4500, 5500))
+
+    def test_overlapping_okseq_only_intervals_stop_the_build(self):
+        with self.assertRaises(SystemExit):
+            sites.okseq_only([call('p', 5000), call('q', 6000)], 500, {'chrI': 230218})
 
 
 class V2Link(unittest.TestCase):
-    windows = {'mcm_locus': 500, 'okseq_only': 1160, 'assay_only': 500}
+    windows = {'mcm_locus': 500, 'okseq_only': 1000, 'assay_only': 500}
 
     def v2(self, start, end):
         return dict(accession='ODB-SC-0001', chromosome='chrI', start=str(start), end=str(end))
@@ -92,8 +99,10 @@ class V2Link(unittest.TestCase):
         self.assertIsNone(associate_v2.link(s, self.v2(5600, 5900), self.windows))
 
     def test_okseq_only_site_has_the_firing_window(self):
-        s = built('K', 3840, 6160, 5000, basis='okseq_only', oem=0.3)
+        # okseq_reach_bp (1,000) + min(half-width 100, 500) = 1,100 bp from the midpoint 6,100
+        s = built('K', 4500, 5500, 5000, basis='okseq_only', oem=0.3)
         self.assertIsNotNone(associate_v2.link(s, self.v2(6000, 6200), self.windows))
+        self.assertIsNone(associate_v2.link(s, self.v2(6001, 6201), self.windows))
 
 
 class Accessions(unittest.TestCase):
@@ -156,14 +165,14 @@ class AssayDefinedOrigins(unittest.TestCase):
     """3.0.0-trial.3.1 brief, section 1: origins defined by assays first; functional
     intervals for point calls. One test per rule."""
 
-    P = dict(foss_rank_max=500, mcm_half_width_bp=90, okseq_half_width_bp=1160,
-             merge_distance_bp=1160)
+    P = dict(foss_rank_max=500, mcm_half_width_bp=90, foss_merge_bp=1160,
+             foss_fragment_reach_bp=750, okseq_reach_bp=1000, okseq_half_width_bp=500)
 
     def build(self, records, mcm=(), peaks=()):
         """Run sites.call_built on synthetic records and calls (chrI)."""
         from unittest import mock
         lic = dataset('foss', 'licensing', rank_max='500')
-        fir = dataset('okseq', 'firing', window=1160)
+        fir = dataset('okseq', 'firing', window=self.P['okseq_reach_bp'])
         ctx = SimpleNamespace(inputs=SimpleNamespace(datasets=[lic, fir],
                                                      chrom_length={'chrI': 230218}))
         calls = {'foss': [dict(c) for c in mcm], 'okseq': [dict(p) for p in peaks]}
@@ -208,49 +217,92 @@ class AssayDefinedOrigins(unittest.TestCase):
     def test_plus_minus_parameters(self):
         out, _ = self.build([], mcm=[call('m1', 5000), call('m2', 6000, rank=2)],
                             peaks=[call('p', 50000, value=0.5)])
-        m, k = out['M:4910'], out['K:48840']
+        m, k = out['M:4910'], out['K:49500']
         self.assertEqual((m['end'], m['position'], m['interval_basis']), ('6090', '5000', 'mcm_call_pm'))
-        self.assertEqual((k['end'], k['position'], k['interval_basis']), ('51160', '50000', 'okseq_peak_pm'))
+        # okseq_half_width_bp (500), not the Ok-seq reach (1,000)
+        self.assertEqual((k['start'], k['end'], k['position'], k['interval_basis']),
+                         ('49500', '50500', '50000', 'okseq_peak_pm'))
 
-    def test_a_call_joins_a_fragment_within_the_merge_distance(self):
+    def test_a_call_joins_a_fragment_within_the_fragment_reach(self):
+        # foss_fragment_reach_bp: 750 bp from the fragment edge joins, 751 bp does not.
         out, _ = self.build([rec('a:1', 1000, 1200, named='X')],
-                            mcm=[call('in', 2360), call('out', 5361, rank=2)])
-        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['in'])     # 1,160 bp from the edge
-        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], mcm=[call('far', 2361)])
-        self.assertEqual(out['A:1000']['mcm_calls'], [])                             # 1,161 bp
-        self.assertIn('M:2271', out)
-        # single linkage: a call 1,160 bp beyond a joined call joins too
+                            mcm=[call('in', 1950), call('out', 5361, rank=2)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['in'])     # 750 bp
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], mcm=[call('far', 1951)])
+        self.assertEqual(out['A:1000']['mcm_calls'], [])                             # 751 bp
+        self.assertIn('M:1861', out)                                                 # its own MCM origin
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], mcm=[call('left', 250)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['left'])   # 750 bp, left side
+
+    def test_no_chaining_through_a_joined_call(self):
+        # c1 joins (700 bp from the fragment); c2 is 700 bp from c1 but 1,400 bp from the
+        # fragment: it does not join through c1, and makes an MCM origin of its own.
         out, _ = self.build([rec('a:1', 1000, 1200, named='X')],
-                            mcm=[call('c1', 2300), call('c2', 3460, rank=2)])
-        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['c1', 'c2'])
+                            mcm=[call('c1', 1900), call('c2', 2600, rank=2)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['c1'])
+        self.assertEqual([c['name'] for c in out['M:2510']['mcm_calls']], ['c2'])
+        joined = sites.join_assay_origins([call('c1', 1900), call('c2', 2600)], [
+            dict(site_key='A', chromosome='chrI', start='1000', end='1200')], 750)
+        self.assertEqual(sorted(joined), ['c1'])
+
+    def test_free_calls_merge_at_foss_merge_bp_not_the_fragment_reach(self):
+        # Two calls 1,160 bp apart, far from any fragment: one MCM origin (foss_merge_bp);
+        # 1,161 bp apart: two.
+        out, _ = self.build([], mcm=[call('a', 10000), call('b', 11160, rank=2)])
+        self.assertEqual([c['name'] for c in out['M:9910']['mcm_calls']], ['a', 'b'])
+        out, _ = self.build([], mcm=[call('a', 10000), call('b', 11161, rank=2)])
+        self.assertEqual(sorted(k for k in out), ['M:11071', 'M:9910'])
 
     def test_a_call_in_reach_of_two_origins_joins_the_nearest_only(self):
-        recs = [rec('a:1', 1000, 1200, named='X'), rec('a:2', 3000, 3200, named='Y')]
-        out, _ = self.build(recs, mcm=[call('c', 2000), call('d', 2200, rank=2)])
-        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['c'])     # 800 vs 1,000 bp
-        self.assertEqual([c['name'] for c in out['A:3000']['mcm_calls']], ['d'])     # 1,000 vs 800 bp
-        joined = sites.join_assay_origins([call('c', 2000)], [
+        recs = [rec('a:1', 1000, 1200, named='X'), rec('a:2', 2000, 2200, named='Y')]
+        out, _ = self.build(recs, mcm=[call('c', 1500), call('d', 1700, rank=2)])
+        self.assertEqual([c['name'] for c in out['A:1000']['mcm_calls']], ['c'])     # 300 vs 500 bp
+        self.assertEqual([c['name'] for c in out['A:2000']['mcm_calls']], ['d'])     # 500 vs 300 bp
+        joined = sites.join_assay_origins([call('c', 1500)], [
             dict(site_key='A', chromosome='chrI', start='1000', end='1200'),
-            dict(site_key='B', chromosome='chrI', start='3000', end='3200')], 1160)
+            dict(site_key='B', chromosome='chrI', start='2000', end='2200')], 750)
         self.assertEqual(joined['c']['site_key'], 'A')
 
-    def test_okseq_joins_by_interval_overlap(self):
-        # Reach: 1,250 bp from a Foss call (1,160 + 90) and 1,160 bp from a fragment edge.
-        out, _ = self.build([], mcm=[call('m', 10000)], peaks=[call('p', 11250, value=0.4)])
+    def test_okseq_joins_within_the_okseq_reach(self):
+        # okseq_reach_bp: 1,090 bp from a lone Foss call (1,000 + 90) and 1,000 bp from a
+        # fragment edge.
+        out, _ = self.build([], mcm=[call('m', 10000)], peaks=[call('p', 11090, value=0.4)])
         self.assertEqual(len(out['M:9910']['okseq_calls']), 1)
-        out, _ = self.build([], mcm=[call('m', 10000)], peaks=[call('p', 11251, value=0.4)])
+        out, _ = self.build([], mcm=[call('m', 10000)], peaks=[call('p', 11091, value=0.4)])
         self.assertEqual(out['M:9910']['okseq_calls'], [])
-        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], peaks=[call('p', 2360, value=0.4)])
+        self.assertIn('K:10591', out)                                  # its own, +/- 500 bp
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], peaks=[call('p', 2200, value=0.4)])
         self.assertEqual(len(out['A:1000']['okseq_calls']), 1)
         self.assertEqual(out['A:1000']['position_basis'], 'interval_midpoint')
-        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], peaks=[call('p', 2361, value=0.4)])
+        out, _ = self.build([rec('a:1', 1000, 1200, named='X')], peaks=[call('p', 2201, value=0.4)])
         self.assertEqual(out['A:1000']['okseq_calls'], [])
 
     def test_no_origin_has_start_equal_to_end(self):
         out, _ = self.build([], mcm=[call('m', 1)], peaks=[call('p', 230000, value=0.1)])
         self.assertEqual(out['M:1']['start'], '1')                                  # kept on the chromosome
-        self.assertEqual(out['K:228840']['end'], '230218')
+        self.assertEqual(out['K:229500']['end'], '230218')
         self.assertTrue(all(int(s['start']) < int(s['end']) for s in out.values()))
+
+
+class Parameters(unittest.TestCase):
+    """3.0.0-trial.3.2: one distance per pairing, each with its basis, and the registry
+    repeating the Ok-seq reach."""
+
+    def test_one_parameter_per_pairing_with_its_basis(self):
+        from oridb.release import PARAMETER_BASIS, SITE_PARAMETERS, UNDER_REVIEW
+        self.assertEqual(SITE_PARAMETERS, dict(
+            foss_rank_max=500, mcm_half_width_bp=90, foss_merge_bp=1160,
+            foss_fragment_reach_bp=750, okseq_reach_bp=1000, okseq_half_width_bp=500))
+        self.assertEqual(set(PARAMETER_BASIS), set(SITE_PARAMETERS))
+        self.assertEqual(UNDER_REVIEW, ())
+
+    def test_the_registry_must_repeat_the_okseq_reach(self):
+        from oridb.stages import inputs
+        lic = dataset('foss', 'licensing', rank_max='500')
+        inputs.check_parameters([lic, dataset('okseq', 'firing', window=1000)])
+        for wrong in (1160, 500):           # trial.3.1's window; the half-width
+            with self.assertRaises(SystemExit):
+                inputs.check_parameters([lic, dataset('okseq', 'firing', window=wrong)])
 
 
 class Negatives(unittest.TestCase):

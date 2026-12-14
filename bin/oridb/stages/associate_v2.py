@@ -4,7 +4,8 @@
 S. cerevisiae. A v2 record links to a v3 origin when the origin's POSITION lies inside
 the v2 interval (on the current assembly) or within tolerance of the v2 midpoint: the
 dataset's window plus min(half the v2 width, 500 bp), as the support rule has always
-measured it (bin/oridb/support.py). The window is the firing dataset's (1,160 bp) for an
+measured it (bin/oridb/support.py). The window is the firing dataset's (support_window_bp,
+which is okseq_reach_bp: 1,000 bp since 3.0.0-trial.3.2) for an
 origin positioned by an Ok-seq peak, and the licensing dataset's (500 bp) otherwise. A
 v2 record that positive assays name also links to the origin those assays define,
 wherever that origin's position lies.

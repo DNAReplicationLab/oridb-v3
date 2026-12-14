@@ -26,10 +26,11 @@ inputs -> calls -> sites -> associate_v2 -> attach_evidence -> tier -> values ->
    first). It reads the assay records (`bin/oridb/assays.py`) and makes one origin per
    OriDB v2 record the positive ARS assays and 2D gels name, at the smallest positive
    fragment. Each counting licensing call (Foss 2024 MCM ChEC, rank <= 500) joins the
-   nearest of those origins within 1,160 bp of its fragment, or merges with other calls by
-   single linkage at 1,160 bp into an MCM origin of its calls +/- 90 bp; each counting
-   firing call (McGuffee 2013 Ok-seq peak) joins the nearest origin whose interval peak
-   +/- 1,160 bp overlaps, and otherwise makes an Ok-seq-only origin. The parameters are
+   nearest of those origins within 750 bp of its fragment (by its own distance, no
+   chaining), or merges with other calls by single linkage at 1,160 bp into an MCM origin
+   of its calls +/- 90 bp; each counting firing call (McGuffee 2013 Ok-seq peak) joins the
+   nearest origin whose interval lies within 1,000 bp of it, and otherwise makes an
+   Ok-seq-only origin of peak +/- 500 bp. The parameters, one per pairing, are
    `SITE_PARAMETERS` in `bin/oridb/release.py`. It also lifts the v2 records to the
    current assembly, and carries the *S. pombe* v2 sites unchanged.
 4. **associate_v2** links each OriDB v2 record to the origins whose position lies inside
@@ -93,9 +94,9 @@ The curator's decisions of 9 and 10 December 2026 (the Phase 10 brief), as built
 | decision | where |
 |---|---|
 | Positive plasmid ARS assays and 2D gels define origins first: one origin per v2 record they name, interval the smallest positive ARS fragment (else 2D-gel fragment) | `sites.assay_groups`, `sites.defining_fragment` |
-| Every MCM call (rank <= 500) joins the nearest assay-defined origin within 1,160 bp of its fragment, or merges with other calls at 1,160 bp into an MCM origin of calls +/- 90 bp; a call never joins two assay-defined origins | `sites.join_assay_origins`, `sites.mcm_loci`; parameters in `release.SITE_PARAMETERS` |
+| Every MCM call (rank <= 500) joins the nearest assay-defined origin within 750 bp of its fragment (its own distance, no chaining; 14 Dec 2026), or merges with other calls at 1,160 bp into an MCM origin of calls +/- 90 bp; a call never joins two assay-defined origins | `sites.join_assay_origins`, `sites.mcm_loci`; parameters in `release.SITE_PARAMETERS` |
 | An assay-defined origin is positioned at its best-ranked call inside the fragment, else the fragment's midpoint | `sites.call_built` |
-| Each Ok-seq peak goes to the nearest origin whose interval overlaps peak +/- 1,160 bp; otherwise an Ok-seq-only origin | `sites.assign_peaks`, `sites.okseq_only` |
+| Each Ok-seq peak goes to the nearest origin whose interval lies within 1,000 bp; otherwise an Ok-seq-only origin of peak +/- 500 bp, never merged with another (14 Dec 2026) | `sites.assign_peaks`, `sites.okseq_only` |
 | v2 records link inside the interval or within tolerance, and to the origin their own assays define; one-to-many and many-to-one flagged | `associate_v2.link`, `assign_accessions` |
 | ARS-negative only when one or several negative fragments span the site | `attach_evidence.union_covers` |
 | Confirmed, Likely (MCM + Ok-seq), Dubious (one dataset), the v2-record class | `tier.tier_of`, `tier.meets_likely` |

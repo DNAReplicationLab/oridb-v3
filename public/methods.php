@@ -158,14 +158,16 @@ require ORIDB_APP_DIR . '/header.php';
   <span class="mono">interval_basis</span> and <span class="mono">position_basis</span> in
   <span class="mono">origins.tsv</span> say how each was set. The parameters are recorded in
   <span class="mono">release.json</span> (<span class="mono">tiers.site_construction.parameters</span>)
-  and quoted here from it.
+  and quoted here from it. Each pairing of datasets has its own distance. A Foss call joins an
+  assay-defined origin by its own distance from the fragment, never through another call, and
+  Ok-seq peaks are never merged with each other.
 </p>
 <div class="tablewrap">
 <table>
   <caption>Parameters of this release</caption>
   <thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Value</th><th scope="col">Meaning</th></tr></thead>
   <tbody>
-  <?php foreach (['foss_rank_max', 'mcm_half_width_bp', 'okseq_half_width_bp', 'merge_distance_bp'] as $k): if (!isset($sp[$k])) { continue; } ?>
+  <?php foreach (['foss_rank_max', 'mcm_half_width_bp', 'foss_merge_bp', 'foss_fragment_reach_bp', 'okseq_reach_bp', 'okseq_half_width_bp'] as $k): if (!isset($sp[$k])) { continue; } ?>
     <tr><td class="mono"><?= h($k) ?></td><td class="num"><?= h(bp((int) $sp[$k])) ?><?= str_ends_with($k, '_bp') ? '&nbsp;bp' : '' ?></td>
       <td><?= h(ucfirst((string) ($sp['description'][$k] ?? ''))) ?><?= in_array($k, $spReview, true) && !str_contains((string) ($sp['description'][$k] ?? ''), 'under review') ? ' <em>(under review)</em>' : '' ?></td></tr>
   <?php endforeach; ?>

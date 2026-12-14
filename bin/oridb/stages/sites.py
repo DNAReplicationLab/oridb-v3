@@ -1,7 +1,8 @@
 """Stage 3: the origin list: assay-defined origins first, then the genome-wide calls.
 
 S. cerevisiae (3.0.0-trial.3.1 brief, section 1; curator decisions of 9-11 December
-2026). The parameters are bin/oridb/release.py's SITE_PARAMETERS.
+2026, and of 14 December 2026 for the distances). The parameters are
+bin/oridb/release.py's SITE_PARAMETERS: one distance for each pairing of datasets.
 
   1. Assay-defined origins. Positive plasmid ARS assays and positive 2D gels define
      origins (high-throughput ARS-seq never does). Records that name the same OriDB v2
@@ -9,20 +10,22 @@ S. cerevisiae (3.0.0-trial.3.1 brief, section 1; curator decisions of 9-11 Decem
      with no name names the v2 record it overlaps most, rule A1). The INTERVAL is the
      smallest positive ARS fragment, or the smallest 2D-gel fragment where the origin
      has no ARS record (interval_basis ars_fragment / 2d_gel_fragment).
-  2. Foss 2024 MCM calls (rank <= foss_rank_max). A call joins the nearest
-     assay-defined origin when it lies within merge_distance_bp of the origin's fragment
-     (0 inside) or, by single linkage, of a call that has joined it. A joined call never
-     widens the fragment, and where it lies outside, the fragment still wins. The other
-     calls are merged by single linkage at merge_distance_bp into MCM origins, positioned
-     at their best-ranked call, with interval first call - mcm_half_width_bp to last
-     call + mcm_half_width_bp (mcm_call_pm). The cannot-link constraint of trial.3 still
-     holds: a call never joins two assay-defined origins.
+  2. Foss 2024 MCM calls (rank <= foss_rank_max). A call joins the NEAREST
+     assay-defined origin when it lies within foss_fragment_reach_bp of the origin's
+     fragment (0 inside), by its own distance only: never through another call (no
+     chaining, since 3.0.0-trial.3.2). A joined call never widens the fragment, and where
+     it lies outside, the fragment still wins. The other calls are merged by single
+     linkage at foss_merge_bp into MCM origins, positioned at their best-ranked call, with
+     interval first call - mcm_half_width_bp to last call + mcm_half_width_bp
+     (mcm_call_pm). The cannot-link constraint of trial.3 still holds: a call never joins
+     two assay-defined origins.
   3. The position of an assay-defined origin is its best-ranked Foss call if that call
      lies inside the interval, otherwise the interval's midpoint (position_basis
      mcm_call / interval_midpoint).
-  4. Ok-seq peaks. Each peak joins the NEAREST origin whose interval overlaps peak +/-
-     okseq_half_width_bp. A peak that reaches no origin makes an Ok-seq-only origin,
-     interval peak +/- okseq_half_width_bp (okseq_peak_pm); overlapping ones are one.
+  4. Ok-seq peaks. Each peak joins the NEAREST origin whose interval lies within
+     okseq_reach_bp of it. A peak that reaches no origin makes an Ok-seq-only origin of
+     its own, interval peak +/- okseq_half_width_bp (okseq_peak_pm). Peaks are never
+     merged with each other: the build stops if two such intervals would overlap.
   5. Every Foss call within the rank cut and every Ok-seq peak relates to exactly one
      origin. The v2 links and the accessions follow in associate_v2 and attach_evidence.
 
@@ -184,11 +187,10 @@ def gap(point: int, start: int, end: int) -> int:
     return max(0, start - point, point - end)
 
 
-def assign_peaks(peaks: list[dict], loci: list[dict], window: int) -> dict[str, dict]:
-    """peak name -> the MCM locus it joins. A peak joins its NEAREST locus only, and
-    only when the peak's interval (peak +/- window) overlaps the locus interval, i.e.
-    the peak lies within `window` of it. Nearest is by distance to the locus interval,
-    then to the locus position, then the locus key."""
+def assign_peaks(peaks: list[dict], loci: list[dict], reach_bp: int) -> dict[str, dict]:
+    """peak name -> the origin it joins. A peak joins its NEAREST origin only, and only
+    when the peak lies within reach_bp (okseq_reach_bp) of the origin's interval. Nearest
+    is by distance to the interval, then to the origin's position, then its key."""
     by_chrom = collections.defaultdict(list)
     for L in loci:
         by_chrom[L['chromosome']].append(L)
@@ -197,7 +199,7 @@ def assign_peaks(peaks: list[dict], loci: list[dict], window: int) -> dict[str, 
         best = None
         for L in by_chrom.get(p['chromosome'], ()):
             g = gap(p['anchor'], L['start'], L['end'])
-            if g > window:
+            if g > reach_bp:
                 continue
             key = (g, abs(p['anchor'] - L['position']), L['site_key'])
             if best is None or key < best[0]:
@@ -207,20 +209,23 @@ def assign_peaks(peaks: list[dict], loci: list[dict], window: int) -> dict[str, 
     return out
 
 
-def okseq_only(peaks: list[dict], window: int, chrom_length: dict[str, int]) -> list[list[dict]]:
-    """Peaks that reach no MCM locus, grouped into sites: each peak's interval is
-    peak +/- window (kept on the chromosome), and peaks whose intervals overlap are one
-    site."""
+def okseq_only(peaks: list[dict], half_width: int, chrom_length: dict[str, int]) -> list[list[dict]]:
+    """Peaks that reach no origin: each is an Ok-seq-only origin of its own, interval
+    peak +/- half_width (okseq_half_width_bp, kept on the chromosome). Ok-seq peaks are
+    never merged with each other (3.0.0-trial.3.2): the build stops if two of these
+    intervals would overlap, since the rule would then be silently choosing between
+    them (the McGuffee 2013 peaks lie at least 5 kb apart)."""
     groups: list[list[dict]] = []
     for p in sorted(peaks, key=lambda p: (chrom_number(p['chromosome']), p['anchor'])):
-        lo = max(1, p['anchor'] - window)
-        hi = min(chrom_length.get(p['chromosome'], p['anchor'] + window), p['anchor'] + window)
+        lo = max(1, p['anchor'] - half_width)
+        hi = min(chrom_length.get(p['chromosome'], p['anchor'] + half_width), p['anchor'] + half_width)
         p['interval'] = (lo, hi)
-        if (groups and groups[-1][-1]['chromosome'] == p['chromosome']
-                and lo <= max(q['interval'][1] for q in groups[-1])):
-            groups[-1].append(p)
-        else:
-            groups.append([p])
+        if groups and groups[-1][-1]['chromosome'] == p['chromosome'] and lo <= groups[-1][-1]['interval'][1]:
+            sys.exit(f"sites: Ok-seq peaks {groups[-1][-1]['name']} and {p['name']} lie "
+                     f"{p['anchor'] - groups[-1][-1]['anchor']} bp apart, so their "
+                     f"+/- {half_width} bp intervals overlap; Ok-seq peaks are never merged "
+                     '(okseq_half_width_bp in bin/oridb/release.py)')
+        groups.append([p])
     return groups
 
 
@@ -278,42 +283,32 @@ def assay_groups(positives: list) -> list[dict]:
     return groups
 
 
-def join_assay_origins(mcm: list[dict], origins: list[dict], merge_bp: int) -> dict[str, dict]:
-    """Foss calls that join an assay-defined origin (brief 1.2.3), by single linkage at
-    merge_bp: a call joins when it lies within merge_bp of the origin's fragment (0
-    inside) or of a call that has already joined it, and goes to the NEAREST origin in
-    reach (distance, then distance to the fragment's midpoint, then the origin key).
-    Taken in rounds: every call reaches out from the state at the start of a round, so
-    the outcome does not depend on the order of the calls. A call never joins two
-    origins, so two assay-defined origins are never merged through a chain of calls
-    (the cannot-link constraint between separate assays). Returns call name -> origin."""
+def join_assay_origins(mcm: list[dict], origins: list[dict], reach_bp: int) -> dict[str, dict]:
+    """Foss calls that join an assay-defined origin (brief 1.2.3; 3.0.0-trial.3.2 rule):
+    a call joins when it lies within reach_bp (foss_fragment_reach_bp) of the origin's
+    fragment (0 inside), by its OWN distance: never through another call that has joined
+    (no chaining). It goes to the NEAREST origin in reach only (distance to the fragment,
+    then distance to the fragment's midpoint, then the origin key), so the outcome does
+    not depend on the order of the calls, and a call never joins two origins: two
+    assay-defined origins are never merged through calls (the cannot-link constraint
+    between separate assays). Returns call name -> origin."""
     by_chrom = collections.defaultdict(list)
     for o in origins:
         by_chrom[o['chromosome']].append(o)
     joined: dict[str, dict] = {}
-    members = {o['site_key']: [] for o in origins}
-    while True:
-        proposals = {}
-        for c in mcm:
-            if c['name'] in joined:
+    for c in mcm:
+        best = None
+        for o in by_chrom.get(c['chromosome'], ()):
+            d = gap(c['anchor'], int(o['start']), int(o['end']))
+            if d > reach_bp:
                 continue
-            best = None
-            for o in by_chrom.get(c['chromosome'], ()):
-                d = min([gap(c['anchor'], int(o['start']), int(o['end']))]
-                        + [abs(c['anchor'] - m['anchor']) for m in members[o['site_key']]])
-                if d > merge_bp:
-                    continue
-                mid = (int(o['start']) + int(o['end'])) // 2
-                key = (d, abs(c['anchor'] - mid), o['site_key'])
-                if best is None or key < best[0]:
-                    best = (key, o)
-            if best is not None:
-                proposals[c['name']] = (c, best[1])
-        if not proposals:
-            return joined
-        for name, (c, o) in proposals.items():
-            joined[name] = o
-            members[o['site_key']].append(c)
+            mid = (int(o['start']) + int(o['end'])) // 2
+            key = (d, abs(c['anchor'] - mid), o['site_key'])
+            if best is None or key < best[0]:
+                best = (key, o)
+        if best is not None:
+            joined[c['name']] = best[1]
+    return joined
 
 
 def clamp(chrom: str, lo: int, hi: int, chrom_length: dict[str, int]) -> tuple[int, int]:
@@ -326,8 +321,9 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
     and the bookkeeping of where every creating call went."""
     from ..release import SITE_PARAMETERS as P
     lic, fir = roles(ctx.inputs.datasets, species['species'])
-    merge_bp, half_mcm = P['merge_distance_bp'], P['mcm_half_width_bp']
-    window = int(fir['support_window_bp'])          # == okseq_half_width_bp (inputs stage)
+    merge_bp, reach_bp, half_mcm = P['foss_merge_bp'], P['foss_fragment_reach_bp'], P['mcm_half_width_bp']
+    okseq_reach = int(fir['support_window_bp'])     # == okseq_reach_bp (inputs stage)
+    okseq_half = P['okseq_half_width_bp']
     length = ctx.inputs.chrom_length
     mcm = ranked_calls(lic)
     peaks = ranked_calls(fir)
@@ -345,7 +341,7 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
     # 2. Foss calls: to the nearest assay-defined origin in reach; the rest by single
     # linkage among themselves, with the cannot-link labels of trial.3 (a call inside a
     # positive fragment has joined that fragment's origin, so none is left to split).
-    joined = join_assay_origins(mcm, sites, merge_bp)
+    joined = join_assay_origins(mcm, sites, reach_bp)
     for c in mcm:
         if c['name'] in joined:
             joined[c['name']]['mcm_calls'].append(c)
@@ -389,16 +385,16 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
             s.update(position=str((int(s['start']) + int(s['end'])) // 2),
                      position_basis='interval_midpoint')
         s['best_call_outside'] = best if (best is not None and s['position_basis'] != 'mcm_call') else None
-    # 4. Ok-seq peaks: each to the nearest origin whose interval overlaps peak +/- window.
+    # 4. Ok-seq peaks: each to the nearest origin whose interval lies within okseq_reach.
     loci = [dict(site_key=s['site_key'], chromosome=s['chromosome'], start=int(s['start']),
                  end=int(s['end']), position=int(s['position']), site=s) for s in sites]
-    joined_p = assign_peaks(peaks, loci, window)
+    joined_p = assign_peaks(peaks, loci, okseq_reach)
     for p in peaks:
         L = joined_p.get(p['name'])
         if L is not None:
             L['site']['okseq_calls'].append(p)
     rest = [p for p in peaks if p['name'] not in joined_p]
-    for group in okseq_only(rest, window, length):
+    for group in okseq_only(rest, okseq_half, length):
         best = max(group, key=lambda p: (p['value'] or 0, -p['anchor']))
         chrom = group[0]['chromosome']
         sites.append(dict(blank_site(species['species'], species['assembly']),
@@ -425,7 +421,8 @@ def call_built(ctx, species: dict[str, str], positives: list) -> tuple[list[dict
         if int(s['start']) >= int(s['end']):
             sys.exit(f"sites: {s['site_key']} has start {s['start']} >= end {s['end']}")
     sites.sort(key=lambda s: (chrom_number(s['chromosome']), int(s['position']), s['site_key']))
-    book = dict(licensing=lic, firing=fir, merge_bp=merge_bp, window=window,
+    book = dict(licensing=lic, firing=fir, merge_bp=merge_bp, fragment_reach_bp=reach_bp,
+                window=okseq_reach, okseq_half_width_bp=okseq_half,
                 mcm_half_width_bp=half_mcm, parameters=dict(P),
                 n_mcm_calls=len(mcm), n_peaks=len(peaks), labels=labels,
                 n_assay_defined=n_assay, n_calls_joined_to_assays=len(joined),

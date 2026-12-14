@@ -41,7 +41,7 @@ from __future__ import annotations
 import collections
 
 from ..paths import REFERENCE
-from ..release import UNDER_REVIEW
+from ..release import PARAMETER_BASIS, UNDER_REVIEW
 from ..support import SITE_IMPRECISION_CAP_BP, nearest, resolve_shared_calls, tolerance
 from .associate_v2 import NEEDS_CURATION, V2_CLASS
 
@@ -333,19 +333,19 @@ def run(ctx) -> None:
             'chromosomal origin activity.',
             '**MCM calls.** Each MCM call (Foss 2024, rank <= %(foss_rank_max)s) is given '
             'the interval call +/- %(mcm_half_width_bp)s bp. A call joins the nearest '
-            'assay-defined origin when it lies within %(merge_distance_bp)s bp of the '
-            "origin's fragment, or of a call that has joined it; the fragment stays the "
-            'interval, even where a call lies outside it. The other calls are merged by '
-            'single linkage at %(merge_distance_bp)s bp into MCM origins, which run from '
-            'the first call - %(mcm_half_width_bp)s bp to the last call + '
+            'assay-defined origin when it lies within %(foss_fragment_reach_bp)s bp of the '
+            "origin's fragment, by its own distance (never through another call); the "
+            'fragment stays the interval, even where a call lies outside it. The other '
+            'calls are merged by single linkage at %(foss_merge_bp)s bp into MCM origins, '
+            'which run from the first call - %(mcm_half_width_bp)s bp to the last call + '
             '%(mcm_half_width_bp)s bp. A call never joins two assay-defined origins.' % P,
             '**Position.** An MCM origin is positioned at its best-ranked call. An '
             'assay-defined origin is positioned at its best-ranked MCM call if that call '
             "lies inside its fragment, and otherwise at the fragment's midpoint.",
-            '**Ok-seq peaks.** Each Ok-seq peak is given the interval peak +/- '
-            '%(okseq_half_width_bp)s bp and joins the nearest origin whose interval it '
-            'overlaps. A peak that reaches no origin makes an Ok-seq-only origin of peak '
-            '+/- %(okseq_half_width_bp)s bp; overlapping ones are one origin.' % P,
+            '**Ok-seq peaks.** Each Ok-seq peak joins the nearest origin whose interval '
+            'lies within %(okseq_reach_bp)s bp of it. A peak that reaches no origin makes '
+            'an Ok-seq-only origin of its own, peak +/- %(okseq_half_width_bp)s bp; Ok-seq '
+            'peaks are never merged with each other.' % P,
             '**Tiers.** **Confirmed** if a positive assay record defines the origin. '
             'Otherwise **Likely** if the origin has an MCM call and an Ok-seq peak, and '
             '**Dubious** if it has one of them.',
@@ -363,27 +363,19 @@ def run(ctx) -> None:
         'datasets': [{k: d[k] for k in DATASET_KEYS} for d in datasets],
         'site_construction': {
             'licensing_dataset': lic['dataset_id'], 'rank_max': int(lic['rank_max']),
-            'merge_bp': book['merge_bp'], 'firing_dataset': fir['dataset_id'],
-            'firing_window_bp': book['window'],
+            'merge_bp': book['merge_bp'], 'fragment_reach_bp': book['fragment_reach_bp'],
+            'firing_dataset': fir['dataset_id'], 'firing_window_bp': book['window'],
             'parameters': {
                 **P,
                 'under_review': list(UNDER_REVIEW),
                 'set_in': 'bin/oridb/release.py SITE_PARAMETERS',
-                'description': {
-                    'foss_rank_max': 'Foss 2024 MCM calls used, by rank (1 = strongest)',
-                    'mcm_half_width_bp': "a Foss call's interval is the call +/- this: the "
-                                         "75th percentile of the call's distance from the "
-                                         'ACS centre (86 bp), rounded',
-                    'okseq_half_width_bp': "an Ok-seq peak's interval is the peak +/- this, "
-                                           'the Ok-seq positional error; under review '
-                                           '(measured against the ACS, the 75th percentile '
-                                           'is about 480 bp and the 90th about 780-920 bp)',
-                    'merge_distance_bp': 'single linkage: Foss calls this close are one '
-                                         "origin, and a call this close to an assay-defined "
-                                         "origin's fragment joins it; under review",
-                },
+                'description': dict(PARAMETER_BASIS),
             },
             'cannot_link': 'separate assay-defined origins: a call never joins two',
+            'chaining': 'none: a Foss call joins an assay-defined origin by its own distance '
+                        'to the fragment, never through another call',
+            'okseq_okseq_merge': 'none: each Ok-seq peak that reaches no origin is an '
+                                 'Ok-seq-only origin of its own',
             'n_cannot_link_splits': len(book['constrained_splits']),
             'n_assay_defined': book['n_assay_defined'],
             'n_mcm_calls_joined_to_assay_defined': book['n_calls_joined_to_assays'],
@@ -403,7 +395,7 @@ def run(ctx) -> None:
                                'origin with no ARS record',
             'mcm_call_pm': 'the first MCM call - %(mcm_half_width_bp)s bp to the last + '
                            '%(mcm_half_width_bp)s bp' % P,
-            'okseq_peak_pm': 'the Ok-seq peaks +/- %(okseq_half_width_bp)s bp' % P,
+            'okseq_peak_pm': 'the Ok-seq peak +/- %(okseq_half_width_bp)s bp' % P,
             'v2_interval': 'the OriDB v2 interval',
         },
         'position_basis': {

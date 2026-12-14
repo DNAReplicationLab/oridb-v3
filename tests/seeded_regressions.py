@@ -334,8 +334,8 @@ def c13(d):  # the MCM half-width dropped: single-call origins are one base agai
 
 def c14(d):  # a call in reach of two assay-defined origins joins the farther
     sed(d / 'bin' / 'oridb' / 'stages' / 'sites.py',
-        "                key = (d, abs(c['anchor'] - mid), o['site_key'])",
-        "                key = (-d, abs(c['anchor'] - mid), o['site_key'])")
+        "            key = (d, abs(c['anchor'] - mid), o['site_key'])",
+        "            key = (-d, abs(c['anchor'] - mid), o['site_key'])")
 
 
 def c15(d):  # an assay-defined origin positioned at its best call even outside the fragment
@@ -416,7 +416,9 @@ def s02(d):  # a code change committed without its rebuild
 def s03(d):  # an input changed without a rebuild
     p = d / 'reference' / 'datasets.tsv'
     s = p.read_text()
-    p.write_text(s.replace('\tthickStart\t1160\t', '\tthickStart\t2000\t', 1))
+    seeded = s.replace('\tthickStart\t1000\t', '\tthickStart\t2000\t', 1)   # the Ok-seq window
+    assert seeded != s, 's03: the Ok-seq window is not where the case expects it'
+    p.write_text(seeded)
 
 
 CASES = {
