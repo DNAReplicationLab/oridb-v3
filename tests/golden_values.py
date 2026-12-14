@@ -488,6 +488,100 @@ def pages(data: Path, t: dict[str, list[dict[str, str]]]) -> None:
               f'pages: {script} {query} has no {field} = {value}')
     out, status = php_page('api/origin.php', {'id': 'ODB-SC-9999'}, data)
     check(status == 404, f'pages: api/origin.php for an unknown accession answered {status}')
+    api_v1(data, t)
+
+
+def api_v1(data: Path, t: dict[str, list[dict[str, str]]]) -> None:
+    """API version 1 against the tables it serves (code review A6; site review R094, R107):
+    each endpoint's values recomputed from the release files, typed as the data dictionary
+    says, and every bad request answered 400."""
+    rel = json.loads((data / 'release.json').read_text(encoding='utf-8'))
+    types = {c['name']: c['type'] for c in rel['schema']['tables']['origins.tsv']['columns']}
+
+    def get(script, query, want=200):
+        out, status = php_page(script, query, data)
+        check(status == want, f'api: {script} {query} answered {status}, expected {want}')
+        try:
+            return json.loads(out)
+        except ValueError:
+            failures.append(f'api: {script} {query} is not JSON')
+            return {}
+
+    def typed(col, v):
+        ty = types.get(col, 'text')
+        if ty == 'list':
+            return v.split(';') if v else []
+        if v == '':
+            return None
+        return int(v) if ty == 'integer' else float(v) if ty == 'decimal' else v
+
+    by_acc = {o['accession']: o for o in t['origins']}
+    for acc in ('ODB-SC-0144', 'ODB-SP-0001', next(o['accession'] for o in t['origins']
+                                                    if o['status'] == 'v2 record: not supported by v3 data')):
+        b = get('api/v1/origin.php', {'id': acc})
+        o = b.get('origin', {})
+        check(o == {k: typed(k, v) for k, v in by_acc[acc].items()},
+              f'api: v1 origin {acc} is not its typed row of origins.tsv')
+        n_ev = sum(1 for e in t['evidence'] if e['accession'] == acc)
+        n_ds = sum(1 for m in t['evidence_matrix'] if m['accession'] == acc)
+        n_v2 = sum(1 for v in t['v2_sources'] if v['accession'] == acc)
+        n_calls = sum(1 for c in t['calls'] if c['site'] == acc and c['assignment'] != 'unassigned')
+        n_el = sum(1 for e in t['elements'] if acc in e['origin_accessions'].split(';'))
+        for key, want in (('evidence', n_ev), ('dataset_support', n_ds), ('v2_sources', n_v2),
+                          ('calls', n_calls), ('elements', n_el)):
+            check(len(b.get(key, [])) == want, f'api: v1 origin {acc} has {len(b.get(key, []))} {key}, '
+                                                f'the release has {want}')
+        check(b.get('api_version') == '1' and b.get('release') == rel['release'],
+              f'api: v1 origin {acc} does not name the API version and release')
+    if t['retired']:
+        r = t['retired'][0]
+        b = get('api/v1/origin.php', {'id': r['accession']}, 410)
+        check(b.get('retired_in') == r['retired_in'] and b.get('merged_into') == (r['merged_into'] or None),
+              f"api: v1 410 for {r['accession']} does not carry its retired.tsv row")
+    get('api/v1/origin.php', {'id': 'ODB-SC-9999'}, 404)
+    sc = 'Saccharomyces cerevisiae'
+    chr_iv = [o for o in t['origins'] if o['species'] == sc and o['chromosome'] == 'chrIV']
+    b = get('api/v1/origins.php', {'species': sc, 'chr': 'IV', 'limit': '1000'})
+    check(b.get('total') == len(chr_iv) and len(b.get('origins', [])) == min(1000, len(chr_iv)),
+          f"api: v1 origins on chrIV: {b.get('total')}, the release has {len(chr_iv)}")
+    starts = [o['start'] for o in b.get('origins', [])]
+    check(starts == sorted(starts), 'api: v1 origins are not in genome order')
+    for q, want in ((('tier', 'Confirmed'), sum(1 for o in t['origins'] if o['status'] == 'Confirmed')),
+                    (('ars_negative', 'yes'), sum(1 for o in t['origins'] if o['ars_negative'] == 'yes')),
+                    (('flag', 'contested'), sum(1 for o in t['origins'] if 'contested' in o['flags'].split(';')))):
+        b = get('api/v1/origins.php', {q[0]: q[1], 'limit': '1'})
+        check(b.get('total') == want, f"api: v1 origins {q[0]}={q[1]} total {b.get('total')}, the release has {want}")
+    b = get('api/v1/origins.php', {'limit': '10', 'offset': '20'})
+    check(b.get('offset') == 20 and len(b.get('origins', [])) == 10 and b.get('total') == len(t['origins'])
+          and 'offset=30' in (b.get('next') or ''), 'api: v1 origins does not page')
+    b = get('api/v1/release.php', {})
+    files = b.get('files', {})
+    check(sorted(files) == sorted(list(rel['files']) + ['release.json', 'LICENSE']),
+          'api: v1 release does not list every release file')
+    for f, meta in rel['files'].items():
+        check(files.get(f, {}).get('sha256') == meta['sha256'], f'api: v1 release gives the wrong sha256 for {f}')
+    check(b.get('schema', {}).get('tables') == rel['schema']['tables'], 'api: v1 release omits the data dictionary')
+    # Crafted bad requests: 400, never other data.
+    for script, query in (('api/v1/origin.php', {'id': 'ODB-SC-14'}),
+                          ('api/v1/origin.php', {'id': 'ODB-SC-0144', 'format': 'xml'}),
+                          ('api/v1/origins.php', {'limit': '0'}), ('api/v1/origins.php', {'limit': '1001'}),
+                          ('api/v1/origins.php', {'offset': '-1'}), ('api/v1/origins.php', {'from': '9', 'to': '3'}),
+                          ('api/v1/origins.php', {'tier': 'confirmed'}), ('api/v1/origins.php', {'chr': 'chrXX'}),
+                          ('api/v1/origins.php', {'species': 'Homo sapiens'}), ('api/v1/origins.php', {'flag': 'x'}),
+                          ('api/v1/origins.php', {'ars_negative': 'maybe'}), ('api/v1/origins.php', {'refuted': 'yes'}),
+                          ('api/v1/release.php', {'x': '1'})):
+        b = get(script, query, 400)
+        check(b.get('status') == 400 and 'origins' not in b and 'origin' not in b,
+              f'api: {script} {query} answered data, not an error')
+    for query in ({'format': 'tsv', 'tier': 'Bogus'}, {'format': 'tsv', 'chr': 'chrIV'},
+                  {'format': 'matrix', 'species': sc}, {'format': 'bed'}, {'format': 'archive', 'x': '1'},
+                  {'format': 'file', 'name': 'origins'}, {'format': 'file', 'name': '../app/Data.php'}):
+        out, status = php_page('export.php', query, data)
+        check(status == 400 and out.startswith('Bad request'), f'api: export.php {query} answered {status}')
+    # The unversioned record keeps the trial.3.1 vocabulary for existing clients.
+    b = get('api/origin.php', {'id': 'ODB-SC-0144'})
+    check(all(e.get('element_type') in ('confirmed', 'predicted') for e in b.get('elements', [])),
+          'api: the unversioned record no longer says element_type confirmed')
 
 
 def _plain(fragment: str) -> str:
@@ -551,7 +645,7 @@ def main() -> None:
     t = {n[:-4]: read_tsv(data / n) for n in ('origins.tsv', 'evidence.tsv', 'elements.tsv',
                                               'evidence_matrix.tsv', 'ars_negative_fragments.tsv',
                                               'studies.tsv', 'v2_sources.tsv', 'calls.tsv',
-                                              'v2_associations.tsv')
+                                              'v2_associations.tsv', 'retired.tsv')
          if (data / n).exists()}
     if args.write_pages:
         origin_pages(write=True)

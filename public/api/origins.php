@@ -4,6 +4,8 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
+header('Deprecation: true');
+header('Link: <v1/origins.php>; rel="successor-version"');
 
 $filter = Data::originFilter(
     species: isset($_GET['species']) ? (string) $_GET['species'] : null,

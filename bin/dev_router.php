@@ -23,7 +23,7 @@ $notFound = static function () use ($root): bool {
 if (preg_match('#^/(app|data)(/|$)#', $path) === 1 || preg_match('#/\.#', $path) === 1) {
     return $notFound();
 }
-if ($path === '/' || is_file($root . $path)) {
+if ($path === '/' || is_file($root . $path) || is_file($root . rtrim($path, '/') . '/index.php')) {
     return false;
 }
 

@@ -16,6 +16,9 @@ $species  = $req['species'] ?? null;
 $filename = $req['filename'];
 $release  = Data::release();
 
+// Cache validators (code review A10): a client that holds this export is answered 304.
+send_cache_validators(__FILE__);
+
 // The evidence matrix, the ARS-negative fragments and the release files are served
 // as they are stored: they are already flat tables, and reshaping would lose the
 // column names and the checksum. Read in chunks, never whole (code review A2).
@@ -25,15 +28,68 @@ if ($format === 'matrix' || $format === 'ars_negative' || $format === 'file') {
         'ars_negative' => 'ars_negative_fragments.tsv',
         default => (string) $req['file'],
     };
-    header(str_ends_with($file, '.json') ? 'Content-Type: application/json; charset=utf-8'
-        : 'Content-Type: text/tab-separated-values; charset=utf-8');
+    header(match (true) {
+        str_ends_with($file, '.json') => 'Content-Type: application/json; charset=utf-8',
+        str_ends_with($file, '.tsv') => 'Content-Type: text/tab-separated-values; charset=utf-8',
+        default => 'Content-Type: text/plain; charset=utf-8',
+    });
     header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Access-Control-Allow-Origin: *');
+    $sha = (string) ($release['files'][$file]['sha256'] ?? '');
+    if ($sha !== '') {
+        // The checksum release.json records, so a client can verify what it received.
+        header('Repr-Digest: sha-256=:' . base64_encode((string) hex2bin($sha)) . ':');
+    }
     readfile(ORIDB_DATA_DIR . '/' . $file);
     exit;
 }
 
+// Every release file in one archive (site review R093): a tar of the tables,
+// release.json and LICENSE under oridb-<release>/, gzip-compressed where PHP has zlib.
+// Built as it is sent, one file at a time; every member carries the release date, so
+// the same release always gives the same tar.
+if ($format === 'archive') {
+    header('Content-Type: ' . (str_ends_with($filename, '.gz') ? 'application/gzip' : 'application/x-tar'));
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    $mtime = (int) strtotime((string) $release['generated'] . ' 00:00:00 UTC');
+    $dir = 'oridb-' . preg_replace('/[^A-Za-z0-9._-]/', '', (string) $release['release']) . '/';
+    $z = str_ends_with($filename, '.gz') && function_exists('deflate_init')
+        ? deflate_init(ZLIB_ENCODING_GZIP, ['level' => 9]) : null;
+    $out = static function (string $bytes, bool $last = false) use ($z): void {
+        echo $z !== null ? deflate_add($z, $bytes, $last ? ZLIB_FINISH : ZLIB_NO_FLUSH) : $bytes;
+    };
+    $written = 0;
+    foreach (release_file_names() as $f) {
+        $path = ORIDB_DATA_DIR . '/' . $f;
+        $size = (int) filesize($path);
+        $h = str_pad($dir . $f, 100, "\0") . str_pad("0000644\0", 8, "\0") . "0000000\0" . "0000000\0"
+            . sprintf("%011o\0", $size) . sprintf("%011o\0", $mtime) . '        ' . '0'
+            . str_repeat("\0", 100) . "ustar\0" . '00' . str_pad('oridb', 32, "\0") . str_pad('oridb', 32, "\0")
+            . str_repeat("\0", 8) . str_repeat("\0", 8) . str_repeat("\0", 155) . str_repeat("\0", 12);
+        $sum = 0;
+        for ($i = 0; $i < 512; $i++) {
+            $sum += ord($h[$i]);
+        }
+        $h = substr_replace($h, sprintf("%06o\0 ", $sum), 148, 8);
+        $out($h);
+        $fh = fopen($path, 'rb');
+        while (!feof($fh)) {
+            $out((string) fread($fh, 1 << 16));
+        }
+        fclose($fh);
+        $pad = (512 - $size % 512) % 512;
+        $out(str_repeat("\0", $pad));
+        $written += 512 + $size + $pad;
+    }
+    // Two empty blocks end the archive; pad to a whole 10 KiB record, as tar does.
+    $written += 1024;
+    $out(str_repeat("\0", 1024 + (10240 - $written % 10240) % 10240), true);
+    exit;
+}
+
 // Origins in genome order, streamed: a request holds one row at a time, not the table.
-$filter   = Data::originFilter(species: $species);
+$tier     = $req['tier'] ?? null;
+$filter   = Data::originFilter(species: $species, tier: $tier);
 $rows     = Data::each('origins', null, $filter, 'genomic');
 
 if ($format === 'bed') {
@@ -78,7 +134,8 @@ if ($format === 'bed') {
         'both'   => 'column 4 is accession|historical name',
         default  => 'column 4 is the OriDB accession',
     };
-    echo "# OriDB {$release['release']} - {$species} origins, all tiers - assembly {$assembly}\n";
+    echo "# OriDB {$release['release']} - {$species} origins, " . ($tier !== null ? "{$tier} only" : 'all tiers')
+        . " - assembly {$assembly}\n";
     echo "# BED9, 0-based start, end not included; {$naming}\n";
     echo "# chromStart-chromEnd is the origin's functional interval; thickStart-thickEnd marks its position (one base)\n";
     foreach ($style as $tier => [$score, $rgb]) {

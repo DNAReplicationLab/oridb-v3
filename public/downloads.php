@@ -3,7 +3,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/app/bootstrap.php';
 
 $release = Data::release();
+$schema = (array) ($release['schema'] ?? []);
 $speciesList = Data::speciesList();
+$exampleAccession = 'ODB-SC-0144';
+foreach (Data::each('origins', ['accession'], [], 'file', 1) as $first) {
+    $exampleAccession = Data::origin('ODB-SC-0144') !== null ? 'ODB-SC-0144' : $first['accession'];
+}
 $matrixSpecies = matrix_species();
 $arsNegativeSpecies = ars_negative_species();
 
@@ -29,7 +34,9 @@ require ORIDB_APP_DIR . '/header.php';
   <?php endforeach; ?>
   <a href="#whole-release">Both species</a>
   <a href="#release-files">Release files</a>
+  <a href="#dictionary">Data dictionary</a>
   <a href="#conventions">Conventions</a>
+  <a href="#api">Programmatic access</a>
   <a href="#cite">How to cite</a>
   <a class="top" href="#main">Top</a>
 </nav>
@@ -107,23 +114,74 @@ require ORIDB_APP_DIR . '/header.php';
 
 <h2 id="release-files">Release files</h2>
 <p>
-  The files the website is built from, exactly as served. Their checksums let a copy deposited
-  elsewhere be proved identical.
+  The files the website is built from, exactly as served, under the names they download as.
+  Their checksums let a copy deposited elsewhere be proved identical (every download of a
+  table also carries its sha256 in a <span class="mono">Repr-Digest</span> header).
+  <a href="<?= h(u('export.php', ['format' => 'archive'])) ?>">Every release file in one archive</a>
+  (<span class="mono"><?= h((string) (export_request(['format' => 'archive'])['filename'] ?? '')) ?></span>).
+  What each column means is in the <a href="#dictionary">data dictionary</a> below.
 </p>
 <div class="tablewrap">
-<table>
-  <thead><tr><th scope="col">File</th><th scope="col" class="num">Rows</th><th scope="col">MD5</th></tr></thead>
+<table class="release-files">
+  <thead><tr><th scope="col">File</th><th scope="col">Contents</th><th scope="col" class="num">Rows</th>
+             <th scope="col" class="num">Columns</th><th scope="col" class="num">Bytes</th><th scope="col">SHA-256</th></tr></thead>
   <tbody>
-  <?php foreach ($release['files'] as $name => $meta): ?>
+  <?php foreach (release_file_names() as $name):
+      $meta = (array) ($release['files'][$name] ?? []);
+      $table = (array) ($schema['tables'][$name] ?? []);
+      $path = ORIDB_DATA_DIR . '/' . $name;
+      $sha = (string) ($meta['sha256'] ?? (is_file($path) ? hash_file('sha256', $path) : ''));
+      $bytes = (int) ($meta['bytes'] ?? (is_file($path) ? filesize($path) : 0));
+      $about = $table['description'] ?? ($name === 'release.json'
+          ? 'The release itself: its identifier and date, the rules and parameters the tiers were built with, the known issues, the checksum of every file, and the data dictionary.'
+          : ($name === 'LICENSE' ? 'The licence of these files (CC BY 4.0) and of records derived from third-party publications.' : '')); ?>
     <tr>
-      <td><a class="mono" href="<?= h(u('export.php', ['format' => 'file', 'name' => $name])) ?>"><?= h($name) ?></a></td>
-      <td class="num"><?= h(bp((int) $meta['rows'])) ?></td>
-      <td class="mono"><?= h($meta['md5']) ?></td>
+      <td><a class="mono" href="<?= h(u('export.php', ['format' => 'file', 'name' => $name])) ?>"><?= h(export_request(['format' => 'file', 'name' => $name])['filename'] ?? $name) ?></a>
+        <?php if ($table !== []): ?><br><a class="small" href="#dict-<?= h(preg_replace('/[^a-z0-9]+/', '-', $name)) ?>">columns</a><?php endif; ?></td>
+      <td class="small"><?= h((string) $about) ?></td>
+      <td class="num"><?= isset($meta['rows']) ? h(bp((int) $meta['rows'])) : empty_mark('not a table') ?></td>
+      <td class="num"><?= $table !== [] ? h((string) count((array) $table['columns'])) : empty_mark('not a table') ?></td>
+      <td class="num"><?= h(bp($bytes)) ?></td>
+      <td class="mono small"><?= h($sha) ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
 </table>
 </div>
+
+<h2 id="dictionary">Data dictionary</h2>
+<p>
+  Every column of every table: its type, unit, allowed values, and what an empty value means
+  there. A column whose blank is marked &ldquo;never&rdquo; always holds a value. The same dictionary
+  is in <span class="mono">release.json</span> (<span class="mono">schema</span>), and the build
+  checks every file against it. Types:
+</p>
+<ul class="small">
+  <?php foreach ((array) ($schema['types'] ?? []) as $type => $meaning): ?>
+    <li><span class="mono"><?= h((string) $type) ?></span>: <?= h((string) $meaning) ?></li>
+  <?php endforeach; ?>
+</ul>
+<?php foreach ((array) ($schema['tables'] ?? []) as $file => $table): ?>
+<details id="dict-<?= h(preg_replace('/[^a-z0-9]+/', '-', (string) $file)) ?>">
+  <summary><span class="mono"><?= h((string) $file) ?></span>: <?= h((string) $table['description']) ?></summary>
+  <div class="tablewrap">
+  <table class="dictionary">
+    <thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Meaning</th><th scope="col">Empty means</th></tr></thead>
+    <tbody>
+    <?php foreach ((array) $table['columns'] as $c): ?>
+      <tr>
+        <td class="mono"><?= h((string) $c['name']) ?></td>
+        <td class="small"><?= h((string) $c['type']) ?><?= isset($c['unit']) ? '<br>' . h((string) $c['unit']) : '' ?></td>
+        <td class="small"><?= h((string) $c['description']) ?>
+          <?php if (isset($c['allowed'])): ?><br>Values: <?= h(implode('; ', array_map('strval', (array) $c['allowed']))) ?>.<?php endif; ?></td>
+        <td class="small"><?= $c['blank'] === null ? 'never empty' : h((string) $c['blank']) ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  </div>
+</details>
+<?php endforeach; ?>
 
 <h2 id="conventions">Conventions</h2>
 <ul>
@@ -131,14 +189,57 @@ require ORIDB_APP_DIR . '/header.php';
       BED coordinates follow the BED convention: 0-based start, end not included.</li>
   <li>Each record carries its assembly. Records lifted from an older assembly also keep their
       original coordinates, with the result of a sequence check.</li>
-  <li>An empty field means no value, never zero; see <a href="guide.php#empty-values">Empty values</a>.</li>
+  <li>An empty field means no value, never zero; what it means for each column is in the
+      <a href="#dictionary">data dictionary</a>, and see <a href="guide.php#empty-values">Empty values</a>.</li>
   <li>The column <span class="mono">status</span> is the tier, and <span class="mono">ars_negative</span>
-      the ARS-negative flag. Column meanings for the values are in <span class="mono">release.json</span>.</li>
-  <li>Programmatic access: <span class="mono">api/origin.php?id=ODB-SC-0144</span> returns one
-      origin as JSON, and <span class="mono">api/origins.php</span> lists origins, filtered by
-      <span class="mono">species</span>, <span class="mono">chr</span>, <span class="mono">q</span>,
-      <span class="mono">from</span> and <span class="mono">to</span>. Values are returned as strings.</li>
+      the ARS-negative flag.</li>
+  <li>The TSV, JSON and BED downloads take a tier: add <span class="mono">tier=Confirmed</span> (or
+      another tier) to the address, as in
+      <a href="<?= h(u('export.php', ['format' => 'tsv', 'species' => $speciesList[0], 'tier' => 'Confirmed'])) ?>">the
+      Confirmed <em><?= h(species_abbrev($speciesList[0])) ?></em> origins</a>. Browse offers the
+      same downloads for the view it shows.</li>
 </ul>
+
+<h2 id="api">Programmatic access</h2>
+<p>
+  API version 1 answers JSON from the live website (the static preview serves the per-origin
+  records only). Values are typed from the data dictionary: whole and decimal numbers are numbers,
+  list columns are arrays, and an empty value is <span class="mono">null</span>. Any website may
+  call it (CORS is open). A parameter an endpoint does not take, or a value it cannot use, is
+  answered <strong>400</strong> with a JSON object saying what was wrong; an accession never issued
+  is <strong>404</strong>, and a withdrawn one <strong>410</strong>, with the release that withdrew it
+  and the accession it was merged into, if any.
+</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th scope="col">Endpoint</th><th scope="col">Answers</th></tr></thead>
+  <tbody>
+    <tr><td class="mono"><a href="<?= h(u('api/v1/origin.php', ['id' => $exampleAccession])) ?>">api/v1/origin.php?id=<?= h($exampleAccession) ?></a></td>
+        <td>One origin: its row of <span class="mono">origins.tsv</span>, its assay records, elements,
+          call-set support (its rows of the evidence matrix), calls, OriDB v2 records and v2 mapping
+          studies, and the publications they cite.</td></tr>
+    <tr><td class="mono">api/v1/origins.php</td>
+        <td>Origins in genome order, a page at a time: <span class="mono">total</span>,
+          <span class="mono">limit</span>, <span class="mono">offset</span>, <span class="mono">next</span>
+          (the address of the next page, or null) and <span class="mono">origins</span>. Filters:
+          <span class="mono">species</span>; <span class="mono">chr</span> (chrIV, IV, iv and 4 all mean
+          chrIV); <span class="mono">from</span> and <span class="mono">to</span> in bp (an origin is kept
+          when its interval reaches the range); <span class="mono">q</span> (text in the accession or a
+          name); <span class="mono">tier</span>; <span class="mono">ars_negative</span>
+          (<span class="mono">yes</span> or <span class="mono">no</span>); <span class="mono">flag</span>
+          (<?= h(implode(', ', array_keys((array) ($release['tiers']['labels']['flags'] ?? [])))) ?>).
+          <span class="mono">limit</span> is 1 to 1,000 (default 100).</td></tr>
+    <tr><td class="mono">api/v1/release.php</td>
+        <td>The release: identifier, date, assemblies, tier definitions, every release file with its
+          checksums and address, the archive, and the data dictionary.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="small">
+  The unversioned <span class="mono">api/origin.php</span> and <span class="mono">api/origins.php</span>
+  of earlier trial releases still answer as they did (every value a string, no paging, element
+  evidence named <span class="mono">confirmed</span>), marked deprecated; use version 1.
+</p>
 
 <h2 id="cite">How to cite</h2>
 <p>

@@ -4,6 +4,11 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
+// The unversioned endpoint keeps the trial.3.1 shape for clients that use it: values as
+// strings, element_type "confirmed" (renamed experimentally_defined in the release files in
+// 3.0.0-trial.3.2). New clients: api/v1/origin.php, which is typed and complete.
+header('Deprecation: true');
+header('Link: <' . u('v1/origin.php', ['id' => (string) ($_GET['id'] ?? '')]) . '>; rel="successor-version"');
 
 $accession = (string) ($_GET['id'] ?? '');
 $origin = $accession !== '' ? Data::origin($accession) : null;
@@ -21,7 +26,12 @@ if ($origin === null) {
 }
 
 $origin['evidence_records'] = Data::evidenceFor($accession);
-$origin['elements'] = Data::elementsFor($accession);
+$origin['elements'] = array_map(static function (array $e): array {
+    if ($e['element_type'] === 'experimentally_defined') {
+        $e['element_type'] = 'confirmed';
+    }
+    return $e;
+}, Data::elementsFor($accession));
 $origin['references'] = [];
 foreach ($origin['evidence_records'] as $e) {
     $study = Data::study($e['pmid']);

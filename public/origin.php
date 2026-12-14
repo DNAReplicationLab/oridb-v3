@@ -267,7 +267,7 @@ if ($jbAssembly !== null) {
 foreach ($links as $l) {
     $open[] = '<a href="' . h($l['url']) . '">' . h($l['hub'] ? 'UCSC with the OriDB hub' : $l['label']) . '</a>';
 }
-$open[] = '<a href="' . h(u('api/origin.php', ['id' => $accession])) . '">JSON record</a>';
+$open[] = '<a href="' . h(u('api/v1/origin.php', ['id' => $accession])) . '">JSON record</a>';
 $cards[] = ['', 'Open in', '<span class="linkrow">' . implode('', $open) . '</span>'];
 ?>
 <dl class="glance">
@@ -812,11 +812,12 @@ ob_start(); ?>
   <?php if ($isNew): ?><div><dt>OriDB v2</dt><dd>not in OriDB v2 (new in v3)</dd></div><?php endif; ?>
   <div><dt>Coordinates</dt><dd><?= h(Data::release()['coordinate_convention']) ?>.
     <a href="guide.php#identifiers">Identifiers and coordinates</a></dd></div>
-  <div><dt>Download</dt><dd class="linkrow"><a href="<?= h(u('api/origin.php', ['id' => $accession])) ?>">JSON record</a><a href="downloads.php">All release files</a></dd></div>
+  <div><dt>Download</dt><dd class="linkrow"><a href="<?= h(u('api/v1/origin.php', ['id' => $accession])) ?>">JSON record</a><a href="downloads.php#release-files">All release files</a><a href="downloads.php#api">Programmatic access</a></dd></div>
 </dl>
-<p class="small">The JSON record holds this origin&rsquo;s row of <span class="mono">origins.tsv</span>,
-  its assay and element records and the publications they cite; the call sets, calls and v2 mapping
-  studies are release files on <a href="downloads.php">Downloads</a>.</p>
+<p class="small">The JSON record (API version 1) holds everything this page is drawn from: the
+  origin&rsquo;s row of <span class="mono">origins.tsv</span>, its assay and element records, its
+  call-set support (its rows of the evidence matrix), its calls, its OriDB v2 records and v2 mapping
+  studies, and the publications they cite, with typed values.</p>
 <?php if (!$hasElementLayer): ?>
   <p class="small">OriDB records no origin elements for <em><?= h($abbrev) ?></em>, so there is no Elements section.</p>
 <?php elseif ($elements === []): ?>

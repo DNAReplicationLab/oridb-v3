@@ -121,6 +121,7 @@ foreach (Data::retiredAll() as $r) {
 $map = [];
 foreach (Data::origins() as $o) {
     $map['api/origin.php?id=' . $o['accession']] = 'api/origin-' . $o['accession'] . '.json';
+    $map['api/v1/origin.php?id=' . $o['accession']] = 'api/v1/origin-' . $o['accession'] . '.json';
 }
 // Every export the Downloads page offers, declared once and used twice: to alias the
 // link and to write the file. The file name comes from export_request(), the same
@@ -138,14 +139,20 @@ foreach (Data::speciesList() as $species) {
     }
     $queries[] = ['format' => 'tsv', 'species' => $species];
     $queries[] = ['format' => 'json', 'species' => $species];
+    // The one-tier downloads Downloads and Browse link to.
+    foreach (array_keys(Data::tierCounts($species)) as $tier) {
+        $queries[] = ['format' => 'tsv', 'species' => $species, 'tier' => $tier];
+        $queries[] = ['format' => 'bed', 'species' => $species, 'tier' => $tier];
+    }
 }
 $queries[] = ['format' => 'matrix'];
 $queries[] = ['format' => 'ars_negative'];
 $queries[] = ['format' => 'tsv'];
 $queries[] = ['format' => 'json'];
-foreach (array_keys(Data::release()['files']) as $file) {
+foreach (release_file_names() as $file) {
     $queries[] = ['format' => 'file', 'name' => $file];
 }
+$queries[] = ['format' => 'archive'];
 $exports = [];
 foreach ($queries as $query) {
     $req = export_request($query);
@@ -206,16 +213,22 @@ foreach ($targets as [$page, $query]) {
     $written++;
 }
 
-// Per-origin JSON, standing in for the live API.
-if (!is_dir($out . '/api')) {
-    mkdir($out . '/api', 0o755, true);
+// Per-origin JSON, standing in for the live API: version 1, and the unversioned
+// records earlier mirrors served.
+if (!is_dir($out . '/api/v1')) {
+    mkdir($out . '/api/v1', 0o755, true);
 }
 foreach (Data::origins() as $o) {
     file_put_contents(
         $out . '/api/origin-' . $o['accession'] . '.json',
         render($root, 'api/origin.php', ['id' => $o['accession']])
     );
+    file_put_contents(
+        $out . '/api/v1/origin-' . $o['accession'] . '.json',
+        render($root, 'api/v1/origin.php', ['id' => $o['accession']])
+    );
 }
+file_put_contents($out . '/api/v1/release.json', render($root, 'api/v1/release.php', []));
 
 // Assets and bulk exports.
 if (!is_dir($out . '/assets')) {

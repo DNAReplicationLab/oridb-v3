@@ -199,11 +199,39 @@ function export_request(array $query): array
         }
     }
     $format = (string) ($query['format'] ?? 'tsv');
+    // Every parameter a format takes, and nothing else: a parameter a format does not
+    // read is refused, never ignored, so tier=Confirmed cannot quietly return every tier
+    // (site review R094).
+    $takes = [
+        'bed' => ['format', 'species', 'names', 'tier'],
+        'elements' => ['format', 'species'],
+        'tsv' => ['format', 'species', 'tier'],
+        'json' => ['format', 'species', 'tier'],
+        'matrix' => ['format'], 'ars_negative' => ['format'], 'refuted' => ['format'],
+        'file' => ['format', 'name'],
+        'archive' => ['format'],
+    ];
+    if (!isset($takes[$format])) {
+        return ['ok' => false, 'error' => 'Unknown format. Use bed, elements, tsv, json, matrix, ars_negative, '
+            . 'file or archive.'];
+    }
+    $unknown = array_diff(array_keys($query), $takes[$format]);
+    if ($unknown !== []) {
+        return ['ok' => false, 'error' => "format={$format} takes no parameter '" . implode("', '", $unknown)
+            . "'. It takes: " . implode(', ', $takes[$format]) . '.'];
+    }
     $species = isset($query['species']) && $query['species'] !== '' ? (string) $query['species'] : null;
     if ($species !== null && !in_array($species, Data::speciesList(), true)) {
         return ['ok' => false, 'error' => 'Unknown species. Use one of: ' . implode(', ', Data::speciesList()) . '.'];
     }
+    $tier = isset($query['tier']) && $query['tier'] !== '' ? (string) $query['tier'] : null;
+    $tiers = array_keys((array) ($release['tiers']['definitions'] ?? []));
+    if ($tier !== null && !in_array($tier, $tiers, true)) {
+        return ['ok' => false, 'error' => 'Unknown tier. Use one of: ' . implode(', ', $tiers) . '.'];
+    }
     $slug = $species !== null ? species_file_slug($species) : 'all-species';
+    // A tier filter is in the file name, so a filtered file is never mistaken for the whole.
+    $tierPart = $tier !== null ? '-' . strtolower((string) preg_replace('/[^A-Za-z0-9]+/', '-', $tier)) : '';
     $name = static fn (string $content, string $ext, ?string $sl = null): string
         => 'oridb-' . $stamp . '-' . ($sl ?? $slug) . '-' . $content . '.' . $ext;
 
@@ -217,9 +245,9 @@ function export_request(array $query): array
             if (!in_array($names, ['accession', 'legacy', 'both'], true)) {
                 return ['ok' => false, 'error' => "names must be accession, legacy or both."];
             }
-            $content = 'origins' . ($names === 'accession' ? '' : '-' . $names . '-names');
+            $content = 'origins' . $tierPart . ($names === 'accession' ? '' : '-' . $names . '-names');
 
-            return ['ok' => true, 'format' => 'bed', 'species' => $species, 'names' => $names,
+            return ['ok' => true, 'format' => 'bed', 'species' => $species, 'names' => $names, 'tier' => $tier,
                     'filename' => $name($content, 'bed')];
         case 'elements':
             if ($species === null || !Data::speciesHasElements($species)) {
@@ -230,9 +258,9 @@ function export_request(array $query): array
             return ['ok' => true, 'format' => 'elements', 'species' => $species,
                     'filename' => $name('elements', 'bed')];
         case 'tsv':
-            return ['ok' => true, 'format' => 'tsv', 'species' => $species, 'filename' => $name('origins', 'tsv')];
         case 'json':
-            return ['ok' => true, 'format' => 'json', 'species' => $species, 'filename' => $name('origins', 'json')];
+            return ['ok' => true, 'format' => $format, 'species' => $species, 'tier' => $tier,
+                    'filename' => $name('origins' . $tierPart, $format)];
         case 'matrix':
         case 'ars_negative':
         case 'refuted':
@@ -247,16 +275,56 @@ function export_request(array $query): array
             return ['ok' => true, 'format' => $format, 'species' => null,
                     'filename' => $name($content, 'tsv', $sp !== null ? species_file_slug($sp) : 'all-species')];
         case 'file':
+            // Every released table, and the two files that describe them: release.json
+            // (checksums, rules, the data dictionary) and the licence (site review R093).
             $file = (string) ($query['name'] ?? '');
-            if (!isset($release['files'][$file])) {
+            if (!in_array($file, release_file_names(), true)) {
                 return ['ok' => false, 'error' => 'name must be one of the release files: '
-                    . implode(', ', array_keys($release['files'])) . '.'];
+                    . implode(', ', release_file_names()) . '.'];
             }
 
             return ['ok' => true, 'format' => 'file', 'file' => $file, 'filename' => 'oridb-' . $stamp . '-' . $file];
-        default:
-            return ['ok' => false, 'error' => 'Unknown format. Use bed, elements, tsv, json, matrix, ars_negative or file.'];
+        default: // archive
+            return ['ok' => true, 'format' => 'archive', 'filename' => 'oridb-' . $stamp . '-release-files.tar'
+                . (function_exists('gzencode') ? '.gz' : '')];
     }
+}
+
+/**
+ * ETag and Last-Modified for an answer that is a function of the release files, the
+ * request and the code (exports and the API; code review A10), and a 304 when the
+ * client already holds it. The ETag changes when release.json (and so any released
+ * table), the script or the shared code changes.
+ */
+function send_cache_validators(string $script): void
+{
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $stat = static fn (string $f): string => @filemtime($f) . ':' . @filesize($f);
+    $etag = 'W/"' . substr(hash('sha256', implode('|', [
+        $stat(ORIDB_DATA_DIR . '/release.json'), $stat($script), $stat(ORIDB_APP_DIR . '/bootstrap.php'),
+        $stat(ORIDB_APP_DIR . '/Data.php'), $stat(ORIDB_APP_DIR . '/api.php'), http_build_query($_GET),
+    ])), 0, 32) . '"';
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', (int) @filemtime(ORIDB_DATA_DIR . '/release.json')) . ' GMT');
+    header('Cache-Control: no-cache');
+    $match = (string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '');
+    if ($match !== '' && in_array($etag, array_map('trim', explode(',', $match)), true)) {
+        http_response_code(304);
+        exit;
+    }
+}
+
+/**
+ * The files a reader can download as released: every table named in release.json,
+ * then release.json and LICENSE.
+ *
+ * @return list<string>
+ */
+function release_file_names(): array
+{
+    return array_merge(array_keys((array) Data::release()['files']), ['release.json', 'LICENSE']);
 }
 
 /** The single species of the evidence matrix, or null if it holds several. */
