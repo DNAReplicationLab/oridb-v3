@@ -8,23 +8,23 @@ that serves them. Trial site: [v3.oridb.org](https://v3.oridb.org/). Runtime: PH
 later, no database, no Composer.
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.3.1`, generated 2026-12-11: 1,677 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 799 assay records, 1,667 elements and 66 cited publications. 110 site(s) have no OriDB v2 record; 15 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.3.2`, generated 2026-12-14: 1,682 rows in `origins.tsv` (origins, OriDB v2 records that no origin matches, and *S. pombe* origins), 795 assay records, 1,667 elements and 66 cited publications. 115 origin(s) have no OriDB v2 record; 13 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
-| Rows of origins.tsv | 936 | 741 |
+| Rows of origins.tsv | 941 | 741 |
 | Confirmed | 420 | 48 |
 | Likely | 13 | 0 |
-| Dubious | 181 | 0 |
-| v2 record: not supported by v3 data | 322 | 0 |
+| Dubious | 187 | 0 |
+| v2 record: not supported by v3 data | 321 | 0 |
 | Not assessed | 0 | 693 |
 
 | *S. cerevisiae* row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
 |---|---:|---:|---:|---:|
-| mcm_locus | 360 | 13 | 79 | 0 |
-| okseq_only | 7 | 0 | 102 | 0 |
+| mcm_locus | 360 | 13 | 83 | 0 |
+| okseq_only | 7 | 0 | 104 | 0 |
 | assay_only | 53 | 0 | 0 | 0 |
-| v2_record | 0 | 0 | 0 | 322 |
+| v2_record | 0 | 0 | 0 | 321 |
 <!-- END generated:counts -->
 
 The block above, and every other block between `generated` markers in this README and in
@@ -39,13 +39,13 @@ the rule in full on [Methods](https://v3.oridb.org/methods.php). They are the sa
 here, because both are printed from the release.
 
 <!-- BEGIN generated:tier-definitions -->
-- **Confirmed.** An individual experiment is recorded for this site: a cloned fragment let a plasmid replicate in yeast (an [ARS assay](https://v3.oridb.org/guide.php#g-ars)), or a [2D gel](https://v3.oridb.org/guide.php#g-2d-gel) examined replication intermediates at the chromosomal locus. Each assay record supports one site.
-- **Likely.** No such experiment, but both genome-wide datasets that build sites detect it: [MCM loading (licensing)](https://v3.oridb.org/guide.php#g-licensing) and Ok-seq initiation (firing).
-- **Dubious.** No such experiment, and only one of the two genome-wide datasets detects this site: MCM loading without firing, or firing without an MCM call. This describes the evidence, not the origin: a dormant origin is licensed and rarely fires.
-- **v2 record: not supported by v3 data.** An OriDB v2 record that no v3 site matches. It keeps its accession so that links and citations still resolve; its v2 tier is shown as history. This is not a tier and not a claim that no origin is there: one Confirmed origin in three would not meet the test for Likely either.
+- **Confirmed.** An individual experiment is recorded for this origin: a cloned fragment let a plasmid replicate in yeast (an [ARS assay](https://v3.oridb.org/guide.php#g-ars)), or a [2D gel](https://v3.oridb.org/guide.php#g-2d-gel) examined replication intermediates at the chromosomal locus. Each assay record supports one origin.
+- **Likely.** No such experiment, but both genome-wide datasets that build origins detect it: [MCM loading (licensing)](https://v3.oridb.org/guide.php#g-licensing) and Ok-seq initiation (firing).
+- **Dubious.** No such experiment, and only one of the two genome-wide datasets detects this origin: MCM loading without firing, or firing without an MCM call. This describes the evidence, not the origin: a dormant origin is licensed and rarely fires.
+- **v2 record: not supported by v3 data.** An OriDB v2 record that no v3 origin matches. It keeps its accession so that links and citations still resolve; its v2 tier is shown as history. This is not a tier and not a claim that no origin is there: 161 of the 420 Confirmed S. cerevisiae origins (38%) would not meet the test for Likely either.
 - **Not assessed.** No genome-wide dataset has yet been scored against origins of this species, so the tiers cannot be applied.
 
-A negative ARS assay is a flag, not a tier: Cloned fragments spanning this whole site failed to replicate a plasmid (negative ARS assays, one fragment or several together). The flag describes the fragments that were tested and is separate from the tier, so a site can be Confirmed and flagged at once. A fragment that covers only part of a site is shown without the flag.
+A negative ARS assay is a flag, not a tier: Cloned fragments spanning this whole origin failed to replicate a plasmid (negative ARS assays, one fragment or several together). The flag describes the fragments that were tested and is separate from the tier, so an origin can be Confirmed and flagged at once. A fragment that covers only part of an origin is shown without the flag.
 <!-- END generated:tier-definitions -->
 
 ## Layout
@@ -156,7 +156,7 @@ into scratch copies and reports which check catches each.
 | `OriDB v2: sc_2D_gel` | 2D gel records (S. cerevisiae) | 49 | - |
 | `OriDB v2: sc_cloned_no_ori` | negative ARS (plasmid) assays | 225 | - |
 | `OriDB v2: sc_cloned_ori` | positive ARS (plasmid) assays | 421 | - |
-| `OriDB v2: sc_confirmed_ACS` | confirmed A elements | 68 | - |
+| `OriDB v2: sc_confirmed_ACS` | experimentally defined A elements | 68 | - |
 | `OriDB v2: sc_ori` | S. cerevisiae origin list | 829 | - |
 | `OriDB v2: sc_ori_studies` | registry of genome-wide studies | 12 | - |
 | `OriDB v2: sp_2D_gel` | 2D gel records (S. pombe) | 48 | - |
@@ -166,7 +166,7 @@ into scratch copies and reports which check catches each.
 | `ars_assay_strength.tsv` | assay strength for v2 records | 42 | 17067396 |
 | `assay_citations.tsv` | citations for v2 assay records stored without one | 10 | - |
 | `retired_v2_sites.tsv` | v2 origins withdrawn, and merged into | 1 | - |
-| `origin_accessions.tsv` | accessions of sites with no v2 record | 122 | - |
+| `origin_accessions.tsv` | accessions of origins with no v2 record | 125 | - |
 | `retirement_releases.tsv` | the release that first withdrew each accession the build retires by rule | 6 | - |
 | `reuter2024_A_elements.tsv` | predicted A elements | 332 | 39181881 |
 | `reuter2024_B2_elements.tsv` | predicted B2 elements | 303 | 39181881 |

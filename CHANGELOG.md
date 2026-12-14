@@ -5,6 +5,153 @@ Every change to released data gets a new release identifier (CI enforces this:
 Table counts are produced by `python3 bin/release_diff.py --git <previous> --markdown`, which
 compares rows by key; "changed" means the key is in both releases and a value differs.
 
+## 3.0.0-trial.3.2 (2026-12-14)
+
+**One merge or join distance for each pairing of datasets, and names in the files change,
+once** (to-do item 7 and Phase 6 of the implementation plan; curator decisions of 14 December
+2026; site review R016, R026, R031, R034). No Confirmed origin changes tier, no two
+assay-defined origins merge, and Likely is unchanged. Apart from the origins listed under
+"Changes against trial.3.1", every table of 3.0.0-trial.3.1, mapped through the renames
+below, is identical to its 3.0.0-trial.3.2 counterpart.
+
+### The distances
+
+Until now one `merge_distance_bp` (1,160 bp) served the Foss-Foss linkage, the reach from a
+Foss call to an assay fragment and the chain through joined calls, and one Ok-seq window
+(1,160 bp) served the Ok-seq reach, the Ok-seq-only interval and the Ok-seq-Ok-seq merge.
+Each pairing now has its own parameter (`bin/oridb/release.py` `SITE_PARAMETERS`, recorded
+with its basis in `release.json` `tiers.origin_construction.parameters` and quoted on
+Methods). None is under review any more.
+
+| Pairing | Parameter | trial.3.1 | trial.3.2 | Basis |
+|---|---|---:|---:|---|
+| Foss call to Foss call (single linkage, calls that join no assay-defined origin) | `foss_merge_bp` (was `merge_distance_bp`) | 1,160 bp | 1,160 bp | calls within one positive ARS fragment lie 480-1,039 bp apart; calls at two distinct Confirmed origins at least 1,228 bp apart |
+| Foss call to an assay-defined origin's fragment | `foss_fragment_reach_bp` (was `merge_distance_bp`) | 1,160 bp, chained through joined calls | 750 bp from the nearest fragment edge, no chaining, nearest origin only | beyond about 750 bp calls lie no closer to fragments than chance places them |
+| Ok-seq peak to an origin's interval | `okseq_reach_bp` (was `okseq_half_width_bp`) | 1,160 bp | 1,000 bp | about the 95th percentile of the peak-to-ACS distance (822-977 bp) |
+| Ok-seq-only origin interval | `okseq_half_width_bp` | peak +/- 1,160 bp | peak +/- 500 bp | the 75th percentile of the peak-to-ACS distance (452-463 bp) |
+| Ok-seq peak to Ok-seq peak | none (was: overlapping intervals merged) | 2,320 bp | none | peaks lie at least 5 kb apart; the build stops if two Ok-seq-only intervals would overlap |
+| Foss call interval; Foss rank cut | `mcm_half_width_bp`; `foss_rank_max` | 90 bp; 500 | unchanged | |
+
+The Ok-seq registry window (`reference/datasets.tsv` `support_window_bp` of
+`mcguffee2013_okseq`) follows the reach: 1,000 bp (was 1,160). It sets how far an Ok-seq
+peak may lie from an origin and still support it, and the v2-link tolerance for an origin
+positioned by an Ok-seq peak, so a peak now supports, links and joins at one distance. The
+licensing window (500 bp) is unchanged. The build checks that the registry repeats
+`okseq_reach_bp`.
+
+**Counts** (*S. cerevisiae*, rows of `origins.tsv`): 420 Confirmed (420), 13 Likely (13),
+187 Dubious (181), 321 v2 records not supported by v3 data (322); 941 rows (936). 96 MCM
+origins (92) and 104 Ok-seq-only origins (102). 388 of the 500 Foss calls join an
+assay-defined origin (392); the furthest joined call lies 687 bp from its fragment (1,313 bp,
+through a chain). Ok-seq-only intervals are 1,001 bp (2,321 bp). 109 rows are ARS-negative
+(107). Calibration: 259 of 420 Confirmed origins meet the test for Likely (61.7%; was 261,
+62.1%), so 161 of 420 (38%) would fail it; chance rate 0.30% (0.32%). These are the counts
+the item 7 analysis predicted.
+
+**Changes against trial.3.1** (`phase6_review/tier_changes.csv`, `interval_widths.csv` and
+`ars_negative_changes.csv` list each):
+
+- ARS810 (ODB-SC-0352) loses the rank-4 Foss call (chrVIII:215,174), 1,313 bp from its fragment
+  and joined only through a chain. ODB-SC-0353, whose v2 interval holds the call, becomes a
+  Dubious MCM origin (was "v2 record: not supported by v3 data").
+- ARS224 (ODB-SC-0077), ARS600.1 (-0247) and ARS714 (-0289) each lose one flanking Foss call,
+  844, 856 and 1,040 bp outside the fragment. Each becomes a one-call Dubious MCM origin: new
+  ODB-SC-0952 and -0953, and ODB-SC-0874, revived (trial.3.1 had merged it into ARS714).
+- ARS1205 (ODB-SC-0509) loses Ok-seq peak McGuffee2013_init_227 (1,086 bp from its fragment) and becomes
+  "plasmid assay only"; the peak is again Ok-seq-only origin ODB-SC-0907, revived. ARS605
+  (ODB-SC-0260) loses McGuffee2013_init_130 (1,108 bp), which makes new ODB-SC-0954; ARS605
+  keeps "chromosomal activity observed" (2D gel). ARS605 and ARS1205 no longer meet the test
+  for Likely in the calibration.
+- ODB-SC-0954 lies inside ARS605's 2D-gel fragment (chrVI:133,467-137,887), so both carry
+  needs-curation (17 to 19 rows).
+- ODB-SC-0843 and -0895 (Ok-seq-only) become ARS-negative: their negative fragments now span
+  the narrower interval. Four negative-assay evidence rows drop off Ok-seq-only origins whose
+  interval no longer overlaps the fragment (ODB-SC-0072, -0854, -0919, -0923), and three
+  partial negatives become whole-origin negatives (-0843, -0895).
+- The tombstones of ODB-SC-0874 and -0907 are lifted, as ODB-SC-0347's was in trial.3.1:
+  `retired.tsv` has 13 rows (15). New accessions ODB-SC-0952 to -0954 are frozen in
+  `reference/origin_accessions.tsv`.
+
+### Breaking changes
+
+A script that reads the release files, `release.json`, the API or the hub tracks by name may
+need changing. All of them are made in this release, together, so that names do not change
+again one at a time.
+
+| Where | Before (3.0.0-trial.3.1) | Now (3.0.0-trial.3.2) | Old name still answered? |
+|---|---|---|---|
+| release file | `refuted_fragments.tsv` | `ars_negative_fragments.tsv` (same rows, same columns) | no: the file is renamed |
+| `release.json` | `files["refuted_fragments.tsv"]` | `files["ars_negative_fragments.tsv"]` | no |
+| `release.json` | `tiers.refuted` (`n_fragments`, `n_fragments_without_a_site`, `n_sites_flagged`) | `tiers.ars_negative` (`n_fragments`, `n_fragments_without_an_origin`, `n_origins_flagged`) | no |
+| `release.json` | `tiers.refutation` | `tiers.ars_negative_rule` | no |
+| `elements.tsv` `element_type` | `confirmed` | `experimentally_defined` (78 rows; `predicted` unchanged) | the unversioned `api/origin.php` still says `confirmed` |
+| `elements.tsv` | column `motif_score_pct` | dropped (it read as match quality; the score is `motif_score`, in bits) | no |
+| `evidence.tsv` `detail` | "a fragment overlapping part of this site failed" | "a fragment overlapping part of this origin failed" | no |
+| `origins.tsv` | column `site_basis` | `origin_basis` (same values) | the unversioned `api/origin.php` and `api/origins.php` still say `site_basis` |
+| `calls.tsv` | column `site` | `origin` | no |
+| `v2_associations.tsv` | column `linked_sites` | `linked_origins` | no |
+| `v2_associations.tsv` `outcome` | "on a v3 site", "merged into a v3 site" | "on a v3 origin", "merged into a v3 origin" | no |
+| `release.json` | `tiers.site_construction` | `tiers.origin_construction` | no |
+| `release.json` | `tiers.site_construction.parameters.merge_distance_bp` | `foss_merge_bp` and `foss_fragment_reach_bp`; new `okseq_reach_bp`; `okseq_half_width_bp` now only the Ok-seq-only interval | no |
+| `release.json` | `tiers.site_basis`, `tiers.novel_sites` | `tiers.origin_basis`, `tiers.novel_origins` | no |
+| `release.json` | `support_rule.one_call_one_site`, `support_rule.site_imprecision_cap_bp` | `one_call_one_origin`, `origin_imprecision_cap_bp` | no |
+| `release.json` | `per_origin_values.assignment_rule.one_call_one_site`; `per_origin_values.counts.without_a_value.*.held_by_a_nearer_site` | `one_call_one_origin`; `held_by_a_nearer_origin` | no |
+| `release.json` | `curated_assays.n_attached_to_a_site`, `n_negative_without_a_site`, `sites_confirmed` | `n_attached_to_an_origin`, `n_negative_without_an_origin`, `origins_confirmed` | no |
+| `release.json` | `carried_from_v2.n_on_a_v3_site`, `n_merged_into_a_v3_site`; `v2_associations.outcomes` keys | `n_on_a_v3_origin`, `n_merged_into_a_v3_origin`; the new outcome values | no |
+| `release.json` | `v2_sources.n_sites`; `retired_v2_sites` | `v2_sources.n_origins`; `retired_v2_origins` | no |
+| `release.json` | `calibration`: `n_confirmed_sites`, `by_site_basis`, `observed_on_a_likely_site`, `new_sites_without_a_v2_record` | `n_confirmed_origins`, `by_origin_basis`, `observed_on_a_likely_origin`, `new_origins_without_a_v2_record` | no |
+| `release.json` text | "site" for a catalogued origin | "origin" (tier definitions, rules, descriptions, known issues) | - |
+| download | `export.php?format=refuted` | `export.php?format=ars_negative` (same file name) | yes |
+| Browse | `browse.php?refuted=yes` | `browse.php?ars_negative=yes` | yes: 301 to the new address |
+| export.php | unknown parameters ignored | a parameter a format does not take is answered 400 | - |
+| hub track | `oridb_v3_refuted`, `sacCer3/oridb_v3/refuted_fragments.bb` (`.bed`, `.as`; table `oridbRefuted`) | `oridb_v3_ars_negative`, `ars_negative_fragments.bb` (`.bed`, `.as`; table `oridbArsNegative`) | no: a saved UCSC session that names the old track loses it |
+| hub element tracks | `evidence` field `confirmed`; `motifScore` a percentage | `experimentally_defined`; `motifScore` in bits | - |
+
+`release.json` `site_files` (the website's own files) and the `inputs` paths keep their
+names. The schema (`schema/released_tables.json`) and the data dictionary give each renamed
+column's old name.
+
+| File | Rows before | Rows after | Added | Removed | Changed | Columns changed (rows), after mapping the renames |
+|---|---:|---:|---:|---:|---:|---|
+| `origins.tsv` | 1,677 | 1,682 | 5 | 0 | 105 | start, end (103: the 102 Ok-seq-only origins of trial.3.1, narrowed, and ODB-SC-0353), ARS-negative and support columns (ODB-SC-0260, -0353, -0509, -0843, -0895), Ok-seq value and ranks (ODB-SC-0260, -0509), status and bases (ODB-SC-0353), flags (ODB-SC-0260); column `site_basis` renamed |
+| `evidence.tsv` | 799 | 795 | 0 | 4 | 58 | detail (55 "site" to "origin"; 3 partial to whole-origin negatives) |
+| `studies.tsv` | 66 | 66 | 0 | 0 | 0 | byte-identical |
+| `ars_negative_fragments.tsv` | 296 (as `refuted_fragments.tsv`) | 296 | 0 | 0 | 0 | renamed; byte-identical |
+| `retired.tsv` | 15 | 13 | 0 | 2 | 0 | ODB-SC-0874 and -0907 revived |
+| `v2_sources.tsv` | 3,918 | 3,918 | 0 | 0 | 0 | byte-identical |
+| `elements.tsv` | 1,667 | 1,667 | 0 | 0 | 78 | element_type (78); column motif_score_pct dropped |
+| `evidence_matrix.tsv` | 5,616 | 5,646 | 31 | 1 | 9 | rows for the five new or revived origins (30) and ARS810's new nearest call (1); supported, held_by, distance_bp |
+| `calls.tsv` | 1,995 | 1,995 | 0 | 0 | 6 | assignment, origin, distance_bp (the six calls above); column `site` renamed |
+| `v2_associations.tsv` | 1,570 | 1,570 | 0 | 0 | 2 | ODB-SC-0353 (now on a v3 origin), ODB-SC-0260 (needs_curation); column `linked_sites` and two outcome values renamed |
+| `release.json` | | | | | | the renames above; the parameters and their basis; new `schema` (the data dictionary); `description` and `inclusion_rule` state the assay-first rule; the v2-record definition states "161 of the 420 Confirmed S. cerevisiae origins (38%)", computed from the data, where it said "one in three" |
+
+### Also in this release (no change to the data)
+
+- **API version 1** (`api/v1/`): `origin.php` (one origin with every record that names it:
+  evidence, elements, call-set support, calls, v2 records, v2 mapping studies, references),
+  `origins.php` (filters, genome order, paged: at most 1,000 a page), `release.php` (files,
+  checksums, data dictionary). Values are typed from the data dictionary; bad requests answer
+  400, unknown accessions 404 and withdrawn ones 410. The unversioned `api/origin.php` and
+  `api/origins.php` answer as before (old names included) and are marked deprecated.
+- **Downloads.** Every release file, `release.json` and `LICENSE` can be downloaded under its
+  served name, with its sha256 (also sent as `Repr-Digest`), and all of them as one archive
+  (`export.php?format=archive`). The data dictionary is on the page. TSV, BED and JSON take
+  `tier=`; Browse links to the downloads of the view it shows. Exports carry ETag and
+  Last-Modified.
+- **Data layer.** Pages read the release through `Data` and a `Store`: a SQLite copy of the
+  tables built on first use in `public/data/cache/` (needs `pdo_sqlite`), or the `.tsv` files
+  where SQLite cannot be used. Both give byte-identical pages (`tests/store_equivalence.php`).
+  On a tenfold synthetic release the largest request needs 16 MB with SQLite
+  (`tests/scale_test.py`). Every row served is checked against the data dictionary.
+- **Errors.** One handler: a fault is a logged 500 page that reads no data file; warnings are
+  errors; app/ files answer 404 if requested directly; the 404 page works at any depth;
+  array-valued parameters answer 400; `bin/dev_router.php` for `php -S`.
+- **Studies** counts origins supported and tested negative separately, ARS-negative
+  fragments, elements, call sets and v2 mapping, with a Method column, a dash for none, and
+  the OriDB papers and hub-only publications.
+- **Release notes** describe 3.0.0-trial.3.1 and this release and list the flagged origins
+  (26 contested, 8 weak assay only, 19 needs-curation); Browse filters by flag.
+
 ## 3.0.0-trial.3.1 (2026-12-11)
 
 **Origins are defined by their assays first, and every point call has a functional

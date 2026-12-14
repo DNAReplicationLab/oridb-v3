@@ -1,4 +1,4 @@
-dataset_id	dataset_status	tier_use	call	chromosome	anchor	assignment	site	distance_bp
+dataset_id	dataset_status	tier_use	call	chromosome	anchor	assignment	origin	distance_bp
 foss2024_mcm	active	counts	Foss2024_MCM_00329	chrI	6476	joined	ODB-SC-0002	0
 foss2024_mcm	active	counts	Foss2024_MCM_00331	chrI	8221	joined	ODB-SC-0003	0
 foss2024_mcm	active	counts	Foss2024_MCM_00420	chrI	11253	created	ODB-SC-0840	0
@@ -49,7 +49,7 @@ foss2024_mcm	active	counts	Foss2024_MCM_00028	chrII	704310	joined	ODB-SC-0073	0
 foss2024_mcm	active	counts	Foss2024_MCM_00317	chrII	720486	joined	ODB-SC-0075	378
 foss2024_mcm	active	counts	Foss2024_MCM_00452	chrII	741208	joined	ODB-SC-0077	555
 foss2024_mcm	active	counts	Foss2024_MCM_00009	chrII	741763	joined	ODB-SC-0077	0
-foss2024_mcm	active	counts	Foss2024_MCM_00457	chrII	742691	joined	ODB-SC-0077	928
+foss2024_mcm	active	counts	Foss2024_MCM_00457	chrII	742691	created	ODB-SC-0952	0
 foss2024_mcm	active	counts	Foss2024_MCM_00040	chrII	757532	joined	ODB-SC-0078	0
 foss2024_mcm	active	counts	Foss2024_MCM_00125	chrII	774053	joined	ODB-SC-0080	0
 foss2024_mcm	active	counts	Foss2024_MCM_00065	chrII	792207	joined	ODB-SC-0081	56
@@ -156,7 +156,7 @@ foss2024_mcm	active	counts	Foss2024_MCM_00080	chrV	498959	joined	ODB-SC-0239	0
 foss2024_mcm	active	counts	Foss2024_MCM_00364	chrV	549422	joined	ODB-SC-0242	267
 foss2024_mcm	active	counts	Foss2024_MCM_00271	chrV	569653	joined	ODB-SC-0244	0
 foss2024_mcm	active	counts	Foss2024_MCM_00300	chrV	570428	joined	ODB-SC-0244	775
-foss2024_mcm	active	counts	Foss2024_MCM_00289	chrVI	4579	joined	ODB-SC-0247	896
+foss2024_mcm	active	counts	Foss2024_MCM_00289	chrVI	4579	created	ODB-SC-0953	0
 foss2024_mcm	active	counts	Foss2024_MCM_00264	chrVI	5475	joined	ODB-SC-0247	0
 foss2024_mcm	active	counts	Foss2024_MCM_00458	chrVI	6326	joined	ODB-SC-0247	851
 foss2024_mcm	active	counts	Foss2024_MCM_00268	chrVI	8135	created	ODB-SC-0868	0
@@ -186,7 +186,7 @@ foss2024_mcm	active	counts	Foss2024_MCM_00252	chrVII	204091	joined	ODB-SC-0283	0
 foss2024_mcm	active	counts	Foss2024_MCM_00097	chrVII	241201	joined	ODB-SC-0285	0
 foss2024_mcm	active	counts	Foss2024_MCM_00475	chrVII	266013	created	ODB-SC-0873	0
 foss2024_mcm	active	counts	Foss2024_MCM_00254	chrVII	286047	joined	ODB-SC-0289	0
-foss2024_mcm	active	counts	Foss2024_MCM_00479	chrVII	287282	joined	ODB-SC-0289	1235
+foss2024_mcm	active	counts	Foss2024_MCM_00479	chrVII	287282	created	ODB-SC-0874	0
 foss2024_mcm	active	counts	Foss2024_MCM_00062	chrVII	352851	joined	ODB-SC-0293	0
 foss2024_mcm	active	counts	Foss2024_MCM_00438	chrVII	388807	joined	ODB-SC-0294	0
 foss2024_mcm	active	counts	Foss2024_MCM_00112	chrVII	421297	joined	ODB-SC-0295	0
@@ -220,7 +220,7 @@ foss2024_mcm	active	counts	Foss2024_MCM_00377	chrVIII	111415	joined	ODB-SC-0344	
 foss2024_mcm	active	counts	Foss2024_MCM_00057	chrVIII	168700	joined	ODB-SC-0349	0
 foss2024_mcm	active	counts	Foss2024_MCM_00006	chrVIII	213156	joined	ODB-SC-0352	364
 foss2024_mcm	active	counts	Foss2024_MCM_00425	chrVIII	214251	joined	ODB-SC-0352	731
-foss2024_mcm	active	counts	Foss2024_MCM_00004	chrVIII	215174	joined	ODB-SC-0352	1654
+foss2024_mcm	active	counts	Foss2024_MCM_00004	chrVIII	215174	created	ODB-SC-0353	0
 foss2024_mcm	active	counts	Foss2024_MCM_00236	chrVIII	245780	joined	ODB-SC-0355	0
 foss2024_mcm	active	counts	Foss2024_MCM_00489	chrVIII	291091	created	ODB-SC-0884	0
 foss2024_mcm	active	counts	Foss2024_MCM_00033	chrVIII	297134	joined	ODB-SC-0359	0
@@ -611,7 +611,7 @@ mcguffee2013_okseq	active	counts	McGuffee2013_init_126	chrVI	61876	created	ODB-S
 mcguffee2013_okseq	active	counts	McGuffee2013_init_127	chrVI	68876	joined	ODB-SC-0255	34
 mcguffee2013_okseq	active	counts	McGuffee2013_init_128	chrVI	109376	created	ODB-SC-0869	0
 mcguffee2013_okseq	active	counts	McGuffee2013_init_129	chrVI	118126	joined	ODB-SC-0258	550
-mcguffee2013_okseq	active	counts	McGuffee2013_init_130	chrVI	134876	joined	ODB-SC-0260	1116
+mcguffee2013_okseq	active	counts	McGuffee2013_init_130	chrVI	134876	created	ODB-SC-0954	0
 mcguffee2013_okseq	active	counts	McGuffee2013_init_131	chrVI	167376	joined	ODB-SC-0261	328
 mcguffee2013_okseq	active	counts	McGuffee2013_init_132	chrVI	199876	joined	ODB-SC-0262	417
 mcguffee2013_okseq	active	counts	McGuffee2013_init_133	chrVI	217126	joined	ODB-SC-0263	604
@@ -725,7 +725,7 @@ mcguffee2013_okseq	active	counts	McGuffee2013_init_223	chrXII	12626	joined	ODB-S
 mcguffee2013_okseq	active	counts	McGuffee2013_init_224	chrXII	31626	joined	ODB-SC-0506	112
 mcguffee2013_okseq	active	counts	McGuffee2013_init_225	chrXII	45626	created	ODB-SC-0906	0
 mcguffee2013_okseq	active	counts	McGuffee2013_init_226	chrXII	51626	joined	ODB-SC-0507	523
-mcguffee2013_okseq	active	counts	McGuffee2013_init_227	chrXII	75626	joined	ODB-SC-0509	1306
+mcguffee2013_okseq	active	counts	McGuffee2013_init_227	chrXII	75626	created	ODB-SC-0907	0
 mcguffee2013_okseq	active	counts	McGuffee2013_init_228	chrXII	83126	created	ODB-SC-0908	0
 mcguffee2013_okseq	active	counts	McGuffee2013_init_229	chrXII	91376	joined	ODB-SC-0510	93
 mcguffee2013_okseq	active	counts	McGuffee2013_init_230	chrXII	139376	joined	ODB-SC-0512	391

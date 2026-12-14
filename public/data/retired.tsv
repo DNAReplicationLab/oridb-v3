@@ -12,5 +12,3 @@ ODB-SC-0836	3.0.0-trial.1	no cluster of calls creates this site under any rule t
 ODB-SC-0838	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
 ODB-SC-0839	3.0.0-trial.1	minted under the rule in which Reuter 2024 ORC-without-MCM calls counted towards the tier; the current rule does not create it	
 ODB-SC-0849	3.0.0-trial.3.1	same origin as ODB-SC-0063 (ARS218): the call that made this origin (McGuffee2013_init_026) now belongs to it, because origins are defined by their assays first and a call joins the nearest origin within reach	ODB-SC-0063
-ODB-SC-0874	3.0.0-trial.3.1	same origin as ODB-SC-0289 (ARS714): the call that made this origin (Foss2024_MCM_00479) now belongs to it, because origins are defined by their assays first and a call joins the nearest origin within reach	ODB-SC-0289
-ODB-SC-0907	3.0.0-trial.3.1	same origin as ODB-SC-0509 (ARS1205): the call that made this origin (McGuffee2013_init_227) now belongs to it, because origins are defined by their assays first and a call joins the nearest origin within reach	ODB-SC-0509

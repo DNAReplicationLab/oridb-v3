@@ -1542,7 +1542,7 @@ ODB-SC-0259	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_13
 ODB-SC-0259	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_068	8121		39181881
 ODB-SC-0259	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_736	21238		39181881
 ODB-SC-0260	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00024	0		38315095
-ODB-SC-0260	mcguffee2013_okseq	firing	yes	yes	McGuffee2013_init_130	1116		23562327
+ODB-SC-0260	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_130	1116		23562327
 ODB-SC-0260	muller2014_trep	timing	no	no	trep_peak_062	17492		24089142
 ODB-SC-0260	reuter2024_chexmix_mcm4	licensing	no	yes	Reuter2024_ChExMix_Mcm4G1_136	27		39181881
 ODB-SC-0260	reuter2024_mcm	licensing	no	yes	Reuter2024_MCM2-7_DH_G1_068	39		39181881
@@ -2093,18 +2093,18 @@ ODB-SC-0351	muller2014_trep	timing	no	no	trep_peak_086	9577		24089142
 ODB-SC-0351	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_174	14919		39181881
 ODB-SC-0351	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_086	29758		39181881
 ODB-SC-0351	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_769	5956		39181881
-ODB-SC-0352	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00004	1654		38315095
+ODB-SC-0352	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00006	364		38315095
 ODB-SC-0352	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_165	25106		23562327
 ODB-SC-0352	muller2014_trep	timing	no	yes	trep_peak_086	5520		24089142
 ODB-SC-0352	reuter2024_chexmix_mcm4	licensing	no	yes	Reuter2024_ChExMix_Mcm4G1_174	178		39181881
 ODB-SC-0352	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_222	32278		39181881
 ODB-SC-0352	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_769	9141		39181881
-ODB-SC-0353	foss2024_mcm	licensing	yes	no	Foss2024_MCM_00004	66	ODB-SC-0352	38315095
-ODB-SC-0353	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_165	23386		23562327
-ODB-SC-0353	muller2014_trep	timing	no	no	trep_peak_086	7240		24089142
-ODB-SC-0353	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_174	1898		39181881
-ODB-SC-0353	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_222	30558		39181881
-ODB-SC-0353	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_769	10861		39181881
+ODB-SC-0353	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00004	0		38315095
+ODB-SC-0353	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_165	23452		23562327
+ODB-SC-0353	muller2014_trep	timing	no	no	trep_peak_086	7174		24089142
+ODB-SC-0353	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_174	1832		39181881
+ODB-SC-0353	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_222	30624		39181881
+ODB-SC-0353	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_769	10795		39181881
 ODB-SC-0354	foss2024_mcm	licensing	yes	no	Foss2024_MCM_00004	3746		38315095
 ODB-SC-0354	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_165	19706		23562327
 ODB-SC-0354	muller2014_trep	timing	no	no	trep_peak_086	10920		24089142
@@ -3030,7 +3030,7 @@ ODB-SC-0508	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_22
 ODB-SC-0508	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_245	5437		39181881
 ODB-SC-0508	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_801	7494		39181881
 ODB-SC-0509	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00168	0		38315095
-ODB-SC-0509	mcguffee2013_okseq	firing	yes	yes	McGuffee2013_init_227	1306		23562327
+ODB-SC-0509	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_227	1306		23562327
 ODB-SC-0509	muller2014_trep	timing	no	no	trep_peak_127	14568		24089142
 ODB-SC-0509	reuter2024_chexmix_mcm4	licensing	no	yes	Reuter2024_ChExMix_Mcm4G1_227	22		39181881
 ODB-SC-0509	reuter2024_mcm	licensing	no	yes	Reuter2024_MCM2-7_DH_G1_245	11		39181881
@@ -4932,7 +4932,7 @@ ODB-SC-0825	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_34
 ODB-SC-0825	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_158	23426		39181881
 ODB-SC-0825	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_872	11205		39181881
 ODB-SC-0826	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00255	0		38315095
-ODB-SC-0826	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_383	1094	ODB-SC-0950	23562327
+ODB-SC-0826	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_383	1094		23562327
 ODB-SC-0826	muller2014_trep	timing	no	no	trep_peak_212	47720		24089142
 ODB-SC-0826	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_349	3379		39181881
 ODB-SC-0826	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_158	3418		39181881
@@ -5159,6 +5159,12 @@ ODB-SC-0873	muller2014_trep	timing	no	no	trep_peak_071	20487		24089142
 ODB-SC-0873	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_148	20063		39181881
 ODB-SC-0873	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_213	20014		39181881
 ODB-SC-0873	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_746	106692		39181881
+ODB-SC-0874	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00479	0		38315095
+ODB-SC-0874	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_140	1156		23562327
+ODB-SC-0874	muller2014_trep	timing	no	no	trep_peak_071	782	ODB-SC-0289	24089142
+ODB-SC-0874	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_148	1206		39181881
+ODB-SC-0874	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_213	1255		39181881
+ODB-SC-0874	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_747	117427		39181881
 ODB-SC-0875	foss2024_mcm	licensing	yes	no	Foss2024_MCM_00438	8431		38315095
 ODB-SC-0875	mcguffee2013_okseq	firing	yes	yes	McGuffee2013_init_142	0		23562327
 ODB-SC-0875	muller2014_trep	timing	no	no	trep_peak_073	8624		24089142
@@ -5351,6 +5357,12 @@ ODB-SC-0906	muller2014_trep	timing	no	no	trep_peak_127	45874		24089142
 ODB-SC-0906	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_226	6520		39181881
 ODB-SC-0906	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_245	31295		39181881
 ODB-SC-0906	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_800	10280		39181881
+ODB-SC-0907	foss2024_mcm	licensing	yes	no	Foss2024_MCM_00168	1306		38315095
+ODB-SC-0907	mcguffee2013_okseq	firing	yes	yes	McGuffee2013_init_227	0		23562327
+ODB-SC-0907	muller2014_trep	timing	no	no	trep_peak_127	15874		24089142
+ODB-SC-0907	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_227	1284		39181881
+ODB-SC-0907	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_245	1295		39181881
+ODB-SC-0907	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_802	4784		39181881
 ODB-SC-0908	foss2024_mcm	licensing	yes	no	Foss2024_MCM_00168	6194		38315095
 ODB-SC-0908	mcguffee2013_okseq	firing	yes	yes	McGuffee2013_init_228	0		23562327
 ODB-SC-0908	muller2014_trep	timing	no	no	trep_peak_127	8374		24089142
@@ -5615,3 +5627,21 @@ ODB-SC-0951	muller2014_trep	timing	no	no	trep_peak_027	3124	ODB-SC-0123	24089142
 ODB-SC-0951	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_057	1730		39181881
 ODB-SC-0951	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_029	1731		39181881
 ODB-SC-0951	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_679	70501		39181881
+ODB-SC-0952	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00457	0		38315095
+ODB-SC-0952	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_034	815	ODB-SC-0077	23562327
+ODB-SC-0952	muller2014_trep	timing	no	no	trep_peak_016	1191	ODB-SC-0077	24089142
+ODB-SC-0952	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_034	896		39181881
+ODB-SC-0952	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_018	937		39181881
+ODB-SC-0952	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_660	46178		39181881
+ODB-SC-0953	foss2024_mcm	licensing	yes	yes	Foss2024_MCM_00289	0		38315095
+ODB-SC-0953	mcguffee2013_okseq	firing	yes	no	McGuffee2013_init_124	16797		23562327
+ODB-SC-0953	muller2014_trep	timing	no	no	trep_peak_060	29421		24089142
+ODB-SC-0953	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_131	893		39181881
+ODB-SC-0953	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_064	892		39181881
+ODB-SC-0953	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_735	91117		39181881
+ODB-SC-0954	foss2024_mcm	licensing	yes	no	Foss2024_MCM_00024	1116		38315095
+ODB-SC-0954	mcguffee2013_okseq	firing	yes	yes	McGuffee2013_init_130	0		23562327
+ODB-SC-0954	muller2014_trep	timing	no	no	trep_peak_062	16376		24089142
+ODB-SC-0954	reuter2024_chexmix_mcm4	licensing	no	no	Reuter2024_ChExMix_Mcm4G1_136	1089		39181881
+ODB-SC-0954	reuter2024_mcm	licensing	no	no	Reuter2024_MCM2-7_DH_G1_068	1155		39181881
+ODB-SC-0954	reuter2024_orc_nonorigin	orc-without-mcm	no	no	Reuter2024_ORC_non_origin_736	28204		39181881

@@ -78,9 +78,31 @@ require ORIDB_APP_DIR . '/header.php';
 <h2 id="new">What is new</h2>
 <p>The <a href="<?= h($changelog) ?>">CHANGELOG</a> has every release, with the counts and a
   table-by-table comparison.</p>
-<h3 id="new-3-2">3.0.0-trial.3.2: names, the API and downloads</h3>
-<p>The data are the same as in 3.0.0-trial.3.1; some names in the files changed. <strong>These
-  changes can break a script that reads the files</strong>, and they are made once, together:</p>
+<h3 id="new-3-2">3.0.0-trial.3.2: one distance per pairing, names, the API and downloads</h3>
+<p>Each pairing of datasets now has its own merge or join distance, set from the positional
+  error of each call set and a test against chance (see <a href="methods.php#parameters">Methods</a>):</p>
+<ul>
+  <li>A Foss MCM call joins an assay-defined origin only within 750&nbsp;bp of its fragment, by its
+      own distance (it no longer joins through another call); Foss calls that join no assay are
+      still linked at 1,160&nbsp;bp.</li>
+  <li>An Ok-seq peak joins the nearest origin within 1,000&nbsp;bp (was 1,160&nbsp;bp); an Ok-seq-only
+      origin is its peak &plusmn;&nbsp;500&nbsp;bp (was &plusmn;&nbsp;1,160&nbsp;bp), and peaks are never merged.</li>
+  <li>No Confirmed origin changes tier and Likely is unchanged (13). Dubious goes from 181 to 187:
+      <a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0353'])) ?>">ODB-SC-0353</a> takes
+      the strong MCM call that ARS810 held only through a chain; three flanking calls of ARS224,
+      ARS600.1 and ARS714 become their own origins
+      (<a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0952'])) ?>">ODB-SC-0952</a>,
+      <a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0953'])) ?>">-0953</a> and
+      <a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0874'])) ?>">-0874</a>); and two
+      Ok-seq peaks leave ARS1205 and ARS605
+      (<a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0907'])) ?>">ODB-SC-0907</a>,
+      <a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0954'])) ?>">-0954</a>). ARS1205 is
+      now &ldquo;plasmid assay only&rdquo;. ODB-SC-0874 and -0907, merged in 3.0.0-trial.3.1, have
+      their own accessions again.</li>
+</ul>
+<p>Some names in the files changed too. <strong>These changes can break a script that reads the
+  files</strong>, and they are made once, together (the
+  <a href="<?= h($changelog) ?>">CHANGELOG</a> lists every old and new name):</p>
 <ul>
   <li><span class="mono">refuted_fragments.tsv</span> is now
       <span class="mono">ars_negative_fragments.tsv</span>, with the same rows. In
@@ -94,15 +116,24 @@ require ORIDB_APP_DIR . '/header.php';
       <span class="mono">experimentally_defined</span> (it was <span class="mono">confirmed</span>,
       which is a tier of origins), and the column <span class="mono">motif_score_pct</span> is gone:
       it gave the score&rsquo;s place in the matrix&rsquo;s range, which read as match quality.</li>
-  <li>Text in the files says <em>origin</em> for a catalogued origin and <em>website</em> for the
-      website. One value changed with it: the <span class="mono">detail</span> of 61 assay records
-      now reads &ldquo;a fragment overlapping part of this origin failed&rdquo;.</li>
+  <li>Names say <em>origin</em> for a catalogued origin: <span class="mono">site_basis</span> is
+      <span class="mono">origin_basis</span> in <span class="mono">origins.tsv</span>, the
+      <span class="mono">site</span> column of <span class="mono">calls.tsv</span> is
+      <span class="mono">origin</span>, <span class="mono">linked_sites</span> is
+      <span class="mono">linked_origins</span> and the outcomes read &ldquo;on a v3 origin&rdquo; and
+      &ldquo;merged into a v3 origin&rdquo; in <span class="mono">v2_associations.tsv</span>, and the
+      keys of <span class="mono">release.json</span> follow (for example
+      <span class="mono">tiers.origin_construction</span>). Text in the files says
+      <em>origin</em> for a catalogued origin and <em>website</em> for the website; the
+      <span class="mono">detail</span> of partial negative assays reads &ldquo;a fragment
+      overlapping part of this origin failed&rdquo;.</li>
   <li>In the data hub, the ARS-negative track is <span class="mono">oridb_v3_ars_negative</span>,
       drawn from <span class="mono">ars_negative_fragments.bb</span>; the element tracks name
       their evidence the same way as <span class="mono">elements.tsv</span>.</li>
 </ul>
 <p>New, and not breaking: <a href="downloads.php#api">API version 1</a> (typed values, paging,
-  the whole record of an origin; the unversioned API still answers as before), every release file
+  the whole record of an origin; the unversioned API still answers as before, with its old
+  names), every release file
   and <span class="mono">release.json</span> downloadable, with an archive of all of them, and the
   <a href="downloads.php#dictionary">data dictionary</a> on Downloads.</p>
 <h3 id="new-3-1">3.0.0-trial.3.1: origins defined by their assays, functional intervals</h3>

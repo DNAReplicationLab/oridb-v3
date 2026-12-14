@@ -23,32 +23,32 @@ calls, assays attached to every site they overlap), the rule here supersedes it.
 
 <!-- BEGIN generated:tier-steps -->
 1. **Origins defined by assays.** Positive plasmid ARS assays and positive 2D gels define origins; high-throughput ARS-seq never does. The records that name one OriDB v2 origin are one origin (a record with no name names the v2 record it overlaps most). Its interval is its smallest positive ARS fragment, or its smallest 2D-gel fragment where it has no ARS record. Every 2D gel record in OriDB v2 is a positive result: the v2 table holds only loci that showed chromosomal origin activity.
-2. **MCM calls.** Each MCM call (Foss 2024, rank <= 500) is given the interval call +/- 90 bp. A call joins the nearest assay-defined origin when it lies within 1160 bp of the origin's fragment, or of a call that has joined it; the fragment stays the interval, even where a call lies outside it. The other calls are merged by single linkage at 1160 bp into MCM origins, which run from the first call - 90 bp to the last call + 90 bp. A call never joins two assay-defined origins.
+2. **MCM calls.** Each MCM call (Foss 2024, rank <= 500) is given the interval call +/- 90 bp. A call joins the nearest assay-defined origin when it lies within 750 bp of the origin's fragment, by its own distance (never through another call); the fragment stays the interval, even where a call lies outside it. The other calls are merged by single linkage at 1160 bp into MCM origins, which run from the first call - 90 bp to the last call + 90 bp. A call never joins two assay-defined origins.
 3. **Position.** An MCM origin is positioned at its best-ranked call. An assay-defined origin is positioned at its best-ranked MCM call if that call lies inside its fragment, and otherwise at the fragment's midpoint.
-4. **Ok-seq peaks.** Each Ok-seq peak is given the interval peak +/- 1160 bp and joins the nearest origin whose interval it overlaps. A peak that reaches no origin makes an Ok-seq-only origin of peak +/- 1160 bp; overlapping ones are one origin.
+4. **Ok-seq peaks.** Each Ok-seq peak joins the nearest origin whose interval lies within 1000 bp of it. A peak that reaches no origin makes an Ok-seq-only origin of its own, peak +/- 500 bp; Ok-seq peaks are never merged with each other.
 5. **Tiers.** **Confirmed** if a positive assay record defines the origin. Otherwise **Likely** if the origin has an MCM call and an Ok-seq peak, and **Dubious** if it has one of them.
 6. **OriDB v2 records** link to the origin whose position lies inside the v2 interval or within the support limit of it, and keep their accession there; a v2 record that positive assays name keeps it on the origin those assays define. A v2 record that links to no origin is kept, with its accession, as "v2 record: not supported by v3 data".
-7. S. pombe has no registered dataset yet: its sites are **Not assessed** unless Confirmed.
+7. S. pombe has no registered dataset yet: its origins are **Not assessed** unless Confirmed.
 <!-- END generated:tier-steps -->
 
 <!-- BEGIN generated:counts -->
-Release `3.0.0-trial.3.1`, generated 2026-12-11: 1,677 rows in `origins.tsv` (sites, OriDB v2 records that no site matches, and *S. pombe* sites), 799 assay records, 1,667 elements and 66 cited publications. 110 site(s) have no OriDB v2 record; 15 accession(s) have been withdrawn (`retired.tsv`).
+Release `3.0.0-trial.3.2`, generated 2026-12-14: 1,682 rows in `origins.tsv` (origins, OriDB v2 records that no origin matches, and *S. pombe* origins), 795 assay records, 1,667 elements and 66 cited publications. 115 origin(s) have no OriDB v2 record; 13 accession(s) have been withdrawn (`retired.tsv`).
 
 | | *Saccharomyces cerevisiae* | *Schizosaccharomyces pombe* |
 |---|---:|---:|
-| Rows of origins.tsv | 936 | 741 |
+| Rows of origins.tsv | 941 | 741 |
 | Confirmed | 420 | 48 |
 | Likely | 13 | 0 |
-| Dubious | 181 | 0 |
-| v2 record: not supported by v3 data | 322 | 0 |
+| Dubious | 187 | 0 |
+| v2 record: not supported by v3 data | 321 | 0 |
 | Not assessed | 0 | 693 |
 
 | *S. cerevisiae* row | Confirmed | Likely | Dubious | v2 record: not supported by v3 data |
 |---|---:|---:|---:|---:|
-| mcm_locus | 360 | 13 | 79 | 0 |
-| okseq_only | 7 | 0 | 102 | 0 |
+| mcm_locus | 360 | 13 | 83 | 0 |
+| okseq_only | 7 | 0 | 104 | 0 |
 | assay_only | 53 | 0 | 0 | 0 |
-| v2_record | 0 | 0 | 0 | 322 |
+| v2_record | 0 | 0 | 0 | 321 |
 <!-- END generated:counts -->
 
 The table of how the 2012 tiers moved is on the site's Release notes page.
@@ -153,13 +153,13 @@ plus its call file, then a rerun.
 | dataset | PMID | measures | tier use | independent of OriDB | window | rank cut |
 |---|---|---|---|---|---:|---:|
 | `foss2024_mcm` | 38315095 | licensing | counts | yes | 500 bp | 500 |
-| `mcguffee2013_okseq` | 23562327 | firing | counts | yes | 1,160 bp | - |
+| `mcguffee2013_okseq` | 23562327 | firing | counts | yes | 1,000 bp | - |
 | `reuter2024_mcm` | 39181881 | licensing | corroborates | no | 500 bp | - |
 | `reuter2024_orc_nonorigin` | 39181881 | orc-without-mcm | context | no | 500 bp | - |
 | `muller2014_trep` | 24089142 | timing | context | yes | 5,520 bp | - |
 | `reuter2024_chexmix_mcm4` | 39181881 | licensing | corroborates | no | 500 bp | - |
 
-`counts`: counts towards the tier and may create a site. `corroborates`: shown beside a site, never counted, never creates or promotes one. `context`: recorded in the evidence matrix, excluded from the tier.
+`counts`: counts towards the tier and may create an origin. `corroborates`: shown beside an origin, never counted, never creates or promotes one. `context`: recorded in the evidence matrix, excluded from the tier.
 <!-- END generated:datasets -->
 
 A dataset supports a site when one of its calls lies within
@@ -170,9 +170,9 @@ of the site's **midpoint**, and when that site is the nearest one to the call. T
 the site prints it:
 
 <!-- BEGIN generated:support-rule -->
-> Where a dataset does not build sites, or for a row its calls did not build, the build finds the dataset's nearest call and measures the distance from the site's position to the call's anchor point. The call lies within the limit if that distance is within the dataset's window plus half the width of the site, the half-width counting for at most 500 bp.
+> Where a dataset does not build origins, or for a row its calls did not build, the build finds the dataset's nearest call and measures the distance from the origin's position to the call's anchor point. The call lies within the limit if that distance is within the dataset's window plus half the width of the origin, the half-width counting for at most 500 bp.
 >
-> Every MCM call and every Ok-seq peak belongs to exactly one site, the one it created or joined. Another row that lies within range records the call as held by that site. Reuter calls corroborate every site within range and are never counted.
+> Every MCM call and every Ok-seq peak belongs to exactly one origin, the one it created or joined. Another row that lies within range records the call as held by that origin. Reuter calls corroborate every origin within range and are never counted.
 >
 > Distances are measured in the release's 1-based coordinates, to the call's anchor: the BED thickStart for datasets anchored on a peak, and the middle of the called interval otherwise.
 <!-- END generated:support-rule -->
@@ -216,13 +216,13 @@ before the support rule changed, and is kept as a record of the sensitivity, not
 Sites supported, per dataset, in this release:
 
 <!-- BEGIN generated:support-counts -->
-| dataset | rows supported | calls held by another site |
+| dataset | rows supported | calls held by another origin |
 |---|---:|---:|
-| `foss2024_mcm` | 452 | 2 |
+| `foss2024_mcm` | 456 | 1 |
 | `mcguffee2013_okseq` | 383 | 9 |
 | `reuter2024_mcm` | 308 | 0 |
 | `reuter2024_orc_nonorigin` | 48 | 0 |
-| `muller2014_trep` | 209 | 89 |
+| `muller2014_trep` | 209 | 91 |
 | `reuter2024_chexmix_mcm4` | 351 | 0 |
 <!-- END generated:support-counts -->
 

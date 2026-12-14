@@ -1,20 +1,20 @@
 {
- "release": "3.0.0-trial.3.1",
+ "release": "3.0.0-trial.3.2",
  "tier_counts": {
   "Saccharomyces cerevisiae | Confirmed": 420,
-  "Saccharomyces cerevisiae | Dubious": 181,
+  "Saccharomyces cerevisiae | Dubious": 187,
   "Saccharomyces cerevisiae | Likely": 13,
-  "Saccharomyces cerevisiae | v2 record: not supported by v3 data": 322,
+  "Saccharomyces cerevisiae | v2 record: not supported by v3 data": 321,
   "Schizosaccharomyces pombe | Confirmed": 48,
   "Schizosaccharomyces pombe | Not assessed": 693
  },
- "n_origins": 1677,
- "n_evidence": 799,
+ "n_origins": 1682,
+ "n_evidence": 795,
  "n_elements": 1667,
  "n_ars_negative_fragments": 296,
  "n_studies": 66,
  "n_v2_sources": 3918,
- "n_matrix_rows": 5616,
+ "n_matrix_rows": 5646,
  "n_calls": 1995,
  "n_v2_associations": 1570,
  "origins": {

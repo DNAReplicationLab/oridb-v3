@@ -1,5 +1,5 @@
 {
- "release": "3.0.0-trial.3.1",
+ "release": "3.0.0-trial.3.2",
  "pages": {
   "ODB-SC-0093": {
    "status": 200,
@@ -29,7 +29,7 @@
     ],
     [
      "Neighbours",
-     "ARS304 (Confirmed) 8.5 kb left ODB-SC-0852 (Dubious) 26.8 kb right edge to edge"
+     "ARS304 (Confirmed) 8.5 kb left ODB-SC-0852 (Dubious) 27.4 kb right edge to edge"
     ],
     [
      "Open in",
@@ -189,7 +189,7 @@
    ],
    "verdict": "One call set only: an MCM call (Foss rank 365). No Ok-seq peak is assigned. No ARS assay or 2D gel is recorded.",
    "caveats": [
-    "Dubious describes the evidence, not the origin. 38% of Confirmed origins (159 of 420) would also fail the test for Likely, so a missing second call set is weak evidence that no origin is here."
+    "Dubious describes the evidence, not the origin. 38% of Confirmed origins (161 of 420) would also fail the test for Likely, so a missing second call set is weak evidence that no origin is here."
    ],
    "cards": [
     [
@@ -206,7 +206,7 @@
     ],
     [
      "Neighbours",
-     "ODB-SC-0844 (Dubious) 1.4 kb left ARS111 (Confirmed) 17.0 kb right edge to edge"
+     "ODB-SC-0844 (Dubious) 2.1 kb left ARS111 (Confirmed) 17.0 kb right edge to edge"
     ],
     [
      "Open in",

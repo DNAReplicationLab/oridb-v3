@@ -141,12 +141,12 @@ Each element's 33 bp window is scored as a log-odds sum against the matrix
 <!-- BEGIN generated:acs-scoring -->
 | A elements | n | scored | median score |
 |---|---:|---:|---:|
-| confirmed | 68 | 68 | 17.95 bits (90%) |
-| predicted, Eaton2010_ACS | 253 | 252 | 15.79 bits (89%) |
-| predicted, Nieduszynski2006_ACS | 196 | 195 | 15.88 bits (89%) |
-| predicted, Reuter2024_A | 332 | 332 | 14.55 bits (88%) |
-| predicted, Xu2006_ACS | 505 | 504 | 14.36 bits (88%) |
-| predicted, all sources | 1,286 | 1,283 | 15.08 bits (88%) |
+| experimentally defined | 68 | 68 | 17.95 bits |
+| predicted, Eaton2010_ACS | 253 | 252 | 15.79 bits |
+| predicted, Nieduszynski2006_ACS | 196 | 195 | 15.88 bits |
+| predicted, Reuter2024_A | 332 | 332 | 14.55 bits |
+| predicted, Xu2006_ACS | 505 | 504 | 14.36 bits |
+| predicted, all sources | 1,286 | 1,283 | 15.08 bits |
 
 3 of 1,354 A elements cannot be scored, because they cannot be placed in sacCer3.
 <!-- END generated:acs-scoring -->
