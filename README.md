@@ -70,7 +70,7 @@ hosts commonly jail PHP to the document root.
 ## Running it locally
 
 ```bash
-php -S localhost:8080 -t public
+php -S localhost:8080 -t public bin/dev_router.php   # the router keeps app/ and data/ unserved
 php bin/smoke_test.php      # renders every page, fails on any PHP diagnostic
 ```
 

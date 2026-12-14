@@ -1,3 +1,12 @@
+<?php
+declare(strict_types=1);
+if (!defined('ORIDB_ROOT')) {
+    // A library, not a page: reached directly over HTTP (php -S, or a server that
+    // ignores .htaccess), it answers 404 and runs nothing (code review A8).
+    http_response_code(404);
+    exit;
+}
+?>
 </main>
 <footer class="site">
   <div class="wrap">

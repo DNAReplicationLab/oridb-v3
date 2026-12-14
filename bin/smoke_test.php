@@ -745,7 +745,7 @@ $refusals = [
     ['format' => 'bed'],
     ['format' => 'nonsense'],
     ['format' => 'bed', 'species' => 'Homo sapiens'],
-    ['format' => 'file', 'name' => '../app/config.php.dist'],
+    ['format' => 'file', 'name' => '../app/Data.php'],
 ];
 $notRefused = [];
 foreach ($refusals as $q) {

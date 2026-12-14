@@ -118,15 +118,13 @@ git status --porcelain --untracked-files=all | wc -l
 
 The first command returns a handful of hits, all harmless. Read every one rather than
 counting them — the expected set grows as files are added, and a count that has to be
-maintained is a count that will be wrong. As of this release there are eleven:
+maintained is a count that will be wrong. As of this release there are eight:
 
-- `public/app/config.php.dist` (two) — a template naming the environment variable
-  `ORIDB_DB_PASSWORD`, with no value in it
 - `bin/smoke_test.php` and `docs/history/page-structure.md` (one each) — the string
   `../../etc/passwd`, which is hostile input the test suite deliberately feeds to the pages
 - `public/assets/vendor/jbrowse-lgv-4.3.0.umd.min.js` (two) — incidental matches inside the
   vendored browser bundle
-- `docs/github-setup.md` (four) and `docs/deployment-ukhost4u.md` (one) — the documentation
+- `docs/github-setup.md` (three) and `docs/deployment-ukhost4u.md` (one) — the documentation
   describing the check you are running and when a key is needed
 
 Anything else is a real finding. Stop and read it before you continue.

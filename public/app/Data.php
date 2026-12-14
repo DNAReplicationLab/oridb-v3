@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+if (!defined('ORIDB_ROOT')) {
+    // A library, not a page: reached directly over HTTP (php -S, or a server that
+    // ignores .htaccess), it answers 404 and runs nothing (code review A8).
+    http_response_code(404);
+    exit;
+}
+
 /**
  * Read-only accessor over the released flat files.
  *
@@ -638,8 +645,33 @@ final class Data
     public static function asset(string $path): string
     {
         $file = ORIDB_ROOT . '/' . ltrim($path, '/');
+        // A vendored file's checksum is already recorded beside it (assets/vendor/SOURCE.json,
+        // checked by tests/licences.py): the 5.7 MB browser bundle is not re-hashed on
+        // every origin page view (code review A10).
+        $vendored = self::vendorChecksums()[basename($file)] ?? '';
+        if ($vendored !== '' && dirname($file) === ORIDB_ROOT . '/assets/vendor') {
+            return $path . '?v=' . substr($vendored, 0, 8);
+        }
         $hash = is_readable($file) ? substr(md5_file($file) ?: '', 0, 8) : '';
         return $hash === '' ? $path : $path . '?v=' . $hash;
+    }
+
+    /** @return array<string,string> file name => sha256, from assets/vendor/SOURCE.json */
+    private static function vendorChecksums(): array
+    {
+        static $sums = null;
+        if ($sums === null) {
+            $sums = [];
+            $path = ORIDB_ROOT . '/assets/vendor/SOURCE.json';
+            $src = is_readable($path) ? json_decode((string) file_get_contents($path), true) : null;
+            foreach ((array) ($src['files'] ?? []) as $name => $meta) {
+                if (is_array($meta) && is_string($meta['sha256'] ?? null)) {
+                    $sums[(string) $name] = $meta['sha256'];
+                }
+            }
+        }
+
+        return $sums;
     }
 
     /**

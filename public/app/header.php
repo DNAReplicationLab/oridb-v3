@@ -1,5 +1,11 @@
 <?php
 declare(strict_types=1);
+if (!defined('ORIDB_ROOT')) {
+    // A library, not a page: reached directly over HTTP (php -S, or a server that
+    // ignores .htaccess), it answers 404 and runs nothing (code review A8).
+    http_response_code(404);
+    exit;
+}
 $release = Data::release();
 $title = $title ?? 'OriDB';
 // The page being served, so the menu can mark it. basename() of the script, never

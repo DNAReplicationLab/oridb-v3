@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 /**
  * OriDB v3.0 trial - bootstrap.
- * No database, no Composer, no external dependencies: the trial release reads
- * the versioned flat files in ../data. Swapping in MariaDB later means
- * replacing Data.php only; nothing in public/ touches storage directly.
+ * No database server, no Composer, no external dependencies: the release is the
+ * versioned flat files in ../data, read through the Data facade (app/Data.php).
+ * Pages call Data, never a file; but a page may
+ * still rely on the shape Data returns (every value a string, rows in file order),
+ * so a new store is accepted only when it passes the same golden values and page
+ * tests as the flat-file one (code review A3).
  */
 
 /**
@@ -14,9 +17,18 @@ declare(strict_types=1);
  * files above it are not merely unreadable, they do not exist for PHP. Both
  * directories carry a deny-all .htaccess, so they are on disk but not servable.
  */
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    // Reached directly over HTTP: a library, not a page (code review A8).
+    http_response_code(404);
+    exit;
+}
 define('ORIDB_ROOT', dirname(__DIR__));
 define('ORIDB_APP_DIR', ORIDB_ROOT . '/app');
 define('ORIDB_DATA_DIR', ORIDB_ROOT . '/data');
+
+require_once __DIR__ . '/errors.php';
+oridb_install_error_handling();
+oridb_reject_array_parameters();
 
 require_once __DIR__ . '/Data.php';
 require_once __DIR__ . '/explain.php';

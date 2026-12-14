@@ -10,12 +10,9 @@ DirectoryIndex index.php
     Header set X-Frame-Options "SAMEORIGIN"
 </IfModule>
 
-# Exports and API responses may be fetched cross-origin by genome browsers.
-<FilesMatch "\.(bed|bb|bw|bigWig|bigBed)$">
-    <IfModule mod_headers.c>
-        Header set Access-Control-Allow-Origin "*"
-    </IfModule>
-</FilesMatch>
+# Cross-origin access (CORS) is set by the scripts that answer it - export.php for the
+# coordinate files and api/ for JSON - so it applies to what is actually served. (A rule
+# here matched .bed and .bb files, which this website does not serve; code review A10.)
 
 # Keep the trial out of search results until the URLs are stable.
 <IfModule mod_headers.c>
