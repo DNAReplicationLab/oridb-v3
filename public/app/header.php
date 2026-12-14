@@ -67,8 +67,8 @@ foreach ($builds as $build => $meta) {
 ?>
 <div class="banner wrap" role="note">
   Trial release <strong><?= h($release['release']) ?></strong>: <em>S.&nbsp;cerevisiae</em>
-  origins are now built from genome-wide calls and assays, and OriDB v2 records that no origin
-  matches keep their accessions as a class of their own; <em>S.&nbsp;pombe</em> origins are not
+  origins are defined first by their assays, then by MCM and Ok-seq calls, each with a functional
+  interval, and OriDB v2 records that no origin matches keep their accessions as a class of their own; <em>S.&nbsp;pombe</em> origins are not
   yet assessed against genome-wide data. Tiers, accessions of origins that are not Confirmed,
   wording and URLs may change. Coordinates: <?= implode(', ', $assembly_summary) ?>.
   <a href="release-notes.php">Release notes and known issues</a>.

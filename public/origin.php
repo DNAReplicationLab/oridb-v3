@@ -58,6 +58,11 @@ $valueSpecies = array_keys(Data::release()['per_origin_values']['ranks']['popula
 $showDynamics = in_array($species, $valueSpecies, true);
 
 $fmt = static fn (string $v, int $dp): string => $v !== '' ? number_format((float) $v, $dp) : '';
+// The call sets behind the per-origin values, from release.json rather than named here
+// (code review A9): a new registry entry or a renamed dataset changes no page code.
+$valueDatasets = (array) (Data::release()['per_origin_values']['datasets'] ?? []);
+$okseqDataset = (string) ($valueDatasets['okseq']['registry_dataset'] ?? '');
+$timingDataset = (string) ($valueDatasets['replication_time']['registry_dataset'] ?? '');
 $oem  = $fmt((string) ($origin['okseq_activity_oem'] ?? ''), 2);
 $trep = $fmt((string) ($origin['median_replication_time_composite_min'] ?? ''), 1);
 $hasValues = $oem !== '' || $trep !== '';
@@ -217,7 +222,7 @@ if ($positives !== [] && !in_array($ivBasis, ['ars_fragment', '2d_gel_fragment']
 }
 if ($showDynamics && !$isV2Class) {
     $heldNotes = [];
-    foreach (['mcguffee2013_okseq' => 'Ok-seq', 'muller2014_trep' => 'timing'] as $ds => $what) {
+    foreach ([$okseqDataset => 'Ok-seq', $timingDataset => 'timing'] as $ds => $what) {
         foreach ($support as $r) {
             if ($r['dataset_id'] === $ds && ($r['held_by'] ?? '') !== '') {
                 $holder = Data::origin($r['held_by']);
@@ -240,11 +245,11 @@ if ($showDynamics && !$isV2Class) {
         $cards[] = ['', 'Firing efficiency', $oem !== ''
             ? '<span class="big">' . h($oem) . '</span> <span class="unit">' . term('oem', 'raw OEM') . '</span><span class="sub">'
               . $rankText('okseq_activity', 'most efficient') . '</span>'
-            : 'none assigned<span class="sub">' . ($heldNotes['mcguffee2013_okseq'] ?? 'no Ok-seq peak is assigned') . '</span>'];
+            : 'none assigned<span class="sub">' . ($heldNotes[$okseqDataset] ?? 'no Ok-seq peak is assigned') . '</span>'];
         $cards[] = ['', 'Replication time', $trep !== ''
             ? '<span class="big">' . h($trep) . '</span> <span class="unit">' . term('trep', 'min, median') . '</span><span class="sub">'
               . $rankText('replication_time', 'earliest') . '</span>'
-            : 'none assigned<span class="sub">' . ($heldNotes['muller2014_trep'] ?? 'no timing peak is assigned') . '</span>'];
+            : 'none assigned<span class="sub">' . ($heldNotes[$timingDataset] ?? 'no timing peak is assigned') . '</span>'];
     }
 }
 $nb = Data::neighbours($origin);
@@ -395,7 +400,9 @@ if ($scored):
         $d = dataset_by_id($r['dataset_id']) ?? $r;
         $limit = support_limit($d, $origin);
         $own = $callsByDs[$r['dataset_id']] ?? [];
-        $tip = ['foss2024_mcm' => 'mcm', 'mcguffee2013_okseq' => 'okseq'][$r['dataset_id']] ?? null;
+        // The tip for a call set that builds origins, by what it measures (A9).
+        $tip = ($d['counts_towards_tier'] ?? '') === 'yes'
+            ? (['licensing' => 'mcm', 'firing' => 'okseq'][$d['measures'] ?? ''] ?? null) : null;
         $label = ucfirst(dataset_title($d));
         $at = '';
         $dist = '';
@@ -513,9 +520,9 @@ if ($showDynamics && $hasValues) {
     };
     $dyn = [
         ['Firing efficiency', term('oem', 'raw Ok-seq OEM, 0 to 1'), $oem, 'okseq_activity', 'most efficient',
-         $origin['okseq_distance_bp'] ?? '', 'mcguffee2013_okseq'],
+         $origin['okseq_distance_bp'] ?? '', $okseqDataset],
         ['Replication time', term('trep', 'min, median'), $trep, 'replication_time', 'earliest',
-         $origin['replication_time_distance_bp'] ?? '', (string) ($pov['datasets']['replication_time']['registry_dataset'] ?? 'muller2014_trep')],
+         $origin['replication_time_distance_bp'] ?? '', $timingDataset],
     ];
     ob_start(); ?>
 <div class="tablewrap" tabindex="0" role="region" aria-label="Activity and timing">

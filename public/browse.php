@@ -25,9 +25,15 @@ $tiers   = array_keys(Data::tierCounts($species));
 $tier    = isset($_GET['tier']) && in_array($_GET['tier'], $tiers, true) ? (string) $_GET['tier'] : '';
 // The ARS-negative flag is orthogonal to the tier: an origin can be Confirmed and ARS-negative.
 $arsNegative = in_array($_GET['ars_negative'] ?? '', ['yes', 'no'], true) ? (string) $_GET['ars_negative'] : '';
+// The curators' flags (contested, weak assay only, needs-curation), from release.json.
+$flagNames = array_keys((array) (Data::release()['tiers']['labels']['flags'] ?? []));
+$flag    = isset($_GET['flag']) && in_array($_GET['flag'], $flagNames, true) ? (string) $_GET['flag'] : '';
 
 $filter  = Data::originFilter(species: $species, chromosome: $chromosome ?: null,
                        tier: $tier ?: null, arsNegative: $arsNegative ?: null);
+if ($flag !== '') {
+    $filter[] = ['flags', 'has', $flag];
+}
 $counts  = Data::tierCounts($species);
 $perPage = 100;
 $nRows   = Data::count('origins', $filter);
@@ -84,6 +90,15 @@ require ORIDB_APP_DIR . '/header.php';
       <option value="no"<?= $arsNegative === 'no' ? ' selected' : '' ?>>not flagged</option>
     </select>
   </div>
+  <div>
+    <label for="flag">Curator flag</label>
+    <select name="flag" id="flag">
+      <option value="">any or none</option>
+      <?php foreach ($flagNames as $f): ?>
+        <option value="<?= h($f) ?>"<?= $f === $flag ? ' selected' : '' ?>><?= h($f) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </div>
   <button type="submit">Apply</button>
 </form>
 <?php endif; ?>
@@ -98,6 +113,17 @@ require ORIDB_APP_DIR . '/header.php';
 <p><?= h(n_of($nRows, 'origin')) ?> match. Showing
   <?php if ($nRows > 0): ?><?= h(bp(($page - 1) * $perPage + 1)) ?>&ndash;<?= h(bp(min($nRows, $page * $perPage))) ?>,<?php endif; ?>
   page <?= h((string) $page) ?> of <?= h((string) $pages) ?>, in genome order.</p>
+<?php
+// Downloads of what this view shows, where export.php can make exactly that file: a species
+// and, optionally, a tier (site review R094: there was no Confirmed-only download).
+if ($chromosome === '' && $arsNegative === '' && $flag === ''):
+    $q = ['species' => $species] + ($tier !== '' ? ['tier' => $tier] : []); ?>
+<p class="small">Download <?= $tier !== '' ? 'these ' . h($tier) . ' origins' : 'these origins' ?>:
+  <a href="<?= h(u('export.php', ['format' => 'tsv'] + $q)) ?>">TSV</a>,
+  <a href="<?= h(u('export.php', ['format' => 'bed'] + $q)) ?>">BED</a><?php if (!defined('ORIDB_STATIC')): ?>,
+  <a href="<?= h(u('export.php', ['format' => 'json'] + $q)) ?>">JSON</a><?php endif; ?>.
+  Every file is on <a href="downloads.php">Downloads</a>.</p>
+<?php endif; ?>
 
 <div class="tablewrap">
 <table>
@@ -127,10 +153,10 @@ require ORIDB_APP_DIR . '/header.php';
 
 <div class="pager">
   <?php if ($page > 1): ?>
-    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'ars_negative' => $arsNegative, 'page' => $page - 1])) ?>">&larr; Previous</a>
+    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'ars_negative' => $arsNegative, 'flag' => $flag, 'page' => $page - 1])) ?>">&larr; Previous</a>
   <?php endif; ?>
   <?php if ($page < $pages): ?>
-    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'ars_negative' => $arsNegative, 'page' => $page + 1])) ?>">Next &rarr;</a>
+    <a href="<?= h(u('browse.php', ['species' => $species, 'chr' => $chromosome, 'tier' => $tier, 'ars_negative' => $arsNegative, 'flag' => $flag, 'page' => $page + 1])) ?>">Next &rarr;</a>
   <?php endif; ?>
 </div>
 <?php require ORIDB_APP_DIR . '/footer.php'; ?>

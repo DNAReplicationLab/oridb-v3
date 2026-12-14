@@ -167,7 +167,7 @@ require ORIDB_APP_DIR . '/header.php';
   <tbody>
   <?php foreach (['foss_rank_max', 'mcm_half_width_bp', 'okseq_half_width_bp', 'merge_distance_bp'] as $k): if (!isset($sp[$k])) { continue; } ?>
     <tr><td class="mono"><?= h($k) ?></td><td class="num"><?= h(bp((int) $sp[$k])) ?><?= str_ends_with($k, '_bp') ? '&nbsp;bp' : '' ?></td>
-      <td><?= h(ucfirst((string) ($sp['description'][$k] ?? ''))) ?><?= in_array($k, $spReview, true) ? ' <em>(under review)</em>' : '' ?></td></tr>
+      <td><?= h(ucfirst((string) ($sp['description'][$k] ?? ''))) ?><?= in_array($k, $spReview, true) && !str_contains((string) ($sp['description'][$k] ?? ''), 'under review') ? ' <em>(under review)</em>' : '' ?></td></tr>
   <?php endforeach; ?>
   </tbody>
 </table>

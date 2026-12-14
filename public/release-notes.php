@@ -25,6 +25,17 @@ foreach (Data::each('origins', ['species', 'legacy_id', 'v2_status', 'status']) 
     $v3Tiers[$o['status']] = true;
 }
 $tierOrder = array_keys(tier_definitions());
+
+// The flagged origins (checklist audit, 14 Dec 2026): every origin each flag marks, read
+// from origins.tsv, so the list moves with the data.
+$flagDefs = (array) ($release['tiers']['labels']['flags'] ?? []);
+$flagged = array_fill_keys(array_keys($flagDefs), []);
+foreach (Data::each('origins', ['accession', 'species', 'name', 'systematic', 'status', 'flags'], [['flags', '!=', '']]) as $o) {
+    foreach (array_filter(explode(';', $o['flags'])) as $f) {
+        $flagged[$f][] = $o;
+    }
+}
+$changelog = 'https://github.com/DNAReplicationLab/oridb-v3/blob/main/CHANGELOG.md';
 $v3Tiers = array_values(array_filter($tierOrder, static fn (string $t): bool => isset($v3Tiers[$t])));
 
 $title = 'Release notes';
@@ -40,7 +51,9 @@ require ORIDB_APP_DIR . '/header.php';
 <nav class="toc" aria-label="Contents of this page">
   <ol>
     <li><a href="#scope">What this release contains</a></li>
+    <li><a href="#new">What is new</a></li>
     <li><a href="#known-issues">Known issues</a></li>
+    <li><a href="#flagged">Flagged origins</a></li>
     <li><a href="#changes">Changes since OriDB v2</a></li>
     <li><a href="#retired">Withdrawn accessions</a></li>
     <li><a href="#corrections">Sending a correction</a></li>
@@ -60,6 +73,51 @@ require ORIDB_APP_DIR . '/header.php';
       <a href="datahub.php">data hub</a> but are not yet converted into scored calls.</li>
   <?php endif; ?>
   <li>How the tiers and values are derived is on <a href="methods.php">Methods</a>.</li>
+</ul>
+
+<h2 id="new">What is new</h2>
+<p>The <a href="<?= h($changelog) ?>">CHANGELOG</a> has every release, with the counts and a
+  table-by-table comparison.</p>
+<h3 id="new-3-2">3.0.0-trial.3.2: names, the API and downloads</h3>
+<p>The data are the same as in 3.0.0-trial.3.1; some names in the files changed. <strong>These
+  changes can break a script that reads the files</strong>, and they are made once, together:</p>
+<ul>
+  <li><span class="mono">refuted_fragments.tsv</span> is now
+      <span class="mono">ars_negative_fragments.tsv</span>, with the same rows. In
+      <span class="mono">release.json</span>, <span class="mono">tiers.refuted</span> is now
+      <span class="mono">tiers.ars_negative</span> (its counts are
+      <span class="mono">n_fragments_without_an_origin</span> and
+      <span class="mono">n_origins_flagged</span>), and <span class="mono">tiers.refutation</span>
+      is <span class="mono">tiers.ars_negative_rule</span>. The Browse filter and the download are
+      named <span class="mono">ars_negative</span>; old links still work.</li>
+  <li>In <span class="mono">elements.tsv</span>, an element defined by experiment is now
+      <span class="mono">experimentally_defined</span> (it was <span class="mono">confirmed</span>,
+      which is a tier of origins), and the column <span class="mono">motif_score_pct</span> is gone:
+      it gave the score&rsquo;s place in the matrix&rsquo;s range, which read as match quality.</li>
+  <li>Text in the files says <em>origin</em> for a catalogued origin and <em>website</em> for the
+      website. One value changed with it: the <span class="mono">detail</span> of 61 assay records
+      now reads &ldquo;a fragment overlapping part of this origin failed&rdquo;.</li>
+  <li>In the data hub, the ARS-negative track is <span class="mono">oridb_v3_ars_negative</span>,
+      drawn from <span class="mono">ars_negative_fragments.bb</span>; the element tracks name
+      their evidence the same way as <span class="mono">elements.tsv</span>.</li>
+</ul>
+<p>New, and not breaking: <a href="downloads.php#api">API version 1</a> (typed values, paging,
+  the whole record of an origin; the unversioned API still answers as before), every release file
+  and <span class="mono">release.json</span> downloadable, with an archive of all of them, and the
+  <a href="downloads.php#dictionary">data dictionary</a> on Downloads.</p>
+<h3 id="new-3-1">3.0.0-trial.3.1: origins defined by their assays, functional intervals</h3>
+<ul>
+  <li><em>S.&nbsp;cerevisiae</em> origins are defined first by positive plasmid ARS assays and 2D gels,
+      then by genome-wide calls: an assay-defined origin is its smallest positive fragment, and a
+      Foss MCM call or an Ok-seq peak joins it rather than making an origin of its own.</li>
+  <li><span class="mono">start</span> and <span class="mono">end</span> in
+      <span class="mono">origins.tsv</span> are now the origin&rsquo;s functional interval: no origin
+      is one base wide any more (414 were). Two new columns say how each row was set:
+      <span class="mono">interval_basis</span> and <span class="mono">position_basis</span>.</li>
+  <li><a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0951'])) ?>">ODB-SC-0951</a> is new
+      (an Ok-seq-only origin); <a class="mono" href="<?= h(u('origin.php', ['id' => 'ODB-SC-0347'])) ?>">ODB-SC-0347</a>
+      has its own accession again; ODB-SC-0849, -0874 and -0907 were merged, with redirects
+      (see <a href="#retired">Withdrawn accessions</a>).</li>
 </ul>
 
 <h2 id="known-issues">Known issues</h2>
@@ -108,12 +166,29 @@ require ORIDB_APP_DIR . '/header.php';
 <?php endforeach; ?>
 </ol>
 
+<h2 id="flagged">Flagged origins</h2>
+<p>A flag marks an origin a curator should look at again; it never changes the tier.
+  <a href="guide.php#flags">Labels and flags</a>.</p>
+<?php foreach ($flagged as $flag => $rows): ?>
+<h3 id="flag-<?= h(preg_replace('/[^a-z0-9]+/', '-', (string) $flag)) ?>"><?= h(ucfirst((string) $flag)) ?>: <?= h(n_of(count($rows), 'origin')) ?></h3>
+<p class="small"><?= h(ucfirst((string) ($flagDefs[$flag] ?? ''))) ?>.<?php if ($rows !== [] && !defined('ORIDB_STATIC')): ?>
+  <a href="<?= h(u('browse.php', ['species' => $rows[0]['species'], 'flag' => $flag])) ?>">Browse them</a>.<?php endif; ?></p>
+<?php if ($rows !== []): ?>
+<p class="idlist">
+  <?php foreach ($rows as $j => $o): ?><a class="mono" href="<?= h(u('origin.php', ['id' => $o['accession']])) ?>"><?= h($o['accession']) ?></a><?=
+    $o['name'] !== '' ? ' (' . h($o['name']) . ', ' . h($o['status']) . ')' : ' (' . h($o['status']) . ')' ?><?= $j < count($rows) - 1 ? ', ' : '' ?>
+  <?php endforeach; ?>
+</p>
+<?php endif; ?>
+<?php endforeach; ?>
+
 <h2 id="changes">Changes since OriDB v2</h2>
 <ul>
-  <li><strong>Since 3.0.0-trial.3 the <em>S.&nbsp;cerevisiae</em> catalogue is built v3-first.</strong>
-      Origins are made from genome-wide calls (MCM ChEC of Foss <em>et al.</em> 2024 and Ok-seq of
-      McGuffee <em>et al.</em> 2013) and from positive assays, and each OriDB v2 record is then
-      linked to the origin it matches. Tiers are Confirmed, Likely and Dubious, computed as
+  <li><strong>Since 3.0.0-trial.3 the <em>S.&nbsp;cerevisiae</em> catalogue is built v3-first</strong>,
+      and since 3.0.0-trial.3.1 its origins are defined first by their assays: positive ARS assays
+      and 2D gels define origins, and genome-wide calls (MCM ChEC of Foss <em>et al.</em> 2024 and
+      Ok-seq of McGuffee <em>et al.</em> 2013) join them or make origins of their own. Each OriDB v2
+      record is then linked to the origin it matches. Tiers are Confirmed, Likely and Dubious, computed as
       described on <a href="methods.php#tier-rule">Methods</a>; a v2 record that no origin
       matches keeps its accession as &ldquo;v2 record: not supported by v3 data&rdquo;, with its
       v2 tier shown as history. The Reuter <em>et al.</em> 2024 sets corroborate only. The
